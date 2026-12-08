@@ -33,7 +33,7 @@ export const flyerSizes = [
   { value: 132, label: '10×10 cm' },
   { value: 133, label: '12×12 cm' },
   { value: 134, label: '13×13 cm' },
-  // { value: 135, label: '' },
+  { value: 135, label: '6×9 cm' },
   { value: 136, label: '5.5×9 cm' },
   { value: 500, label: 'A6' },
   { value: 501, label: 'A5' },
