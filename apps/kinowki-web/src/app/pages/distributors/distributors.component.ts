@@ -3,13 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
-import { ConfirmationService, FilterMetadata, MessageService } from 'primeng/api';
+import { ConfirmationService, FilterMetadata } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DialogService } from 'primeng/dynamicdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
-import { ToastModule } from 'primeng/toast';
 import {
   BehaviorSubject,
   Subject,
@@ -24,8 +23,14 @@ import {
   tap,
 } from 'rxjs';
 
+import { CatalogDeleteService } from '../../utils/catalog-delete.service';
 import { withFlyerUpdates, updateRelease } from '../../utils/flyer-updates';
-import { type SavedFlyerStatusDto, DistributorDto, genres, ReleaseWithFlyersDto } from '@kinowki/shared';
+import {
+  type CreateDistributorDto,
+  type SavedFlyerStatusDto,
+  DistributorDto,
+  ReleaseWithFlyersDto,
+} from '@kinowki/shared';
 import { DistributorService, ReleaseService } from '../../services';
 import {
   FlyerComponent,
@@ -55,13 +60,11 @@ import { DistributorDialogComponent } from './distributor-dialog';
     RouterModule,
     ShowIfAdminDirective,
     TableModule,
-    ToastModule,
   ],
-  providers: [ConfirmationService, DialogService],
+  providers: [ConfirmationService, DialogService, CatalogDeleteService],
 })
 export class DistributorsComponent implements OnInit {
-  private readonly messageService = inject(MessageService);
-  private readonly confirmationService = inject(ConfirmationService);
+  private readonly deletion = inject(CatalogDeleteService);
   private readonly dialogService = inject(DialogService);
   private readonly distributorService = inject(DistributorService);
   private readonly releaseService = inject(ReleaseService);
@@ -71,7 +74,6 @@ export class DistributorsComponent implements OnInit {
   @ViewChild('distributorsTable', { static: true }) distributorsTable!: Table;
   @ViewChild('flyersTable', { static: true }) flyersTable!: Table;
 
-  genres = genres;
   event?: TableLazyLoadEvent;
 
   lazyEvent = new Subject<TableLazyLoadEvent>();
@@ -99,21 +101,17 @@ export class DistributorsComponent implements OnInit {
 
   readonly saved = new Subject<SavedFlyerStatusDto>();
 
-  private releaseData$ = combineLatest([
-    this.releasesLazyEvent,
-    this.selectedDistributor$.pipe(filter((distributor) => !!distributor)),
-  ]).pipe(
+  private releaseData$ = combineLatest([this.releasesLazyEvent, this.selectedDistributor$]).pipe(
     debounceTime(500),
     switchMap(([, distributor]) => {
       const lazyEvent = this.releasesEvent;
-      if (!lazyEvent) {
+      if (!lazyEvent || !distributor) {
         return of<{ data: ReleaseWithFlyersDto[]; totalRecords: number }>({ data: [], totalRecords: 0 });
       }
-      if (!lazyEvent.filters) {
-        lazyEvent.filters = {};
-      }
-      lazyEvent.filters['distributor'] = { value: distributor };
-      return this.releaseService.getAll(lazyEvent);
+      return this.releaseService.getAll({
+        ...lazyEvent,
+        filters: { ...lazyEvent.filters, distributor: { value: distributor } },
+      });
     }),
     withFlyerUpdates<ReleaseWithFlyersDto>(this.saved, updateRelease),
     shareReplay({ bufferSize: 1, refCount: true })
@@ -243,7 +241,7 @@ export class DistributorsComponent implements OnInit {
       .onClose.pipe(
         untilDestroyed(this),
         filter(notEmpty),
-        switchMap((data) =>
+        switchMap((data: CreateDistributorDto) =>
           item ? this.distributorService.update(item._id, data) : this.distributorService.create(data)
         ),
         tap(() => this.lazyLoad())
@@ -252,25 +250,17 @@ export class DistributorsComponent implements OnInit {
   }
 
   deleteDistributor(item: DistributorDto) {
-    this.confirmationService.confirm({
-      message: `Czy na pewno chcesz usunąć dystrybutora „${item.name}”?`,
+    this.deletion.confirm({
       header: 'Usuń dystrybutora',
-      icon: 'pi pi-exclamation-triangle',
-      accept: () => {
-        this.distributorService
-          .delete(item._id)
-          .pipe(
-            untilDestroyed(this),
-            tap(() => this.lazyLoad())
-          )
-          .subscribe(() => {
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Sukces',
-              detail: `Usunięto dystrybutora „${item.name}”`,
-              life: 3000,
-            });
-          });
+      message: `Czy usunąć dystrybutora „${item.name}”?`,
+      success: `Usunięto dystrybutora „${item.name}”`,
+      request: this.distributorService.delete(item._id),
+      onDeleted: () => {
+        if (this.selectedDistributor$.value === item._id) {
+          this.selection = [];
+          this.selectedDistributor$.next(null);
+        }
+        this.lazyLoad();
       },
     });
   }

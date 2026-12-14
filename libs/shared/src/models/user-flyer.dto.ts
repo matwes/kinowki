@@ -16,7 +16,6 @@ export enum UserFlyerFilter {
 export interface CreateUserFlyerDto {
   user?: string;
   flyer: string;
-  flyerName: string;
   status: UserFlyerStatus;
   note?: string;
 }
@@ -24,6 +23,7 @@ export interface CreateUserFlyerDto {
 export type UpdateUserFlyerDto = Partial<Pick<CreateUserFlyerDto, 'status' | 'note'>>;
 
 export interface UserFlyerDto extends CreateUserFlyerDto {
+  flyerName: string;
   _id: string;
   user: string;
 }

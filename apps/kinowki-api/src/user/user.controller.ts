@@ -22,20 +22,19 @@ export class UserController extends CrudController<User, UserDto, CreateUserDto,
 
   @Get()
   @QuerySchema(pageQuery)
-  async getAll(@Req() req, @Res() res: Response, @Query() params: z.infer<typeof pageQuery>) {
+  override async getAll(@Req() req, @Res() res: Response, @Query() params: z.infer<typeof pageQuery>) {
     try {
-      const [data, totalRecords] = await Promise.all([
-        this.crudService.getAll(params, { isActive: true }),
-        this.crudService.count({ isActive: true }),
-      ]);
-      res.status(HttpStatus.OK).json({
-        message: `All ${this.name} data found successfully`,
-        data,
-        totalRecords,
-      });
+      const page = await this.userService.getCollectors(params);
+      res.status(HttpStatus.OK).json({ message: `All ${this.name} data found successfully`, ...page });
     } catch (err) {
       errorHandler(res, err, 'Getting users');
     }
+  }
+
+  @Get('names')
+  @QuerySchema(pageQuery)
+  async getNames(@Query() params: z.infer<typeof pageQuery>) {
+    return { message: 'User names loaded successfully', ...(await this.userService.getNames(params)) };
   }
 
   @Get('me')

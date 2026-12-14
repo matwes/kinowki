@@ -117,7 +117,6 @@ export class UserFlyerStatusButtonComponent implements AfterViewInit {
       ? this.userFlyerService.update(previous._id, previous.status === status ? { note } : { status, note })
       : this.userFlyerService.create({
           flyer: flyer._id,
-          flyerName: flyer.sortDate + ' ' + flyer.sortName,
           status,
           note,
         });

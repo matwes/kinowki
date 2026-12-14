@@ -1,3 +1,4 @@
+import { Flyer, FlyerSchema } from '../flyer/flyer.schema';
 import { randomUUID } from 'node:crypto';
 import { createConnection, Types } from 'mongoose';
 
@@ -6,7 +7,7 @@ import { UserFlyerFilter, UserFlyerStatus } from '@kinowki/shared';
 import { UserFlyer, UserFlyerSchema } from '../user-flyer/user-flyer.schema';
 import { UserFlyerService } from '../user-flyer/user-flyer.service';
 import { User, UserSchema } from '../user/user.schema';
-import { UserService } from '../user/user.service';
+import { testUserService } from '../../test/user-service';
 import { UserOfferService } from './user-offer.service';
 
 const testUrl = process.env.KINOWKI_TEST_MONGO_URL;
@@ -17,7 +18,12 @@ integration('Live exchange (MongoDB)', () => {
   const statuses = db.model(UserFlyer.name, UserFlyerSchema);
   const users = db.model(User.name, UserSchema);
   const offers = new UserOfferService(statuses);
-  const flyers = new UserFlyerService(statuses, new UserService(users));
+  const directory = testUserService(users);
+  async function collector(id: string) {
+    const { data } = await directory.getCollectors({ first: 0, rows: 10 });
+    return data.find((user) => user._id === id);
+  }
+  const flyers = new UserFlyerService(statuses, db.model(Flyer.name, FlyerSchema), directory);
   const [me, other, empty] = Array.from({ length: 3 }, () => new Types.ObjectId().toString());
   const ids = Array.from({ length: 6 }, () => new Types.ObjectId());
   const { HAVE, TRADE, WANT, UNWANTED } = UserFlyerStatus;
@@ -106,16 +112,23 @@ integration('Live exchange (MongoDB)', () => {
     expect((await offers.getOffers(me)).offers.trade[other]).toBe(2);
     await flyers.updateOwned(row.id, me, { status: HAVE });
     expect((await page(WANT_MATCH)).totalRecords).toBe(1);
-    await flyers.removeForFlyer(ids[0].toString());
-    expect(await users.findById(other).lean()).toMatchObject({ wantTotal: 2 });
+    await statuses.deleteMany({ flyer: ids[0] });
+    expect(await collector(other)).toMatchObject({ wantTotal: 2 });
     expect((await offers.getOffers(me)).offers.trade[other]).toBe(0);
     expect(await page(WANT_MATCH)).toEqual({ data: [], totalRecords: 0 });
     expect(await db.collection('useroffers').findOne({})).toMatchObject({ count: 999 });
   });
 
+  it('reads the final totals after concurrent changes without updating the account', async () => {
+    const rows = await statuses.find({ user: me }).sort({ flyer: 1 });
+    await Promise.all(rows.map((row, i) => flyers.updateOwned(row.id, me, { status: i < 2 ? WANT : UNWANTED })));
+    expect(await collector(me)).toMatchObject({ haveTotal: 0, tradeTotal: 0, wantTotal: 2 });
+    expect(await users.findById(me).lean()).not.toHaveProperty('haveTotal');
+  });
+
   it('includes items available to trade in the collection but excludes unwanted items', async () => {
-    await flyers.onModuleInit();
-    expect(await users.findById(me).lean()).toMatchObject({ haveTotal: 4, tradeTotal: 3, wantTotal: 1 });
+    expect(await collector(empty)).toMatchObject({ haveTotal: 0, tradeTotal: 0, wantTotal: 0 });
+    expect(await collector(me)).toMatchObject({ haveTotal: 4, tradeTotal: 3, wantTotal: 1 });
     for (const [state, total] of [
       [UserFlyerFilter.HAVE, 4],
       [UserFlyerFilter.TRADE, 3],

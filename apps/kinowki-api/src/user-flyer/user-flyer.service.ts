@@ -1,13 +1,12 @@
-import { BadRequestException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type Model, type PipelineStage, Types } from 'mongoose';
 
 import {
-  type CreateUserFlyerDto,
-  type ExchangeFlyerDto,
-  type FlyerDto,
-  type PageDto,
   type PageParams,
+  type CreateUserFlyerDto,
+  type PageDto,
+  type ExchangeFlyerDto,
   type PublicFlyerStatusesDto,
   type SavedFlyerStatusDto,
   type UpdateUserFlyerDto,
@@ -16,44 +15,65 @@ import {
   UserFlyerStatus,
 } from '@kinowki/shared';
 
+import { UserService } from '../user/user.service';
+import { flyerName } from '../catalog-write/flyer-metadata';
+import { Flyer } from '../flyer/flyer.schema';
 import { CrudService } from '../utils';
 import { UserFlyer } from './user-flyer.schema';
-import { UserService } from '../user/user.service';
 import { matchedStatuses } from '../user-offer/offer-pipeline';
 import { publicStatuses } from './flyer-statuses';
 import { flyerPage } from './flyer-page';
 
-type Totals = { haveTotal: number; tradeTotal: number; wantTotal: number };
-const emptyTotals: Totals = { haveTotal: 0, tradeTotal: 0, wantTotal: 0 };
-
 @Injectable()
-export class UserFlyerService
-  extends CrudService<UserFlyer, UserFlyerDto, CreateUserFlyerDto, UpdateUserFlyerDto>
-  implements OnModuleInit
-{
+export class UserFlyerService extends CrudService<UserFlyer, UserFlyerDto, CreateUserFlyerDto, UpdateUserFlyerDto> {
   name = 'user flyer';
   sortKey = 'flyer';
 
-  constructor(@InjectModel(UserFlyer.name) model: Model<UserFlyer>, private readonly userService: UserService) {
+  constructor(
+    @InjectModel(UserFlyer.name) model: Model<UserFlyer>,
+    @InjectModel(Flyer.name) private readonly flyers: Model<Flyer>,
+    private readonly users: UserService
+  ) {
     super(model);
   }
 
-  override async create(createDto: CreateUserFlyerDto) {
-    return (
-      await this.model.findOneAndUpdate(
-        {
-          user: createDto.user,
-          flyer: createDto.flyer,
-        },
-        { $set: createDto },
-        {
-          upsert: true,
-          new: true,
-          setDefaultsOnInsert: true,
-          runValidators: true,
-        }
-      )
-    ).toObject<UserFlyerDto>();
+  override create(input: CreateUserFlyerDto & { user: string }) {
+    return this.users.withActiveAccount(input.user, async () => {
+      const flyer = await this.flyers.findById(input.flyer, { sortName: 1, sortDate: 1 }).lean().exec();
+      if (!flyer) throw new NotFoundException('Nie znaleziono ulotki.');
+      return this.model
+        .findOneAndUpdate(
+          { user: input.user, flyer: flyer._id },
+          { $set: { ...input, flyerName: flyerName(flyer) } },
+          { upsert: true, new: true, runValidators: true }
+        )
+        .lean<UserFlyerDto>()
+        .orFail()
+        .exec();
+    });
+  }
+
+  async markUnmarked(user: string) {
+    return this.users.withActiveAccount(user, async () => {
+      const existing = await this.model.distinct('flyer', { user }).exec();
+      const missing = await this.flyers
+        .find({ _id: { $nin: existing } }, { sortName: 1, sortDate: 1 })
+        .lean()
+        .exec();
+      if (!missing.length) return 0;
+      const result = await this.model.bulkWrite(
+        missing.map((flyer) => ({
+          updateOne: {
+            filter: { user, flyer: flyer._id },
+            update: {
+              $setOnInsert: { user, flyer: flyer._id, flyerName: flyerName(flyer), status: UserFlyerStatus.WANT },
+            },
+            upsert: true,
+          },
+        }))
+      );
+      return result.upsertedCount;
+    });
   }
 
   async updateOwned(id: string, userId: string, { status, note }: UpdateUserFlyerDto) {
@@ -69,14 +89,6 @@ export class UserFlyerService
       throw new NotFoundException('User flyer not found');
     }
     return updated;
-  }
-
-  async insertMany(toInsert: CreateUserFlyerDto[]) {
-    return await this.model.insertMany(toInsert, { ordered: false });
-  }
-
-  updateFlyerName(flyer: string | Types.ObjectId, flyerName: string) {
-    return this.model.updateMany({ flyer }, { $set: { flyerName } }, { runValidators: true });
   }
 
   async getAllWithReleases(
@@ -105,96 +117,14 @@ export class UserFlyerService
     return page;
   }
 
-  async afterSave(data: UserFlyerDto, refreshStats: boolean): Promise<SavedFlyerStatusDto> {
-    const [statuses] = await Promise.all([
-      this.statusesForFlyer(data.flyer),
-      refreshStats ? this.refreshUserStats(data.user.toString()) : undefined,
-    ]);
-    return { data, statuses };
-  }
-
-  private async statusesForFlyer(flyer: string): Promise<PublicFlyerStatusesDto> {
+  async afterSave(data: UserFlyerDto): Promise<SavedFlyerStatusDto> {
     const [summary] = await this.model
       .aggregate<PublicFlyerStatusesDto>([
-        { $match: { flyer: new Types.ObjectId(flyer) } },
+        { $match: { flyer: new Types.ObjectId(data.flyer) } },
         { $group: { _id: null, statuses: { $push: { user: '$user', status: '$status' } } } },
         { $project: { _id: 0, ...publicStatuses } },
       ])
       .exec();
-    return summary ?? { have: [], trade: [], want: [] };
-  }
-
-  onModuleInit() {
-    return this.syncCollectionTotals();
-  }
-
-  async removeForFlyer(flyer: string) {
-    const owners = await this.model.distinct('user', { flyer }).exec();
-    const result = await this.deleteMany({ flyer });
-    if (owners.length) await this.syncCollectionTotals(owners);
-    return result;
-  }
-
-  private async syncCollectionTotals(ids?: Types.ObjectId[]) {
-    const [users, totals] = await Promise.all([
-      this.userService.getAll(undefined, ids ? { _id: { $in: ids } } : undefined),
-      this.collectionTotals(ids),
-    ]);
-    const byUser = new Map(totals.map(({ _id, ...counts }) => [_id.toString(), counts]));
-    for (const user of users) {
-      const current = byUser.get(user._id.toString()) ?? emptyTotals;
-      if (
-        current.haveTotal !== user.haveTotal ||
-        current.tradeTotal !== user.tradeTotal ||
-        current.wantTotal !== user.wantTotal
-      ) {
-        await this.userService.update(user._id, current);
-      }
-    }
-  }
-
-  async refreshUserStats(userId: string) {
-    const [row] = await this.collectionTotals([new Types.ObjectId(userId)]);
-    const { haveTotal, tradeTotal, wantTotal } = row ?? emptyTotals;
-    await this.userService.update(userId, { haveTotal, tradeTotal, wantTotal });
-  }
-
-  private collectionTotals(ids?: Types.ObjectId[]) {
-    const { HAVE, TRADE, WANT } = UserFlyerStatus;
-    return this.model
-      .aggregate<Totals & { _id: Types.ObjectId }>([
-        { $match: { ...(ids ? { user: { $in: ids } } : {}), status: { $in: [HAVE, TRADE, WANT] } } },
-        {
-          $group: {
-            _id: '$user',
-            haveTotal: { $sum: { $cond: [{ $in: ['$status', [HAVE, TRADE]] }, 1, 0] } },
-            tradeTotal: { $sum: { $cond: [{ $eq: ['$status', TRADE] }, 1, 0] } },
-            wantTotal: { $sum: { $cond: [{ $eq: ['$status', WANT] }, 1, 0] } },
-          },
-        },
-      ])
-      .exec();
-  }
-
-  async migrateUserFlyersFlyerName() {
-    console.log('Starting migration: setting flyerName for UserFlyers...');
-
-    const userFlyers = await this.model
-      .find({}, { flyer: 1 })
-      .populate<{ flyer: Pick<FlyerDto, 'sortDate' | 'sortName'> | null }>({
-        path: 'flyer',
-        select: { sortDate: 1, sortName: 1 },
-      })
-      .lean();
-    console.log(`Found ${userFlyers.length} UserFlyers to update.`);
-
-    let updated = 0;
-    for (const { _id, flyer: item } of userFlyers) {
-      if (!item?.sortDate || !item.sortName) continue;
-      const flyerName = item.sortDate + ' ' + item.sortName;
-      const result = await this.model.updateOne({ _id }, { $set: { flyerName } }, { runValidators: true });
-      updated += result.modifiedCount;
-    }
-    console.log('Migration finished. Updated records', updated);
+    return { data, statuses: summary ?? { have: [], trade: [], want: [] } };
   }
 }

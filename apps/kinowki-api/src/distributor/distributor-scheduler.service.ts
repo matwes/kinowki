@@ -1,51 +1,46 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
+import { InjectConnection } from '@nestjs/mongoose';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { Types } from 'mongoose';
+import type { Connection } from 'mongoose';
 
-import { DistributorService } from './distributor.service';
-import { ReleaseService } from '../release/release.service';
+import { CatalogWrites } from '../catalog-write/catalog-writes';
+import { DistributorStatsService, todayUtc } from './distributor-stats.service';
+
+type Checkpoint = { _id: string; before: string };
 
 @Injectable()
-export class DistributorSchedulerService {
+export class DistributorSchedulerService implements OnApplicationBootstrap {
   private readonly logger = new Logger(DistributorSchedulerService.name);
+  private before?: string;
 
   constructor(
-    private readonly distributorService: DistributorService,
-    private readonly releaseService: ReleaseService
+    @InjectConnection() private readonly connection: Connection,
+    private readonly writes: CatalogWrites,
+    private readonly stats: DistributorStatsService
   ) {}
 
-  @Cron(CronExpression.EVERY_DAY_AT_2AM)
-  async updateDistributorsData() {
-    this.logger.log('Starting distributor data update...');
-
-    const distributors = await this.distributorService.getAll();
-
-    for (const distributor of distributors) {
-      try {
-        const distributorId = new Types.ObjectId(distributor._id);
-
-        const [stats, flyerProbability] = await Promise.all([
-          this.releaseService.getDistributorsStats(distributorId),
-          this.releaseService.getDistributorFlyerProbability(distributorId),
-        ]);
-
-        await this.distributorService.update(String(distributor._id), {
-          _id: String(distributor._id),
-          releasesCount: stats.releasesCount,
-          pastReleasesCount: stats.totalPastReleases,
-          pastReleasesWithFlyersCount: stats.totalPastWithFlyers,
-          pastReleasesWithFlyersPercent: stats.totalPastReleases
-            ? Math.floor((stats.totalPastWithFlyers / stats.totalPastReleases) * 100)
-            : 0,
-          flyerProbability,
-          firstYear: stats.firstYear,
-          lastYear: stats.lastYear,
-        });
-      } catch (error) {
-        this.logger.error(`❌ Failed updating distributor ${distributor.name}`, error.stack);
-      }
+  async onApplicationBootstrap() {
+    try {
+      await this.updateDistributorsData();
+    } catch (error) {
+      this.logger.error('Distributor statistics will be retried at the next scheduled run', error);
     }
+  }
 
-    this.logger.log('Distributor data update finished.');
+  @Cron(CronExpression.EVERY_DAY_AT_2AM, { timeZone: 'UTC' })
+  async updateDistributorsData() {
+    const today = todayUtc();
+    const checkpoints = this.connection.db.collection<Checkpoint>('catalogCheckpoints');
+    const key = { _id: 'distributorStats' };
+    await this.writes.run(async (session) => {
+      const before = this.before ?? (await checkpoints.findOne(key, { session }))?.before;
+      if (before && before >= today) return;
+      const count = await this.stats.rollover(before, today, session);
+      // Empty intervals need no durable write. A restart can safely check them again.
+      if (count || !before) {
+        await checkpoints.updateOne(key, { $max: { before: today } }, { upsert: true, session });
+      }
+    });
+    this.before = today;
   }
 }

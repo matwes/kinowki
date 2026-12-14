@@ -1,13 +1,12 @@
 import { Module } from '@nestjs/common';
-import { MongooseModule } from '@nestjs/mongoose';
+import { CatalogWriteModule } from '../catalog-write/catalog-write.module';
 
 import { ReleaseModule } from '../release/release.module';
-import { Film, FilmSchema } from './film.schema';
 import { FilmService } from './film.service';
 import { FilmController } from './film.controller';
 
 @Module({
-  imports: [MongooseModule.forFeature([{ name: Film.name, schema: FilmSchema }]), ReleaseModule],
+  imports: [CatalogWriteModule, ReleaseModule],
   exports: [FilmService],
   controllers: [FilmController],
   providers: [FilmService],

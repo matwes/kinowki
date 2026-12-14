@@ -11,16 +11,12 @@ import { AuthService } from './auth.service';
 import { MailService } from './mail.service';
 import { SessionBrowser } from './session-browser';
 import { SessionGuard } from './session.guard';
-import { Session, SessionSchema } from './session.schema';
 import { SessionService } from './session.service';
 
 @Module({
   imports: [
     UserModule,
-    MongooseModule.forFeature([
-      { name: Session.name, schema: SessionSchema },
-      { name: RateLimit.name, schema: RateLimitSchema },
-    ]),
+    MongooseModule.forFeature([{ name: RateLimit.name, schema: RateLimitSchema }]),
     JwtModule.registerAsync({
       useFactory: () => {
         const secret = process.env.JWT_ACTIVATION_SECRET;

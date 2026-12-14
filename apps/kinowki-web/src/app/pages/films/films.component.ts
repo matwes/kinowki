@@ -31,15 +31,8 @@ import {
 } from 'rxjs';
 
 import { withFlyerUpdates, updateFilm } from '../../utils/flyer-updates';
-import {
-  type SavedFlyerStatusDto,
-  DistributorDto,
-  FilmDto,
-  FilmWithReleasesDto,
-  FilmGroupDto,
-  genres,
-} from '@kinowki/shared';
-import { CrudService, DistributorService, FilmGroupService, FilmService, ReleaseService } from '../../services';
+import { type SavedFlyerStatusDto, DistributorDto, FilmWithReleasesDto, FilmGroupDto, genres } from '@kinowki/shared';
+import { CrudService, DistributorService, FilmGroupService, FilmService } from '../../services';
 import {
   DistributorBadgeComponent,
   FlyerComponent,
@@ -48,7 +41,8 @@ import {
   ShowIfAdminDirective,
   notEmpty,
 } from '../../utils';
-import { FilmDialogComponent, type FilmDialogResult } from './film-dialog';
+import { catalogError } from '../../utils/catalog-error';
+import { FilmDialogComponent } from './film-dialog';
 import { letters } from './letters';
 
 @UntilDestroy()
@@ -84,7 +78,6 @@ export class FilmsComponent implements OnInit {
   private readonly filmService = inject(FilmService);
   private readonly distributorService = inject(DistributorService);
   private readonly filmGroupService = inject(FilmGroupService);
-  private readonly releaseService = inject(ReleaseService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -245,7 +238,7 @@ export class FilmsComponent implements OnInit {
       .pipe(
         untilDestroyed(this),
         switchMap(
-          ({ distributors, filmGroups }): Observable<FilmDialogResult | undefined> =>
+          ({ distributors, filmGroups }): Observable<boolean | undefined> =>
             this.dialogService.open(FilmDialogComponent, {
               data: { item, distributors, filmGroups },
               header: item ? 'Edytuj film' : 'Dodaj film',
@@ -255,41 +248,39 @@ export class FilmsComponent implements OnInit {
             }).onClose
         ),
         filter(notEmpty),
-        switchMap(({ releases, ...film }) =>
-          (item ? this.filmService.update(item._id, { ...film, _id: item._id }) : this.filmService.create(film)).pipe(
-            switchMap(({ data }) => {
-              const requests = releases.map(({ _id, ...release }) => {
-                const dto = { ...release, film: data._id };
-                return _id ? this.releaseService.update(_id, { ...dto, _id }) : this.releaseService.create(dto);
-              });
-              return requests.length ? forkJoin(requests) : of([]);
-            })
-          )
-        ),
         tap(() => this.lazyLoad())
       )
       .subscribe();
   }
 
-  deleteFilm(item: FilmDto) {
+  deleteFilm(item: FilmWithReleasesDto) {
     this.confirmationService.confirm({
-      message: `Czy na pewno chcesz usunąć film „${item.title}”?`,
+      message: item.releases.length
+        ? `Czy usunąć film „${item.title}” wraz ze wszystkimi premierami? Liczba premier do usunięcia wynosi ${item.releases.length}.`
+        : `Czy usunąć film „${item.title}”?`,
       header: 'Usuń film',
       icon: 'pi pi-exclamation-triangle',
       accept: () => {
         this.filmService
-          .delete(item._id)
+          .deleteWithReleases(item)
           .pipe(
             untilDestroyed(this),
             tap(() => this.lazyLoad())
           )
-          .subscribe(() => {
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Sukces',
-              detail: `Usunięto film „${item.title}”`,
-              life: 3000,
-            });
+          .subscribe({
+            error: (error: unknown) =>
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Nie udało się usunąć',
+                detail: catalogError(error),
+              }),
+            next: () =>
+              this.messageService.add({
+                severity: 'success',
+                summary: 'Sukces',
+                detail: `Usunięto film „${item.title}”`,
+                life: 3000,
+              }),
           });
       },
     });

@@ -1,10 +1,11 @@
+import { UserService } from '../user/user.service';
+import { Flyer } from '../flyer/flyer.schema';
 import { NotFoundException } from '@nestjs/common';
 import { getModelToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 import { model, Types } from 'mongoose';
 
 import { UserFlyerStatus } from '@kinowki/shared';
-import { UserService } from '../user/user.service';
 import { UserFlyer, UserFlyerSchema } from './user-flyer.schema';
 import { UserFlyerService } from './user-flyer.service';
 
@@ -16,8 +17,9 @@ describe('User flyer update', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         UserFlyerService,
-        { provide: getModelToken(UserFlyer.name), useValue: flyers },
+        { provide: getModelToken(Flyer.name), useValue: {} },
         { provide: UserService, useValue: {} },
+        { provide: getModelToken(UserFlyer.name), useValue: flyers },
       ],
     }).compile();
     service = moduleRef.get(UserFlyerService);

@@ -1,18 +1,5 @@
 import type { z } from 'zod';
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpStatus,
-  Logger,
-  Param,
-  Put,
-  Query,
-  Req,
-  Res,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Get, HttpStatus, Query, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import type { FilterQuery } from 'mongoose';
 
@@ -27,19 +14,16 @@ import type {
 import { CrudBodies, QuerySchema } from '../validation/request-validation';
 import { flyerBodies, flyerQuery } from '../validation/schemas';
 import type { SessionRequest } from '../auth/current-user';
-import { UserFlyerService } from '../user-flyer/user-flyer.service';
-import { AdminGuard, CrudController, errorHandler, getRegex } from '../utils';
+import { CrudController, errorHandler, getRegex } from '../utils';
 import { Flyer } from './flyer.schema';
 import { FlyerService } from './flyer.service';
 
 @CrudBodies(flyerBodies)
 @Controller('flyer')
 export class FlyerController extends CrudController<Flyer, StoredFlyerDto, CreateFlyerDto, UpdateFlyerDto> {
-  private readonly logger = new Logger(FlyerController.name);
-
   name = 'flyer';
 
-  constructor(protected flyerService: FlyerService, private readonly userFlyerService: UserFlyerService) {
+  constructor(private readonly flyerService: FlyerService) {
     super(flyerService);
   }
 
@@ -53,29 +37,6 @@ export class FlyerController extends CrudController<Flyer, StoredFlyerDto, Creat
       });
     } catch (err) {
       errorHandler(res, err, `Getting highlight`);
-    }
-  }
-
-  @UseGuards(AdminGuard)
-  @Put('/:id')
-  async update(
-    @Req() req: SessionRequest,
-    @Res() res: Response,
-    @Param('id') id: string,
-    @Body() updateDto: UpdateFlyerDto
-  ) {
-    try {
-      const existingItem = await this.crudService.update(id, updateDto);
-      const flyerName = `${existingItem.sortDate} ${existingItem.sortName}`;
-
-      await this.userFlyerService.updateFlyerName(existingItem._id, flyerName);
-
-      res.status(HttpStatus.OK).json({
-        message: `${this.name} has been successfully updated`,
-        data: existingItem,
-      });
-    } catch (err) {
-      errorHandler(res, err, 'Updating flyer');
     }
   }
 
@@ -116,24 +77,6 @@ export class FlyerController extends CrudController<Flyer, StoredFlyerDto, Creat
       } satisfies PageResponseDto<FlyerWithStatusesDto>);
     } catch (err) {
       errorHandler(res, err, 'Getting flyers');
-    }
-  }
-
-  @UseGuards(AdminGuard)
-  @Delete('/:id')
-  async delete(@Res() res: Response, @Param('id') id: string) {
-    try {
-      const deletedItem = await this.flyerService.delete(id);
-      const deleteUserFlyers = await this.userFlyerService.removeForFlyer(id);
-
-      console.log(`Flyer ${id} and ${deleteUserFlyers.deletedCount} user statuses deleted`);
-
-      res.status(HttpStatus.OK).json({
-        message: `${this.name} deleted successfully`,
-        data: deletedItem,
-      });
-    } catch (err) {
-      errorHandler(res, err, `Deleting ${this.name}`);
     }
   }
 }

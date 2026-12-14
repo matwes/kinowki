@@ -18,15 +18,13 @@ import {
   FlyerOrientation,
   ReleaseOptionDto,
   TagDto,
-  UpdateFlyerDto,
+  CreateFlyerDto,
   flyerKinds,
-  flyerSizeMap,
   flyerSizes,
-  flyerTypeMap,
   flyerTypes,
-  releaseTypeMap,
 } from '@kinowki/shared';
-import { ReleaseService } from '../../../services';
+import { catalogError } from '../../../utils/catalog-error';
+import { FlyerService, ReleaseService } from '../../../services';
 
 @Directive({ selector: '[appNextReleasePage]' })
 export class NextReleasePageDirective {
@@ -60,9 +58,12 @@ export class NextReleasePageDirective {
   ],
 })
 export class FlyerDialogComponent implements OnInit {
+  private readonly flyerService = inject(FlyerService);
+  readonly saving = signal(false);
+  readonly error = signal('');
   private readonly ref = inject(DynamicDialogRef);
   private readonly config: DynamicDialogConfig<{
-    item: FlyerDto;
+    item?: FlyerDto;
     tags: TagDto[];
   }> = inject(DynamicDialogConfig);
   private readonly fb = inject(NonNullableFormBuilder);
@@ -97,9 +98,6 @@ export class FlyerDialogComponent implements OnInit {
   readonly failed = signal(false);
 
   form = this.fb.group({
-    sortName: '',
-    sortDate: '',
-    filterName: '',
     releases: [[] as string[]],
     kind: 1,
     kindNote: undefined as string | undefined,
@@ -116,18 +114,6 @@ export class FlyerDialogComponent implements OnInit {
     ),
     highlight: undefined as boolean | undefined,
   });
-
-  get sortName() {
-    return this.form.controls.sortName;
-  }
-
-  get sortDate() {
-    return this.form.controls.sortDate;
-  }
-
-  get filterName() {
-    return this.form.controls.filterName;
-  }
 
   get releases() {
     return this.form.controls.releases;
@@ -175,9 +161,6 @@ export class FlyerDialogComponent implements OnInit {
       const flyer = this.config.data.item;
 
       if (flyer) {
-        this.sortDate.setValue(flyer.sortDate);
-        this.sortName.setValue(flyer.sortName);
-        this.filterName.setValue(flyer.filterName);
         this.releases.setValue(flyer.releases.map((release) => release._id));
         this.kind.setValue(flyer.kind);
         this.kindNote.setValue(flyer.kindNote);
@@ -254,12 +237,6 @@ export class FlyerDialogComponent implements OnInit {
       });
   }
 
-  refresh() {
-    this.sortDate.setValue(this.generateSortDate());
-    this.sortName.setValue(this.generateSortName());
-    this.filterName.setValue(this.generateFilterName());
-  }
-
   addImage() {
     const link = this.generateFlyerLink();
 
@@ -276,71 +253,6 @@ export class FlyerDialogComponent implements OnInit {
         thumbnail: `${link}-Ulotka-2th.jpg` as string | undefined,
       })
     );
-  }
-
-  private generateFilterName(): string {
-    return [
-      ...this.releases.value
-        .map((releaseId) => this.releaseMap.get(releaseId))
-        .filter((release) => !!release)
-        .flatMap((release) => [release.film?.title, release.film?.originalTitle, release.note]),
-      this.kindNote.value,
-      this.note.value,
-    ]
-      .filter(Boolean)
-      .join(';');
-  }
-
-  private generateSortName(): string {
-    const releases = this.releases.value
-      .map((releaseId) => this.releaseMap.get(releaseId))
-      .filter((release) => !!release);
-
-    if (!releases.length) {
-      return '';
-    }
-
-    const oldestRelease = releases.reduce((oldest, current) => (current.date < oldest.date ? current : oldest));
-    const size = this.size.value;
-    const type = this.type.value;
-    const kindNote = this.kindNote.value;
-    const note = this.note.value;
-    const orientation = this.orientation.value;
-
-    let name = `${releases.map((release) => release.film.title).join(' | ')}`;
-
-    const tags = [
-      ...(oldestRelease.releaseType !== 1 && oldestRelease.releaseType !== 5
-        ? [releaseTypeMap[oldestRelease.releaseType]]
-        : []),
-      ...(oldestRelease.note ? [oldestRelease.note] : []),
-      ...(!size || size === 500 ? [] : [flyerSizeMap[size]]),
-      ...(orientation === 1 ? ['pozioma'] : []),
-      ...(!type || type === 1 || type === 14 ? [] : [flyerTypeMap[type]]),
-      ...(kindNote ? [kindNote] : []),
-      ...(note ? [note] : []),
-    ];
-
-    if (tags.length) {
-      name += ` [${tags.join('] [')}]`;
-    }
-
-    return name;
-  }
-
-  private generateSortDate(): string {
-    const ids = this.releases.value;
-
-    if (ids.length) {
-      const releases = ids.map((id) => this.releaseMap.get(id)).filter((release) => !!release);
-
-      if (releases.length) {
-        const oldestRelease = releases.reduce((oldest, current) => (current.date < oldest.date ? current : oldest));
-        return oldestRelease.date;
-      }
-    }
-
-    return '';
   }
 
   private generateFlyerLink(): string {
@@ -403,7 +315,7 @@ export class FlyerDialogComponent implements OnInit {
       .join('-');
   }
 
-  deleteRelease(idx: number) {
+  deleteImage(idx: number) {
     this.images.removeAt(idx);
   }
 
@@ -412,36 +324,40 @@ export class FlyerDialogComponent implements OnInit {
   }
 
   onSave() {
-    if (this.form.valid) {
-      this.ref.close(this.getFromForm());
-    } else {
-      this.form.markAllAsTouched();
+    if (this.saving()) return;
+    if (!this.releases.value.length) {
+      this.error.set('Wybierz co najmniej jedną premierę.');
+      return;
     }
+    if (!this.form.valid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const input = this.getFromForm();
+    const item = this.config.data?.item;
+    const request = item
+      ? this.flyerService.update(item._id, { ...input, _id: item._id })
+      : this.flyerService.create(input);
+    this.saving.set(true);
+    this.error.set('');
+    request
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.saving.set(false))
+      )
+      .subscribe({
+        next: () => this.ref.close(true),
+        error: (error: unknown) => this.error.set(catalogError(error)),
+      });
   }
 
   addSeparator() {
     this.note.setValue(`${this.note.value} • `);
   }
 
-  private getFromForm(): Partial<UpdateFlyerDto> {
+  private getFromForm(): CreateFlyerDto {
     return {
-      sortDate: this.sortDate.value,
-      sortName: this.sortName.value,
-      filterName: this.filterName.value,
-      releases: [...this.releases.value].sort((a, b) => {
-        const releaseA = this.releaseMap.get(a);
-        const releaseB = this.releaseMap.get(b);
-
-        if (!releaseA || !releaseB) {
-          return 0;
-        }
-
-        if (releaseA.date !== releaseB.date) {
-          return releaseA.date.localeCompare(releaseB.date);
-        }
-
-        return releaseA.film.title.localeCompare(releaseB.film.title);
-      }),
+      releases: this.releases.value,
       kind: this.kind.value,
       kindNote: this.kindNote.value,
       type: this.type.value,

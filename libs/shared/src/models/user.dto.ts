@@ -5,9 +5,6 @@ export interface CreateUserDto {
   role: string;
   isActive: boolean;
   city?: string;
-  haveTotal?: number;
-  tradeTotal?: number;
-  wantTotal?: number;
 }
 
 export interface UpdateUserDto extends Partial<CreateUserDto> {
@@ -16,4 +13,13 @@ export interface UpdateUserDto extends Partial<CreateUserDto> {
 
 export interface UserDto extends Omit<CreateUserDto, 'password'> {
   _id: string;
+}
+
+export type UserNameDto = Pick<UserDto, '_id' | 'name'>;
+export type PublicUserDto = Pick<UserDto, '_id' | 'name' | 'email' | 'city'>;
+
+export interface CollectorDto extends PublicUserDto {
+  haveTotal: number;
+  tradeTotal: number;
+  wantTotal: number;
 }

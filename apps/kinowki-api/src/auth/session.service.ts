@@ -29,15 +29,17 @@ export class SessionService {
     const now = new Date();
     const { idle, absolute } = limits(user.role);
     const expiresAt = new Date(now.getTime() + idle);
-    await this.sessions.create({
-      user: user._id,
-      tokenHash: hash(token),
-      sessionVersion: user.sessionVersion ?? 0,
-      createdAt: now,
-      lastActivityAt: now,
-      expiresAt,
-      absoluteExpiresAt: new Date(now.getTime() + absolute),
-    });
+    await this.users.withActiveAccount(user._id, () =>
+      this.sessions.create({
+        user: user._id,
+        tokenHash: hash(token),
+        sessionVersion: user.sessionVersion ?? 0,
+        createdAt: now,
+        lastActivityAt: now,
+        expiresAt,
+        absoluteExpiresAt: new Date(now.getTime() + absolute),
+      })
+    );
     return { token, expiresAt };
   }
 

@@ -26,6 +26,7 @@ import {
   tap,
 } from 'rxjs';
 
+import { catalogError } from '../../utils/catalog-error';
 import { withFlyerUpdates, updateRelease } from '../../utils/flyer-updates';
 import { type SavedFlyerStatusDto, months, ReleaseWithFlyersDto } from '@kinowki/shared';
 import { ReleaseService } from '../../services';
@@ -227,7 +228,7 @@ export class ReleasesComponent implements OnInit {
   deleteRelease(item: ReleaseWithFlyersDto) {
     this.confirmationService.confirm({
       message: `Czy na pewno chcesz usunąć premierę „${item.date}”?`,
-      header: 'Usuń premirę',
+      header: 'Usuń premierę',
       icon: 'pi pi-exclamation-triangle',
       accept: () => {
         this.releaseService
@@ -236,13 +237,20 @@ export class ReleasesComponent implements OnInit {
             untilDestroyed(this),
             tap(() => this.lazyLoad())
           )
-          .subscribe(() => {
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Sukces',
-              detail: `Usunięto premierę „${item.date}”`,
-              life: 3000,
-            });
+          .subscribe({
+            error: (error: unknown) =>
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Nie udało się usunąć',
+                detail: catalogError(error),
+              }),
+            next: () =>
+              this.messageService.add({
+                severity: 'success',
+                summary: 'Sukces',
+                detail: `Usunięto premierę „${item.date}”`,
+                life: 3000,
+              }),
           });
       },
     });

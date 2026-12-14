@@ -1,10 +1,26 @@
 # Kinowki
 
+## Deleting linked records
+
+The admin API checks releases before deleting a distributor and returns HTTP 409 while it is in use. Removing a tag detaches it from every flyer. Removing a group keeps its films and premieres. Saving a form with a deleted reference returns HTTP 409. Deleting a user removes their sessions, flyer statuses and any legacy offers linked to that account.
+
+Catalogue writes and account deletion share a queue within each API process. The API logs `MongoDB catalogue transaction committed successfully.` after its first successful transaction. On standalone MongoDB it logs a warning and removes the parent last for these four operations. Partial changes can persist after failure on standalone MongoDB. Retrying the deletion is safe.
+
+## Distributor statistics
+
+Catalogue writes refresh the affected distributors in one batch, using the catalogue transaction where supported. The distributor form accepts only a name. The API counts each release once per distributor, even when it has multiple flyers. The percentage shown in the distributor list uses all past releases. The forecast uses the ten most recent past releases, breaking date ties by descending release ID. Both percentages round down.
+
+The first startup initializes the statistics for all distributors. The API checks for newly past releases at startup and daily at 02:00 UTC. A date earlier than the current UTC day counts as past, so YYYY-MM-00 qualifies on the first day of that month. MongoDB stores the last successful batch boundary in `catalogCheckpoints` under `distributorStats`. An idle day only advances the in-memory boundary. A restart can safely recheck those dates.
+
 ## Live exchange
 
-`GET /user-offer` reads `userflyers` for the signed-in collector. The `trade` map counts flyers they offer that another collector wants. The `want` map counts the opposite direction. Both maps include zeros for other active collectors. The legacy `useroffers` collection is unused and stays intact.
+`GET /user` returns a page of active collectors. MongoDB counts their statuses after pagination. The collection total includes both HAVE and TRADE. The other two totals count TRADE and WANT separately. Existing counter fields on user documents are ignored and require no migration. `GET /user/names` returns just IDs and names for flyer popovers. Deploy the API before the web client so this route is available.
 
-For `GET /user-flyer`, `trade-match` selects the other collector’s offers that I want, and `want-match` selects their requests that I can fulfil. Each page and its total come from the same aggregation. Personal matches require a signed-in collector. Public collection totals still include flyers available for trade.
+Deleting a flyer also deletes its statuses. A replica set or sharded cluster supports rollback of both writes in a single transaction. Standalone MongoDB only serializes catalogue writes within one API process.
+
+`GET /user-offer` reads `userflyers` for the signed-in collector. The `trade` map counts flyers they offer that another collector wants. The `want` map counts the opposite direction. Both maps include zeros for other active collectors. The exchange never reads or refreshes the legacy `useroffers` collection.
+
+For `GET /user-flyer`, `trade-match` selects the other collector’s offers that I want, and `want-match` selects their requests that I can fulfil. Each page and its total come from the same aggregation. Personal matches require a signed-in collector.
 
 Run the following checks after `npm ci`. The integration suite uses a separate, randomly named database and removes it afterwards. Without `KINOWKI_TEST_MONGO_URL` the MongoDB suite is skipped.
 

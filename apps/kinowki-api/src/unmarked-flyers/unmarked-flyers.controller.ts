@@ -1,6 +1,6 @@
 import { Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
 
-import { type UserDto, UserFlyerStatus } from '@kinowki/shared';
+import type { UserDto } from '@kinowki/shared';
 import { CurrentUser } from '../auth/current-user';
 import { FlyerService } from '../flyer/flyer.service';
 import { UserFlyerService } from '../user-flyer/user-flyer.service';
@@ -21,27 +21,7 @@ export class UnmarkedFlyersController {
   @Post()
   @HttpCode(HttpStatus.OK)
   async markAsWanted(@CurrentUser() user: UserDto) {
-    const userId = user._id;
-    const [existing, allFlyers] = await Promise.all([
-      this.userFlyerService.getAll(undefined, { user: userId }),
-      this.flyerService.getAll(),
-    ]);
-    const existingIds = new Set(existing.map((userFlyer) => userFlyer.flyer.toString()));
-
-    const toInsert = allFlyers
-      .filter((flyer) => !existingIds.has(flyer._id.toString()))
-      .map((flyer) => ({
-        user: userId,
-        flyer: flyer._id,
-        flyerName: `${flyer.sortDate} ${flyer.sortName}`,
-        status: UserFlyerStatus.WANT,
-      }));
-
-    if (toInsert.length > 0) {
-      await this.userFlyerService.insertMany(toInsert);
-      await this.userFlyerService.refreshUserStats(userId);
-    }
-
-    return { message: 'All unmarked flyers marked as WANT', data: toInsert.length };
+    const count = await this.userFlyerService.markUnmarked(user._id);
+    return { message: 'All unmarked flyers marked as WANT', data: count };
   }
 }

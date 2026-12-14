@@ -19,6 +19,9 @@ import {
 } from '@kinowki/shared';
 
 import { DistributorModule } from '../distributor/distributor.module';
+import { FlyerModule } from '../flyer/flyer.module';
+import { UserModule } from '../user/user.module';
+import { UserFlyerModule } from '../user-flyer/user-flyer.module';
 import { FilmGroupModule } from '../film-group/film-group.module';
 import { TagModule } from '../tag/tag.module';
 import { RequestValidation } from '../validation/request-validation';
@@ -79,6 +82,9 @@ integration('Film catalogue (MongoDB)', () => {
       imports: [
         MongooseModule.forRoot(testUrl, { dbName: 'catalog_test_' + randomUUID(), monitorCommands: true }),
         FilmGroupModule,
+        FlyerModule,
+        UserModule,
+        UserFlyerModule,
         DistributorModule,
         TagModule,
       ],
@@ -107,6 +113,20 @@ integration('Film catalogue (MongoDB)', () => {
     await db.collection('userflyers').insertMany([
       { _id: id(501), user: me, flyer: shared._id, status: UserFlyerStatus.TRADE, note: 'mine' },
       { _id: id(502), user: other, flyer: shared._id, status: UserFlyerStatus.WANT, note: 'private' },
+    ]);
+    await db.collection('users').insertMany([
+      {
+        _id: me,
+        name: 'Collector',
+        email: 'me@example.test',
+        isActive: true,
+        password: 'secret',
+        haveTotal: 999,
+        tradeTotal: 999,
+        wantTotal: 999,
+      },
+      { _id: other, name: 'Absent', email: 'hidden@example.test', isActive: false },
+      { _id: id(103), name: 'Empty', email: 'empty@example.test', isActive: true },
     ]);
     db.getClient().on('commandStarted', ({ commandName }) => {
       if (['find', 'aggregate', 'getMore'].includes(commandName)) reads++;
@@ -245,8 +265,28 @@ integration('Film catalogue (MongoDB)', () => {
     expect(JSON.stringify(exchange)).not.toContain('private');
   });
 
+  it('pages only active names without exposing contact or account fields', async () => {
+    expect(await get('user/names', false)).toEqual({
+      message: expect.any(String),
+      totalRecords: 2,
+      data: [
+        { _id: String(me), name: 'Collector' },
+        { _id: String(id(103)), name: 'Empty' },
+      ],
+    });
+    expect(reads).toBe(1);
+    expect(await get('user/names?first=1&rows=1')).toEqual({
+      message: expect.any(String),
+      totalRecords: 2,
+      data: [{ _id: String(id(103)), name: 'Empty' }],
+    });
+    expect(await get('user/' + me, false)).toEqual({
+      message: expect.any(String),
+      data: { _id: String(me), name: 'Collector', email: 'me@example.test' },
+    });
+  });
+
   it('returns only public owners and the saved record on status and note changes', async () => {
-    await db.collection('users').insertOne({ _id: me, name: 'Collector' });
     const save = async (path: string, body: object): Promise<SavedFlyerStatusDto> => {
       const response = await fetch((await app.getUrl()) + '/user-flyer' + path, {
         method: path ? 'PUT' : 'POST',
@@ -264,9 +304,24 @@ integration('Film catalogue (MongoDB)', () => {
     expect(updated.data).toMatchObject({ note: 'changed', status: UserFlyerStatus.TRADE });
     expect(updated.statuses).toEqual({ have: [], trade: [String(me)], want: [String(other)] });
     expect(JSON.stringify(updated)).not.toContain('private');
+    reads = 0;
     const hidden = await save('/' + id(501), { status: UserFlyerStatus.UNWANTED });
+    expect(reads).toBe(1);
     expect(hidden.statuses).toEqual({ have: [], trade: [], want: [String(other)] });
-    expect(await db.collection('users').findOne({ _id: me })).toMatchObject({ haveTotal: 1, tradeTotal: 0 });
+    expect(await get('user?first=0&rows=1', false)).toEqual({
+      message: expect.any(String),
+      totalRecords: 2,
+      data: [
+        { _id: String(me), name: 'Collector', email: 'me@example.test', haveTotal: 1, tradeTotal: 0, wantTotal: 0 },
+      ],
+    });
+    expect(reads).toBe(1);
+    expect(await get('user?first=2&rows=1')).toMatchObject({ totalRecords: 2, data: [] });
+    expect(await db.collection('users').findOne({ _id: me })).toMatchObject({
+      haveTotal: 999,
+      tradeTotal: 999,
+      wantTotal: 999,
+    });
     await save('/' + id(501), { status: UserFlyerStatus.TRADE, note: 'mine' });
   });
 

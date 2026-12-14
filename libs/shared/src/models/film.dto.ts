@@ -1,4 +1,4 @@
-import type { FilmReleaseDto } from './release.dto';
+import type { CreateReleaseDto, FilmReleaseDto } from './release.dto';
 
 export interface CreateFilmDto {
   title: string;
@@ -11,7 +11,14 @@ export interface CreateFilmDto {
   group?: string;
 }
 
-export interface UpdateFilmDto extends Partial<CreateFilmDto> {
+export type FilmReleaseInput = Omit<CreateReleaseDto, 'film'> & { _id?: string };
+
+export interface SaveFilmDto extends CreateFilmDto {
+  releases?: FilmReleaseInput[];
+}
+
+export interface UpdateFilmDto extends Partial<SaveFilmDto> {
+  deletedReleaseIds?: string[];
   _id: string;
 }
 

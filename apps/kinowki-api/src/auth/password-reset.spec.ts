@@ -1,3 +1,4 @@
+import { testUserService } from '../../test/user-service';
 import { createHash } from 'node:crypto';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -14,7 +15,7 @@ describe('Password reset', () => {
 
   it('stores and looks up only a digest of the token sent by email', async () => {
     const users = model(User.name, UserSchema);
-    const service = new UserService(users);
+    const service = testUserService(users);
     const email = 'collector@example.test';
     const user = new users({ email });
     jest.spyOn(service, 'findByEmail').mockResolvedValue(user);

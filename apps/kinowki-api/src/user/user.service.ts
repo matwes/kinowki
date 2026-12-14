@@ -1,15 +1,54 @@
-import { BadRequestException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+  type OnModuleInit,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcrypt';
-import type { FilterQuery, Model, Types } from 'mongoose';
+import { type Model, type PipelineStage, Types } from 'mongoose';
 
-import type { PageParams, CreateUserDto, UpdateUserDto, UserDto } from '@kinowki/shared';
+import {
+  UserFlyerStatus,
+  type CollectorDto,
+  type PageDto,
+  type PageParams,
+  type CreateUserDto,
+  type UpdateUserDto,
+  type UserDto,
+  type UserNameDto,
+  type PublicUserDto,
+} from '@kinowki/shared';
 
+import { Session } from '../auth/session.schema';
+import { CatalogWrites } from '../catalog-write/catalog-writes';
+import { UserFlyer } from '../user-flyer/user-flyer.schema';
 import { hashResetToken } from './reset-token';
 import { CrudService } from '../utils';
 import { User, type UserDocument } from './user.schema';
 
-const publicFields = 'name email city haveTotal tradeTotal wantTotal';
+const publicFields = { name: 1, email: 1, city: 1 };
+const stringId = { $toString: '$_id' };
+
+type StatusGroup = 'have' | 'trade' | 'want';
+
+// Separate equality counts use the existing { user, status, flyer } index.
+function countStatus(status: UserFlyerStatus, as: StatusGroup): PipelineStage.Lookup {
+  return {
+    $lookup: {
+      from: 'userflyers',
+      localField: '_id',
+      foreignField: 'user',
+      pipeline: [{ $match: { status } }, { $count: 'total' }],
+      as,
+    },
+  };
+}
+
+function total(group: StatusGroup) {
+  return { $ifNull: [{ $first: '$' + group + '.total' }, 0] };
+}
 
 function hashPassword(password: string) {
   if (typeof password !== 'string' || password.length < 8 || !/\d/.test(password)) {
@@ -26,9 +65,6 @@ export function toUserDto(user: UserDocument): UserDto {
     role: user.role,
     isActive: user.isActive ?? false,
     city: user.city,
-    haveTotal: user.haveTotal,
-    tradeTotal: user.tradeTotal,
-    wantTotal: user.wantTotal,
   };
 }
 
@@ -37,7 +73,12 @@ export class UserService extends CrudService<User, UserDto, CreateUserDto, Updat
   name = 'user';
   sortKey = 'name';
 
-  constructor(@InjectModel(User.name) model: Model<User>) {
+  constructor(
+    @InjectModel(User.name) model: Model<User>,
+    @InjectModel(Session.name) private readonly sessions: Model<Session>,
+    @InjectModel(UserFlyer.name) private readonly statuses: Model<UserFlyer>,
+    private readonly writes: CatalogWrites
+  ) {
     super(model);
   }
 
@@ -63,13 +104,13 @@ export class UserService extends CrudService<User, UserDto, CreateUserDto, Updat
   }
 
   override async update(id: string | Types.ObjectId, dto: UpdateUserDto) {
-    const { name, email, city, role, isActive, haveTotal, tradeTotal, wantTotal } = dto;
+    const { name, email, city, role, isActive } = dto;
     const password = dto.password === undefined ? undefined : await hashPassword(dto.password);
     const updated = await this.model
       .findByIdAndUpdate(
         id,
         {
-          $set: { name, email, city, role, isActive, haveTotal, tradeTotal, wantTotal, password },
+          $set: { name, email, city, role, isActive, password },
           ...(password || isActive === false ? { $inc: { sessionVersion: 1 } } : {}),
           ...(password ? { $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 } } : {}),
         },
@@ -80,31 +121,71 @@ export class UserService extends CrudService<User, UserDto, CreateUserDto, Updat
     return toUserDto(updated);
   }
 
-  override async getAll(params?: PageParams, filters?: FilterQuery<User>): Promise<UserDto[]> {
-    let query = this.model.find(filters ?? {});
-
-    if (params) {
-      query = query.limit(params.rows).skip(params.first);
-    }
-
-    const itemData = await query
-      .sort({ [this.sortKey]: this.sortOrder, _id: 1 })
-      .collation({ locale: 'pl', strength: 1 })
-      .select(publicFields)
-      .lean<UserDto[]>()
-      .exec();
-    if (!itemData) {
-      throw new NotFoundException(`User data not found!`);
-    }
-    return itemData;
+  override async delete(id: string | Types.ObjectId) {
+    const user = new Types.ObjectId(id);
+    const deleted = await this.writes.remove(this.model, user, async (session) => {
+      await this.sessions.deleteMany({ user }, { session }).exec();
+      await this.statuses.deleteMany({ user }, { session }).exec();
+      // Retired offers are not read by the application, but may still link this account.
+      const owner = { $in: [user, user.toString()] };
+      await this.model.db
+        .collection('useroffers')
+        .deleteMany({ $or: [{ userTrade: owner }, { userWant: owner }] }, { session });
+    });
+    return toUserDto(deleted);
   }
 
-  async getPublicProfile(id: string) {
+  // Authentication may have finished before a queued account deletion.
+  withActiveAccount<T>(id: string | Types.ObjectId, insert: () => Promise<T>) {
+    return this.writes.withStableReferences(async () => {
+      if (!(await this.model.exists({ _id: id, isActive: true }))) throw new UnauthorizedException();
+      return insert();
+    });
+  }
+
+  getCollectors(params: PageParams) {
+    return this.activePage<CollectorDto>(params, [
+      countStatus(UserFlyerStatus.HAVE, 'have'),
+      countStatus(UserFlyerStatus.TRADE, 'trade'),
+      countStatus(UserFlyerStatus.WANT, 'want'),
+      {
+        $project: {
+          _id: stringId,
+          ...publicFields,
+          haveTotal: { $add: [total('have'), total('trade')] },
+          tradeTotal: total('trade'),
+          wantTotal: total('want'),
+        },
+      },
+    ]);
+  }
+
+  getNames(params: PageParams) {
+    return this.activePage<UserNameDto>(params, [{ $project: { _id: stringId, name: 1 } }]);
+  }
+
+  private async activePage<T>({ first, rows }: PageParams, fields: PipelineStage.FacetPipelineStage[]) {
+    const [page] = await this.model
+      .aggregate<PageDto<T>>([
+        { $match: { isActive: true } },
+        { $sort: { name: 1, _id: 1 } },
+        {
+          $facet: {
+            data: [{ $skip: first }, { $limit: rows }, ...fields],
+            count: [{ $count: 'total' }],
+          },
+        },
+        { $project: { data: 1, totalRecords: { $ifNull: [{ $first: '$count.total' }, 0] } } },
+      ])
+      .collation({ locale: 'pl', strength: 1 })
+      .exec();
+    return page;
+  }
+
+  async getPublicProfile(id: string): Promise<PublicUserDto> {
     const profile = await this.model.findOne({ _id: id, isActive: true }).select(publicFields).lean().exec();
-    if (!profile) {
-      throw new NotFoundException('User not found');
-    }
-    return profile;
+    if (!profile) throw new NotFoundException('User not found');
+    return { _id: profile._id.toString(), name: profile.name, email: profile.email, city: profile.city };
   }
 
   findForLogin(email: string) {

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { model, Types } from 'mongoose';
 
 import { User, UserSchema } from '../user/user.schema';
-import { UserService } from '../user/user.service';
+import { testUserService } from '../../test/user-service';
 import { Session, SessionSchema } from './session.schema';
 import { SessionService } from './session.service';
 
@@ -11,7 +11,7 @@ const day = 86_400_000;
 describe('Session lifetime', () => {
   const users = model(User.name, UserSchema);
   const sessions = model(Session.name, SessionSchema);
-  const userService = new UserService(users);
+  const userService = testUserService(users);
   const service = new SessionService(sessions, userService);
   const now = Date.UTC(2026, 5, 1);
   const account = new users({ isActive: true, role: 'user', sessionVersion: 1 });
@@ -39,6 +39,7 @@ describe('Session lifetime', () => {
     ['user', 30, 180],
     ['admin', 7, 30],
   ] as const)('stores only a digest with the %s limits', async (role, idle, absolute) => {
+    jest.spyOn(users.collection, 'findOne').mockResolvedValue({ _id: account._id });
     const insert = jest.spyOn(sessions.collection, 'insertOne').mockResolvedValue({
       acknowledged: true,
       insertedId: session._id,

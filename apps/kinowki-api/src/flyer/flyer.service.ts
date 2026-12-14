@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type FilterQuery, Model, type PipelineStage, Types } from 'mongoose';
 
@@ -11,7 +11,13 @@ import type {
   UpdateFlyerDto,
 } from '@kinowki/shared';
 
+import { requireReferences } from '../catalog-write/reference-ids';
+import { Tag } from '../tag/tag.schema';
+import { CatalogWrites, type WriteSession } from '../catalog-write/catalog-writes';
+import { FlyerMetadataService } from '../catalog-write/flyer-metadata.service';
+import { DistributorStatsService } from '../distributor/distributor-stats.service';
 import { releaseLink } from '../release/release-link';
+import { UserFlyer } from '../user-flyer/user-flyer.schema';
 import { flyerStatuses } from '../user-flyer/flyer-statuses';
 import { CrudService } from '../utils';
 import { Flyer } from './flyer.schema';
@@ -60,8 +66,65 @@ export class FlyerService extends CrudService<Flyer, StoredFlyerDto, CreateFlyer
   name = 'flyer';
   sortKey = '_id';
 
-  constructor(@InjectModel(Flyer.name) model: Model<Flyer>) {
+  constructor(
+    @InjectModel(Flyer.name) model: Model<Flyer>,
+    @InjectModel(UserFlyer.name) private readonly statuses: Model<UserFlyer>,
+    @InjectModel(Tag.name) private readonly tags: Model<Tag>,
+    private readonly stats: DistributorStatsService,
+    private readonly metadata: FlyerMetadataService,
+    private readonly writes: CatalogWrites
+  ) {
     super(model);
+  }
+
+  private checkTags(ids: string[] | undefined, session: WriteSession) {
+    return requireReferences(
+      this.tags,
+      ids ?? [],
+      session,
+      'Jeden z wybranych tagów już nie istnieje. Odśwież stronę i popraw listę tagów.'
+    );
+  }
+
+  override create(input: CreateFlyerDto) {
+    return this.writes.run(async (session) => {
+      await this.checkTags(input.tags, session);
+      const metadata = await this.metadata.forNewFlyer(input, session);
+      const saved = await new this.model({ ...input, ...metadata }).save({ session });
+      await this.stats.forFlyer(saved.releases, session);
+      return saved.toObject<StoredFlyerDto>();
+    });
+  }
+
+  override update(id: string | Types.ObjectId, input: UpdateFlyerDto) {
+    return this.writes.run(async (session) => {
+      await this.checkTags(input.tags, session);
+      const attributes = { ...input };
+      delete attributes.releases;
+      const update = await this.metadata.forEdit(id, input, session);
+      const saved = await this.model
+        .findByIdAndUpdate(
+          id,
+          { $set: { ...attributes, ...update.fields } },
+          { new: true, runValidators: true, session }
+        )
+        .lean<StoredFlyerDto>()
+        .exec();
+      if (!saved) throw new NotFoundException('Nie znaleziono ulotki.');
+      await this.metadata.syncNames([update], session);
+      await this.stats.forFlyer(update.changedReleases, session);
+      return saved;
+    });
+  }
+
+  override delete(id: string | Types.ObjectId) {
+    return this.writes.run(async (session) => {
+      const deleted = await this.model.findByIdAndDelete(id, { session }).lean<StoredFlyerDto>().exec();
+      if (!deleted) throw new NotFoundException('Nie znaleziono ulotki.');
+      await this.statuses.deleteMany({ flyer: id }, { session }).exec();
+      await this.stats.forFlyer(deleted.releases, session);
+      return deleted;
+    });
   }
 
   getHighlights() {

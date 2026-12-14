@@ -2,8 +2,9 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type FilterQuery, Model, type PipelineStage, type Types } from 'mongoose';
 
-import type { CatalogFilmDto, CreateFilmDto, FilmDto, PageDto, PageParams, UpdateFilmDto } from '@kinowki/shared';
+import type { CatalogFilmDto, SaveFilmDto, FilmDto, PageDto, PageParams, UpdateFilmDto } from '@kinowki/shared';
 import { CrudService } from '../utils';
+import { FilmEditorService } from '../catalog-write/film-editor.service';
 import { Film } from './film.schema';
 
 type CatalogFilmRow = Omit<Film, 'description'> & { _id: Types.ObjectId };
@@ -25,12 +26,24 @@ const fields = {
 const collation = { locale: 'pl', strength: 1 };
 
 @Injectable()
-export class FilmService extends CrudService<Film, FilmDto, CreateFilmDto, UpdateFilmDto> {
+export class FilmService extends CrudService<Film, FilmDto, SaveFilmDto, UpdateFilmDto> {
   name = 'film';
   sortKey = 'title';
 
-  constructor(@InjectModel(Film.name) model: Model<Film>) {
+  constructor(@InjectModel(Film.name) model: Model<Film>, private readonly editor: FilmEditorService) {
     super(model);
+  }
+
+  override create(input: SaveFilmDto) {
+    return this.editor.create(input);
+  }
+
+  override update(id: string | Types.ObjectId, input: UpdateFilmDto) {
+    return this.editor.update(id, input);
+  }
+
+  override delete(id: string | Types.ObjectId, releaseIds: string[] = []) {
+    return this.editor.deleteFilm(id, releaseIds);
   }
 
   async page({ first, rows }: PageParams, filters: FilterQuery<Film>): Promise<PageDto<CatalogFilmDto>> {

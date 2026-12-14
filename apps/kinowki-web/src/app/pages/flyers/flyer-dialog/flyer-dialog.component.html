@@ -1,4 +1,4 @@
-<form [formGroup]="form" (submit)="onSave()">
+<form [formGroup]="form" (ngSubmit)="onSave()">
   <div class="formgrid grid m-2">
     <div class="field col-10">
       <p-iftalabel>
@@ -38,27 +38,6 @@
     <div class="field-checkbox col-2">
       <p-checkbox id="flyer-highlight" [formControl]="highlight" appendTo="body" [binary]="true" />
       <label for="noDay">Highlight</label>
-    </div>
-    <div class="field col-12">
-      <p-iftalabel>
-        <input pInputText fluid id="filterName" [formControl]="filterName" />
-        <label for="filterName">Filter name</label>
-      </p-iftalabel>
-    </div>
-    <div class="field col-3">
-      <p-iftalabel>
-        <input pInputText fluid id="id" [formControl]="sortDate" />
-        <label for="sortDate">Sort date</label>
-      </p-iftalabel>
-    </div>
-    <div class="field col-8">
-      <p-iftalabel>
-        <input pInputText fluid id="sortName" [formControl]="sortName" />
-        <label for="sortName">Sort name</label>
-      </p-iftalabel>
-    </div>
-    <div class="field col-1 align-self-center">
-      <p-button icon="pi pi-refresh" severity="success" rounded variant="outlined" (onClick)="refresh()" />
     </div>
     <div class="field col-4">
       <p-iftalabel>
@@ -161,12 +140,15 @@
       </p-iftalabel>
     </div>
     <div class="field col-1 flex align-items-center justify-content-center">
-      <p-button icon="pi pi-trash" severity="danger" rounded variant="outlined" (onClick)="deleteRelease($index)" />
+      <p-button icon="pi pi-trash" severity="danger" rounded variant="outlined" (onClick)="deleteImage($index)" />
     </div>
     }
   </div>
+  @if (error()) {
+  <p role="alert" class="text-red-500">{{ error() }}</p>
+  }
   <div class="flex flex-row-reverse gap-3">
-    <p-button label="Zapisz" severity="primary" type="submit" />
-    <p-button label="Anuluj" severity="secondary" (onClick)="onCancel()" />
+    <p-button [loading]="saving()" label="Zapisz" severity="primary" type="submit" />
+    <p-button [disabled]="saving()" label="Anuluj" severity="secondary" (onClick)="onCancel()" />
   </div>
 </form>

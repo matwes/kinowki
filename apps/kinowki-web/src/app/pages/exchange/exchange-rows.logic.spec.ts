@@ -1,14 +1,12 @@
-import { UserFlyerFilter, type UserDto, type UserOfferDto } from '@kinowki/shared';
+import { UserFlyerFilter, type CollectorDto, type UserOfferDto } from '@kinowki/shared';
 
 import { exchangeRows } from './exchange-rows';
 
 describe('Exchange rows', () => {
-  const users: UserDto[] = ['Zero', 'Small', 'Large', 'Both', 'Better', 'Me', 'Equal'].map((name) => ({
+  const users: CollectorDto[] = ['Zero', 'Small', 'Large', 'Both', 'Better', 'Me', 'Equal'].map((name) => ({
     _id: name,
     name,
     email: name + '@example.test',
-    role: 'user',
-    isActive: true,
     haveTotal: 20,
     tradeTotal: 10,
     wantTotal: 4,

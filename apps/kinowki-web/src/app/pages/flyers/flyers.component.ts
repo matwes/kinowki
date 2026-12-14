@@ -43,7 +43,7 @@ import {
   genres,
   releaseTypes,
 } from '@kinowki/shared';
-import { FlyerService, TagService, UserService } from '../../services';
+import { FlyerService, TagService } from '../../services';
 import {
   BigFlyerComponent,
   ReleaseDatePipe,
@@ -84,7 +84,6 @@ type FlyerRow = FlyerWithStatusesDto<ReleaseDto & { distributorsLabel: string }>
   providers: [ConfirmationService, DialogService],
 })
 export class FlyersComponent implements OnInit {
-  private readonly userService = inject(UserService);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly dialogService = inject(DialogService);
@@ -322,7 +321,6 @@ export class FlyersComponent implements OnInit {
       .onClose.pipe(
         untilDestroyed(this),
         filter(notEmpty),
-        switchMap((data) => (item ? this.flyerService.update(item._id, data) : this.flyerService.create(data))),
         tap(() => this.lazyLoad())
       )
       .subscribe();

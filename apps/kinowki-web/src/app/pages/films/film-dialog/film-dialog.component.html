@@ -1,4 +1,4 @@
-<form [formGroup]="form" (submit)="onSave()">
+<form [formGroup]="form" (ngSubmit)="onSave()">
   <div class="formgrid grid m-2">
     <div class="field col-6">
       <p-iftalabel>
@@ -56,9 +56,15 @@
     </div>
     <div class="field col-12 flex align-items-center gap-2">
       <h4>Premiery</h4>
-      <p-button icon="pi pi-plus" severity="success" rounded variant="outlined" (onClick)="addRelease()" />
+      <p-button
+        type="button"
+        icon="pi pi-plus"
+        severity="success"
+        rounded
+        variant="outlined"
+        (onClick)="addRelease()" />
     </div>
-    @for(release of releases.controls; track $index) {
+    @for(release of releases.controls; track release) {
     <div class="field col-2">
       <p-iftalabel>
         <p-datepicker
@@ -113,12 +119,35 @@
       </p-iftalabel>
     </div>
     <div class="field col-1 flex align-items-center justify-content-center">
-      <p-button icon="pi pi-trash" severity="danger" rounded variant="outlined" (onClick)="deleteRelease($index)" />
+      <p-button
+        ariaLabel="Usuń premierę"
+        type="button"
+        icon="pi pi-trash"
+        severity="danger"
+        rounded
+        variant="outlined"
+        (onClick)="deleteRelease($index)" />
     </div>
     }
   </div>
+  @if (removed.length) {
+  <div class="flex align-items-center gap-3 mb-3 flex-wrap">
+    <span>Premiery do usunięcia po zapisaniu zmian ({{ removed.length }})</span>
+    <p-button type="button" label="Cofnij usunięcie" icon="pi pi-undo" variant="text" (onClick)="undoRemoval()" />
+    @if (!releases.length) {
+    <p-checkbox inputId="deleteFilm" [formControl]="deleteFilm" [binary]="true" />
+    <label for="deleteFilm">Usuń też film</label>
+    }
+  </div>
+  } @if (error()) {
+  <p role="alert" class="text-red-500">{{ error() }}</p>
+  }
   <div class="flex flex-row-reverse gap-3">
-    <p-button label="Zapisz" severity="primary" type="submit" />
-    <p-button label="Anuluj" severity="secondary" (onClick)="onCancel()" />
+    <p-button
+      [label]="deleteFilm.value ? 'Usuń film i premiery' : 'Zapisz'"
+      [severity]="deleteFilm.value ? 'danger' : 'primary'"
+      type="submit"
+      [loading]="saving()" />
+    <p-button [disabled]="saving()" label="Anuluj" severity="secondary" (onClick)="onCancel()" />
   </div>
 </form>

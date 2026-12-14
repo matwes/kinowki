@@ -2,17 +2,17 @@ import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DialogService } from 'primeng/dynamicdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
-import { ToastModule } from 'primeng/toast';
 import { ToolbarModule } from 'primeng/toolbar';
 import { filter, map, shareReplay, Subject, switchMap, tap } from 'rxjs';
 
-import { TagDto, genres } from '@kinowki/shared';
+import { CatalogDeleteService } from '../../utils/catalog-delete.service';
+import { TagDto } from '@kinowki/shared';
 import { TagService } from '../../services';
 import { notEmpty } from '../../utils';
 import { TagDialogComponent } from './tag-dialog';
@@ -22,25 +22,14 @@ import { TagDialogComponent } from './tag-dialog';
   selector: 'app-tags',
   templateUrl: './tags.component.html',
   styleUrl: './tags.component.sass',
-  imports: [
-    ButtonModule,
-    CommonModule,
-    ConfirmDialogModule,
-    FormsModule,
-    InputTextModule,
-    TableModule,
-    ToastModule,
-    ToolbarModule,
-  ],
-  providers: [ConfirmationService, DialogService],
+  imports: [ButtonModule, CommonModule, ConfirmDialogModule, FormsModule, InputTextModule, TableModule, ToolbarModule],
+  providers: [ConfirmationService, DialogService, CatalogDeleteService],
 })
 export class TagsComponent {
-  private readonly messageService = inject(MessageService);
-  private readonly confirmationService = inject(ConfirmationService);
+  private readonly deletion = inject(CatalogDeleteService);
   private readonly dialogService = inject(DialogService);
   private readonly tagService = inject(TagService);
 
-  genres = genres;
   event?: TableLazyLoadEvent;
   lazyEvent = new Subject<TableLazyLoadEvent>();
 
@@ -80,26 +69,12 @@ export class TagsComponent {
   }
 
   deleteTag(item: TagDto) {
-    this.confirmationService.confirm({
-      message: `Czy na pewno chcesz usunąć tag „${item.name}”?`,
+    this.deletion.confirm({
       header: 'Usuń tag',
-      icon: 'pi pi-exclamation-triangle',
-      accept: () => {
-        this.tagService
-          .delete(item._id)
-          .pipe(
-            untilDestroyed(this),
-            tap(() => this.lazyLoad())
-          )
-          .subscribe(() => {
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Sukces',
-              detail: `Usunięto tag „${item.name}”`,
-              life: 3000,
-            });
-          });
-      },
+      message: `Czy usunąć tag „${item.name}”? Tag zostanie odpięty od wszystkich ulotek.`,
+      success: `Usunięto tag „${item.name}”`,
+      request: this.tagService.delete(item._id),
+      onDeleted: () => this.lazyLoad(),
     });
   }
 }

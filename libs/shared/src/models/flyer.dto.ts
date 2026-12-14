@@ -9,10 +9,13 @@ export enum FlyerOrientation {
   SQUARE = 2,
 }
 
-export interface CreateFlyerDto {
+export interface FlyerMetadata {
   sortName: string;
   sortDate: string;
   filterName: string;
+}
+
+export interface CreateFlyerDto {
   kind: number;
   kindNote?: string;
   type?: number;
@@ -29,7 +32,7 @@ export interface UpdateFlyerDto extends Partial<CreateFlyerDto> {
   _id: string;
 }
 
-export interface StoredFlyerDto extends CreateFlyerDto {
+export interface StoredFlyerDto extends CreateFlyerDto, FlyerMetadata {
   _id: string;
   createdAt: string;
 }

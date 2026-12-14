@@ -2,26 +2,20 @@ export interface CreateDistributorDto {
   name: string;
 }
 
-export interface UpdateDistributorDto extends Partial<CreateDistributorDto> {
-  _id: string;
-  releasesCount?: number;
-  pastReleasesCount?: number;
-  pastReleasesWithFlyersCount?: number;
-  pastReleasesWithFlyersPercent?: number;
-  flyerProbability?: number;
-  firstYear?: number;
-  lastYear?: number;
-}
+export type UpdateDistributorDto = CreateDistributorDto;
 
-export interface DistributorDto extends CreateDistributorDto {
-  _id: string;
+export interface DistributorStatsDto {
   releasesCount: number;
   pastReleasesCount: number;
   pastReleasesWithFlyersCount: number;
   pastReleasesWithFlyersPercent: number;
   flyerProbability: number;
-  firstYear: number;
-  lastYear: number;
+  firstYear: number | null;
+  lastYear: number | null;
+}
+
+export interface DistributorDto extends CreateDistributorDto, DistributorStatsDto {
+  _id: string;
 }
 
 export type DistributorSummaryDto = Pick<DistributorDto, '_id' | 'name'> & { flyerProbability?: number };

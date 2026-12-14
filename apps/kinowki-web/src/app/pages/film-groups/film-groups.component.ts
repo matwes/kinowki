@@ -2,17 +2,17 @@ import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DialogService } from 'primeng/dynamicdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
-import { ToastModule } from 'primeng/toast';
 import { ToolbarModule } from 'primeng/toolbar';
 import { filter, map, shareReplay, Subject, switchMap, tap } from 'rxjs';
 
-import { FilmGroupDto, genres } from '@kinowki/shared';
+import { CatalogDeleteService } from '../../utils/catalog-delete.service';
+import { FilmGroupDto } from '@kinowki/shared';
 import { FilmGroupService } from '../../services';
 import { notEmpty } from '../../utils';
 import { FilmGroupDialogComponent } from './film-group-dialog';
@@ -22,25 +22,14 @@ import { FilmGroupDialogComponent } from './film-group-dialog';
   selector: 'app-film-groups',
   templateUrl: './film-groups.component.html',
   styleUrl: './film-groups.component.sass',
-  imports: [
-    ButtonModule,
-    CommonModule,
-    ConfirmDialogModule,
-    FormsModule,
-    InputTextModule,
-    TableModule,
-    ToastModule,
-    ToolbarModule,
-  ],
-  providers: [ConfirmationService, DialogService],
+  imports: [ButtonModule, CommonModule, ConfirmDialogModule, FormsModule, InputTextModule, TableModule, ToolbarModule],
+  providers: [ConfirmationService, DialogService, CatalogDeleteService],
 })
 export class FilmGroupsComponent {
-  private readonly messageService = inject(MessageService);
-  private readonly confirmationService = inject(ConfirmationService);
+  private readonly deletion = inject(CatalogDeleteService);
   private readonly dialogService = inject(DialogService);
   private readonly filmGroupService = inject(FilmGroupService);
 
-  genres = genres;
   event?: TableLazyLoadEvent;
   lazyEvent = new Subject<TableLazyLoadEvent>();
 
@@ -80,26 +69,12 @@ export class FilmGroupsComponent {
   }
 
   deleteFilmGroup(item: FilmGroupDto) {
-    this.confirmationService.confirm({
-      message: `Czy na pewno chcesz usunąć grupę „${item.name}”?`,
+    this.deletion.confirm({
       header: 'Usuń grupę',
-      icon: 'pi pi-exclamation-triangle',
-      accept: () => {
-        this.filmGroupService
-          .delete(item._id)
-          .pipe(
-            untilDestroyed(this),
-            tap(() => this.lazyLoad())
-          )
-          .subscribe(() => {
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Sukces',
-              detail: `Usunięto grupę „${item.name}”`,
-              life: 3000,
-            });
-          });
-      },
+      message: `Czy usunąć grupę „${item.name}”? Filmy z tej grupy pozostaną w katalogu.`,
+      success: `Usunięto grupę „${item.name}”`,
+      request: this.filmGroupService.delete(item._id),
+      onDeleted: () => this.lazyLoad(),
     });
   }
 }

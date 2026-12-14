@@ -1,12 +1,11 @@
 import { Module } from '@nestjs/common';
-import { MongooseModule } from '@nestjs/mongoose';
+import { CatalogWriteModule } from '../catalog-write/catalog-write.module';
 
-import { Tag, TagSchema } from './tag.schema';
 import { TagService } from './tag.service';
 import { TagController } from './tag.controller';
 
 @Module({
-  imports: [MongooseModule.forFeature([{ name: Tag.name, schema: TagSchema }])],
+  imports: [CatalogWriteModule],
   controllers: [TagController],
   providers: [TagService],
 })

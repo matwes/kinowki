@@ -13,6 +13,7 @@ import type {
 } from '@kinowki/shared';
 
 import { CrudService } from '../utils';
+import { FilmEditorService } from '../catalog-write/film-editor.service';
 import { Film } from '../film/film.schema';
 import { Release } from './release.schema';
 
@@ -23,9 +24,22 @@ export class ReleaseService extends CrudService<Release, StoredReleaseDto, Creat
 
   constructor(
     @InjectModel(Release.name) model: Model<Release>,
-    @InjectModel(Film.name) private readonly films: Model<Film>
+    @InjectModel(Film.name) private readonly films: Model<Film>,
+    private readonly editor: FilmEditorService
   ) {
     super(model);
+  }
+
+  override create(input: CreateReleaseDto) {
+    return this.editor.createRelease(input);
+  }
+
+  override update(id: string | Types.ObjectId, input: UpdateReleaseDto) {
+    return this.editor.updateRelease(id, input);
+  }
+
+  override delete(id: string | Types.ObjectId) {
+    return this.editor.deleteRelease(id);
   }
 
   getAllWithFilms(params: PageParams, filters: FilterQuery<Release>, revertDateSort = false) {
@@ -101,71 +115,5 @@ export class ReleaseService extends CrudService<Release, StoredReleaseDto, Creat
     const aggregate = title ? this.films.aggregate<PageDto<T>>(pipeline) : this.model.aggregate<PageDto<T>>(pipeline);
     const [page] = await aggregate.collation({ locale: 'pl', strength: 1 }).exec();
     return page;
-  }
-
-  async getDistributorsStats(distributorId: Types.ObjectId) {
-    const today = new Date().toISOString().slice(0, 10);
-
-    const data: {
-      releasesCount: number;
-      totalPastReleases: number;
-      totalPastWithFlyers: number;
-      firstYear: number;
-      lastYear: number;
-    } = (
-      await this.model.aggregate([
-        { $match: { distributors: distributorId } },
-        {
-          $facet: {
-            all: [{ $count: 'releasesCount' }],
-            past: [{ $match: { date: { $lt: today } } }, { $count: 'totalPastReleases' }],
-            pastWithFlyers: [
-              { $match: { date: { $lt: today } } },
-              { $lookup: { from: 'flyers', localField: '_id', foreignField: 'releases', as: 'flyers' } },
-              { $match: { 'flyers.0': { $exists: true } } },
-              { $count: 'totalPastWithFlyers' },
-            ],
-            years: [
-              {
-                $group: {
-                  _id: null,
-                  first: { $min: { $substr: ['$date', 0, 4] } },
-                  last: { $max: { $substr: ['$date', 0, 4] } },
-                },
-              },
-            ],
-          },
-        },
-        {
-          $project: {
-            releasesCount: { $ifNull: [{ $arrayElemAt: ['$all.releasesCount', 0] }, 0] },
-            totalPastReleases: { $ifNull: [{ $arrayElemAt: ['$past.totalPastReleases', 0] }, 0] },
-            totalPastWithFlyers: { $ifNull: [{ $arrayElemAt: ['$pastWithFlyers.totalPastWithFlyers', 0] }, 0] },
-            firstYear: {
-              $cond: [{ $gt: [{ $size: '$years' }, 0] }, { $toInt: { $arrayElemAt: ['$years.first', 0] } }, null],
-            },
-            lastYear: {
-              $cond: [{ $gt: [{ $size: '$years' }, 0] }, { $toInt: { $arrayElemAt: ['$years.last', 0] } }, null],
-            },
-          },
-        },
-      ])
-    )[0];
-
-    return data;
-  }
-
-  async getDistributorFlyerProbability(distributorId: Types.ObjectId) {
-    const today = new Date().toISOString().slice(0, 10);
-
-    const data: { _id: Types.ObjectId; hasFlyer: boolean }[] = await this.model.aggregate([
-      { $match: { distributors: { $in: [distributorId] }, date: { $lt: today } } },
-      { $sort: { date: -1 } },
-      { $limit: 10 },
-      { $lookup: { from: 'flyers', localField: '_id', foreignField: 'releases', as: 'flyers' } },
-      { $project: { hasFlyer: { $gt: [{ $size: '$flyers' }, 0] } } },
-    ]);
-
-    return data.length ? Math.floor((data.filter((release) => release.hasFlyer).length / data.length) * 100) : 0;
   }
 }

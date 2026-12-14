@@ -47,7 +47,7 @@ function crud<T extends z.ZodRawShape>(shape: T) {
 
 export const namedBodies = crud({ name: text(250) });
 export const userBodies = crud({ name, city, email, password, role: z.enum(['user', 'admin']), isActive: z.boolean() });
-export const filmBodies = crud({
+const filmFields = {
   title: text(500),
   originalTitle: z.string().max(500).nullish(),
   firstLetter: letter,
@@ -56,32 +56,60 @@ export const filmBodies = crud({
   description: z.string().max(20000).nullish(),
   imdb: z.int().positive().nullish(),
   group: objectId.nullish(),
-});
-export const releaseBodies = crud({
-  film: objectId,
+};
+const releaseFields = {
   date: releaseDate,
   distributors: ids,
   releaseType: choice(releaseTypeMap),
   note,
-});
-export const flyerBodies = crud({
-  sortName: text(10000),
-  sortDate: releaseDate,
-  filterName: text(20000),
+};
+export const releaseBodies = crud({ ...releaseFields, film: objectId });
+const newRelease = z.strictObject(releaseFields);
+export const deleteFilmBody = z.strictObject({ releaseIds: z.array(objectId).optional() });
+export const filmBodies = {
+  create: z.strictObject({ ...filmFields, releases: z.array(newRelease).optional() }),
+  update: z
+    .strictObject({
+      ...filmFields,
+      releases: z.array(newRelease.extend({ _id: objectId.optional() })),
+      deletedReleaseIds: z.array(objectId),
+    })
+    .partial()
+    .refine(nonEmpty),
+};
+
+// Earlier clients still send computed fields. Discard these before calling the service.
+const flyerBody = z.strictObject({
+  sortName: z.string().optional(),
+  sortDate: z.string().optional(),
+  filterName: z.string().optional(),
   kind: choice(flyerKindMap),
   kindNote: note,
   type: choice(flyerTypeMap).nullish(),
   size: choice(flyerSizeMap).nullish(),
   orientation: z.enum(FlyerOrientation).nullish(),
   tags: ids,
-  releases: ids.min(1),
+  releases: ids.min(1).refine((values) => new Set(values.map((id) => id.toLowerCase())).size === values.length),
   note,
   highlight: z.boolean().optional(),
   images: z.array(z.strictObject({ original: text(2048), thumbnail: z.string().max(2048).nullish() })).max(100),
 });
+function stripMetadata<T extends { sortName?: string; sortDate?: string; filterName?: string }>(input: T) {
+  const clean = { ...input };
+  delete clean.sortName;
+  delete clean.sortDate;
+  delete clean.filterName;
+  return clean;
+}
+export const flyerBodies = {
+  create: flyerBody.transform(stripMetadata),
+  update: flyerBody.partial().transform(stripMetadata).refine(nonEmpty),
+};
 const status = z.enum(UserFlyerStatus);
 export const userFlyerBodies = {
-  create: z.strictObject({ flyer: objectId, flyerName: text(10020), status, note }),
+  create: z
+    .strictObject({ flyer: objectId, flyerName: z.string().optional(), status, note })
+    .transform(({ flyer, status, note }) => ({ flyer, status, note })),
   update: z.strictObject({ status: status.optional(), note }).refine(nonEmpty),
 };
 

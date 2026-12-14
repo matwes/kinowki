@@ -1,4 +1,4 @@
-import { UserFlyerFilter, type UserDto, type UserOfferDto } from '@kinowki/shared';
+import { UserFlyerFilter, type CollectorDto, type UserOfferDto } from '@kinowki/shared';
 
 export interface ExchangeSelection {
   user: string;
@@ -9,7 +9,7 @@ function option(user: string, state: UserFlyerFilter, count: number) {
   return { label: String(count), value: { user, state } };
 }
 
-export function exchangeRows(users: UserDto[], current: UserOfferDto | null) {
+export function exchangeRows(users: CollectorDto[], current: UserOfferDto | null) {
   const { HAVE, TRADE, WANT, TRADE_MATCH, WANT_MATCH } = UserFlyerFilter;
   return users
     .map((user) => {
@@ -17,8 +17,8 @@ export function exchangeRows(users: UserDto[], current: UserOfferDto | null) {
       const outgoing = current?.offers.trade[id] ?? 0;
       const incoming = current?.offers.want[id] ?? 0;
       // Buttons refer to the selected collector. The API counts refer to me.
-      const trade = [option(id, TRADE, user.tradeTotal ?? 0)];
-      const want = [option(id, WANT, user.wantTotal ?? 0)];
+      const trade = [option(id, TRADE, user.tradeTotal)];
+      const want = [option(id, WANT, user.wantTotal)];
       if (incoming) trade.push(option(id, TRADE_MATCH, incoming));
       if (outgoing) want.push(option(id, WANT_MATCH, outgoing));
 
@@ -28,7 +28,7 @@ export function exchangeRows(users: UserDto[], current: UserOfferDto | null) {
         isCurrent: current?.activeUser === id,
         hasMatch: mutual > 0,
         score: mutual || Math.max(outgoing, incoming),
-        collection: [option(id, HAVE, user.haveTotal ?? 0)],
+        collection: [option(id, HAVE, user.haveTotal)],
         trade,
         want,
       };

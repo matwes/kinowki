@@ -1,3 +1,4 @@
+import { testUserService } from '../../test/user-service';
 import { NotFoundException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -12,7 +13,7 @@ import { UserService } from './user.service';
 
 describe('User responses', () => {
   const users = model(User.name, UserSchema);
-  const service = new UserService(users);
+  const service = testUserService(users);
 
   afterEach(() => {
     jest.restoreAllMocks();
@@ -26,7 +27,7 @@ describe('User responses', () => {
     expect(find).toHaveBeenCalledWith(
       { _id: id, isActive: true },
       expect.objectContaining({
-        projection: { name: 1, email: 1, city: 1, haveTotal: 1, tradeTotal: 1, wantTotal: 1 },
+        projection: { name: 1, email: 1, city: 1 },
       })
     );
   });
@@ -38,12 +39,13 @@ describe('User responses', () => {
       city: 'Poznań',
       role: 'user',
       isActive: true,
+    };
+    const document = users.hydrate({
+      _id: new Types.ObjectId(),
+      ...account,
       haveTotal: 2,
       tradeTotal: 1,
       wantTotal: 3,
-    };
-    const document = new users({
-      ...account,
       password: await bcrypt.hash('test-password', 4),
       resetPasswordToken: 'private',
       resetPasswordExpires: new Date(),
