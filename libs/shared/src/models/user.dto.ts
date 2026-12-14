@@ -14,8 +14,6 @@ export interface UpdateUserDto extends Partial<CreateUserDto> {
   _id?: string;
 }
 
-export interface UserDto extends CreateUserDto {
+export interface UserDto extends Omit<CreateUserDto, 'password'> {
   _id: string;
-  resetPasswordToken?: string;
-  resetPasswordExpires?: Date;
 }

@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
+import type { HydratedDocument } from 'mongoose';
 
 export type UserDocument = HydratedDocument<User>;
 
@@ -11,7 +11,7 @@ export class User {
   @Prop({ required: true, index: true, unique: true })
   email!: string;
 
-  @Prop({ required: true })
+  @Prop({ required: true, select: false })
   password!: string;
 
   @Prop()
@@ -23,10 +23,10 @@ export class User {
   @Prop({ default: false })
   isActive?: boolean;
 
-  @Prop()
+  @Prop({ select: false })
   resetPasswordToken?: string;
 
-  @Prop()
+  @Prop({ select: false })
   resetPasswordExpires?: Date;
 
   @Prop({ type: Number, default: 0 })

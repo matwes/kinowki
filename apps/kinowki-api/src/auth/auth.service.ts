@@ -11,7 +11,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 
-import { UserService } from '../user/user.service';
+import { toUserDto, UserService } from '../user/user.service';
 import { MailService } from './mail.service';
 
 @Injectable()
@@ -51,7 +51,7 @@ export class AuthService {
   }
 
   async login(email: string, pass: string) {
-    const user = await this.userService.findByEmail(email);
+    const user = await this.userService.findForLogin(email);
 
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
@@ -71,10 +71,8 @@ export class AuthService {
       email: user.email,
       role: user.role,
     });
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { password, resetPasswordToken, resetPasswordExpires, ...userWithoutPassword } = user;
 
-    return { user: userWithoutPassword, token };
+    return { user: toUserDto(user), token };
   }
 
   async activate(token: string) {
@@ -99,9 +97,7 @@ export class AuthService {
   }
 
   async getUser(userId: string) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { password, resetPasswordToken, resetPasswordExpires, ...user } = await this.userService.get(userId);
-    return user;
+    return toUserDto(await this.userService.get(userId));
   }
 
   async requestPasswordReset(email: string) {

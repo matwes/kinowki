@@ -1,12 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { FilterQuery, Model, Types } from 'mongoose';
+import { type FilterQuery, type Model, Types } from 'mongoose';
 
 import {
-  CreateUserFlyerDto,
-  FlyerDto,
-  UpdateUserFlyerDto,
-  UserFlyerDto,
+  type CreateUserFlyerDto,
+  type FlyerDto,
+  type UpdateUserFlyerDto,
+  type UserFlyerDto,
   UserFlyerFilter,
   UserFlyerStatus,
 } from '@kinowki/shared';
@@ -43,6 +43,21 @@ export class UserFlyerService extends CrudService<UserFlyer, UserFlyerDto, Creat
         }
       )
     ).toObject<UserFlyerDto>();
+  }
+
+  async updateOwned(id: string, userId: string, { status, note }: UpdateUserFlyerDto) {
+    if (status === undefined && note === undefined) {
+      throw new BadRequestException('Provide a status or note');
+    }
+
+    const updated = await this.model
+      .findOneAndUpdate({ _id: id, user: userId }, { $set: { status, note } }, { new: true, runValidators: true })
+      .lean<UserFlyerDto>()
+      .exec();
+    if (!updated) {
+      throw new NotFoundException('User flyer not found');
+    }
+    return updated;
   }
 
   async insertMany(toInsert: CreateUserFlyerDto[]) {

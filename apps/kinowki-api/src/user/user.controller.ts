@@ -1,17 +1,29 @@
-import { Body, Controller, Get, HttpStatus, ParseIntPipe, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  Put,
+  Query,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { Response } from 'express';
 
-import { CreateUserDto, UpdateUserDto, UserDto } from '@kinowki/shared';
-import { UserData } from '../auth/jwt-strategy';
+import type { CreateUserDto, UpdateUserDto, UserDto } from '@kinowki/shared';
+import type { UserData } from '../auth/jwt-strategy';
 import { CrudController, errorHandler, JwtAuthGuard } from '../utils';
-import { User } from './user.schema';
+import type { User } from './user.schema';
 import { UserService } from './user.service';
 
 @Controller('user')
 export class UserController extends CrudController<User, UserDto, CreateUserDto, UpdateUserDto> {
   name = 'user';
 
-  constructor(userService: UserService) {
+  constructor(private readonly userService: UserService) {
     super(userService);
   }
 
@@ -65,6 +77,12 @@ export class UserController extends CrudController<User, UserDto, CreateUserDto,
     } catch (err) {
       errorHandler(res, err, 'Getting current user settings');
     }
+  }
+
+  @Get(':id')
+  override async get(@Res() res: Response, @Param('id') id: string) {
+    const data = await this.userService.getPublicProfile(id);
+    res.status(HttpStatus.OK).json({ message: 'user found successfully', data });
   }
 
   @UseGuards(JwtAuthGuard)

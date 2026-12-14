@@ -128,7 +128,7 @@ export class UserFlyerController extends CrudController<
       });
     } else {
       try {
-        const existingItem = await this.crudService.update(id, updateDto);
+        const existingItem = await this.userFlyerService.updateOwned(id, userId, updateDto);
 
         this.userFlyerService
           .getUserFlyerStats(userId)

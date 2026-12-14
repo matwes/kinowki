@@ -8,7 +8,7 @@ export abstract class CrudService<Schema, BaseDto, CreateDto, UpdateDto> {
 
   constructor(protected model: Model<Schema>) {}
 
-  async create(createDto: CreateDto) {
+  async create(createDto: CreateDto): Promise<BaseDto> {
     const newItem = new this.model(createDto);
     return (await newItem.save()).toObject<BaseDto>();
   }

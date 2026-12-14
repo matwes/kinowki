@@ -21,9 +21,7 @@ export interface CreateUserFlyerDto {
   note?: string;
 }
 
-export interface UpdateUserFlyerDto extends Partial<CreateUserFlyerDto> {
-  _id?: string;
-}
+export type UpdateUserFlyerDto = Partial<Pick<CreateUserFlyerDto, 'status' | 'note'>>;
 
 export interface UserFlyerDto extends CreateUserFlyerDto {
   _id: string;

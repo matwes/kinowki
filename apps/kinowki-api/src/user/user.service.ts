@@ -1,10 +1,26 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { FilterQuery, Model } from 'mongoose';
+import type { FilterQuery, Model } from 'mongoose';
 
-import { CreateUserDto, UpdateUserDto, UserDto } from '@kinowki/shared';
+import type { CreateUserDto, UpdateUserDto, UserDto } from '@kinowki/shared';
 import { CrudService } from '../utils';
-import { User } from './user.schema';
+import { User, type UserDocument } from './user.schema';
+
+const publicFields = 'name email city haveTotal tradeTotal wantTotal';
+
+export function toUserDto(user: UserDocument | UserDto): UserDto {
+  return {
+    _id: user._id.toString(),
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    isActive: user.isActive ?? false,
+    city: user.city,
+    haveTotal: user.haveTotal,
+    tradeTotal: user.tradeTotal,
+    wantTotal: user.wantTotal,
+  };
+}
 
 @Injectable()
 export class UserService extends CrudService<User, UserDto, CreateUserDto, UpdateUserDto> {
@@ -13,6 +29,10 @@ export class UserService extends CrudService<User, UserDto, CreateUserDto, Updat
 
   constructor(@InjectModel(User.name) model: Model<User>) {
     super(model);
+  }
+
+  override async create(createDto: CreateUserDto) {
+    return toUserDto(await this.model.create(createDto));
   }
 
   override async getAll(params?: { first: number; rows: number }, filters?: FilterQuery<User>): Promise<UserDto[]> {
@@ -25,13 +45,25 @@ export class UserService extends CrudService<User, UserDto, CreateUserDto, Updat
     const itemData = await query
       .sort({ [this.sortKey]: this.sortOrder })
       .collation({ locale: 'pl', strength: 1 })
-      .select('name email city haveTotal tradeTotal wantTotal')
+      .select(publicFields)
       .lean<UserDto[]>()
       .exec();
     if (!itemData) {
       throw new NotFoundException(`User data not found!`);
     }
     return itemData;
+  }
+
+  async getPublicProfile(id: string) {
+    const profile = await this.model.findOne({ _id: id, isActive: true }).select(publicFields).lean().exec();
+    if (!profile) {
+      throw new NotFoundException('User not found');
+    }
+    return profile;
+  }
+
+  findForLogin(email: string) {
+    return this.model.findOne({ email }).select('+password').exec();
   }
 
   findByEmail(email: string) {
@@ -44,6 +76,7 @@ export class UserService extends CrudService<User, UserDto, CreateUserDto, Updat
         resetPasswordToken: token,
         resetPasswordExpires: { $gt: new Date() },
       })
+      .select('+resetPasswordToken +resetPasswordExpires')
       .exec();
   }
 }
