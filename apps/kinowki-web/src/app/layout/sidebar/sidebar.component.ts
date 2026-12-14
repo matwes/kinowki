@@ -106,14 +106,24 @@ export class SidebarComponent {
             detail: 'Na podany e-mail wysłano link do zresetowania hasła',
             life: 3000,
           });
-        } else {
+        } else if (data?.loggedIn) {
           window.location.reload();
         }
       });
   }
 
   logout() {
-    this.authService.logout();
-    window.location.reload();
+    this.authService
+      .logout()
+      .pipe(untilDestroyed(this))
+      .subscribe({
+        next: () => window.location.reload(),
+        error: () =>
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Nie udało się wylogować',
+            detail: 'Sprawdź połączenie i spróbuj ponownie.',
+          }),
+      });
   }
 }

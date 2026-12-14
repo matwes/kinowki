@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import type { FilterQuery, Model } from 'mongoose';
+import * as bcrypt from 'bcrypt';
+import type { FilterQuery, Model, Types } from 'mongoose';
 
 import type { CreateUserDto, UpdateUserDto, UserDto } from '@kinowki/shared';
 import { CrudService } from '../utils';
@@ -8,7 +9,14 @@ import { User, type UserDocument } from './user.schema';
 
 const publicFields = 'name email city haveTotal tradeTotal wantTotal';
 
-export function toUserDto(user: UserDocument | UserDto): UserDto {
+function hashPassword(password: string) {
+  if (typeof password !== 'string' || password.length < 8 || !/\d/.test(password)) {
+    throw new BadRequestException('Password must contain at least 8 characters and a digit');
+  }
+  return bcrypt.hash(password, 10);
+}
+
+export function toUserDto(user: UserDocument): UserDto {
   return {
     _id: user._id.toString(),
     email: user.email,
@@ -32,7 +40,26 @@ export class UserService extends CrudService<User, UserDto, CreateUserDto, Updat
   }
 
   override async create(createDto: CreateUserDto) {
-    return toUserDto(await this.model.create(createDto));
+    const password = await hashPassword(createDto.password);
+    return toUserDto(await this.model.create({ ...createDto, password }));
+  }
+
+  override async update(id: string | Types.ObjectId, dto: UpdateUserDto) {
+    const { name, email, city, role, isActive, haveTotal, tradeTotal, wantTotal } = dto;
+    const password = dto.password === undefined ? undefined : await hashPassword(dto.password);
+    const updated = await this.model
+      .findByIdAndUpdate(
+        id,
+        {
+          $set: { name, email, city, role, isActive, haveTotal, tradeTotal, wantTotal, password },
+          ...(password || isActive === false ? { $inc: { sessionVersion: 1 } } : {}),
+          ...(password ? { $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 } } : {}),
+        },
+        { new: true, runValidators: true }
+      )
+      .exec();
+    if (!updated) throw new NotFoundException('User not found');
+    return toUserDto(updated);
   }
 
   override async getAll(params?: { first: number; rows: number }, filters?: FilterQuery<User>): Promise<UserDto[]> {
@@ -63,20 +90,31 @@ export class UserService extends CrudService<User, UserDto, CreateUserDto, Updat
   }
 
   findForLogin(email: string) {
-    return this.model.findOne({ email }).select('+password').exec();
+    return this.model.findOne({ email }).select('+password +sessionVersion').exec();
   }
 
   findByEmail(email: string) {
     return this.model.findOne({ email }).exec();
   }
 
-  findByResetPasswordToken(token: string) {
+  findForSession(userId: Types.ObjectId) {
+    return this.model.findOne({ _id: userId, isActive: true }).select('+sessionVersion').exec();
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    const password = await hashPassword(newPassword);
+    // Consume the token and invalidate all earlier sessions in the same write.
     return this.model
-      .findOne({
-        resetPasswordToken: token,
-        resetPasswordExpires: { $gt: new Date() },
-      })
-      .select('+resetPasswordToken +resetPasswordExpires')
+      .findOneAndUpdate(
+        { resetPasswordToken: token, resetPasswordExpires: { $gt: new Date() } },
+        {
+          $set: { password },
+          $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 },
+          $inc: { sessionVersion: 1 },
+        },
+        { new: true }
+      )
+      .select('_id sessionVersion')
       .exec();
   }
 }

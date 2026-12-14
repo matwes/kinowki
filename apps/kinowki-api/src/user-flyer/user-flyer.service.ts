@@ -240,6 +240,13 @@ export class UserFlyerService extends CrudService<UserFlyer, UserFlyerDto, Creat
     });
   }
 
+  refreshUserStatsAndOffers(userId: string) {
+    this.getUserFlyerStats(userId)
+      .then((stats) => this.userService.update(userId, stats))
+      .catch((err) => console.error('Updating user stats failed:', err));
+    this.updateUserOffers(userId).catch((err) => console.error('Updating user offers failed:', err));
+  }
+
   async getUserFlyerStats(userId: string) {
     const result = await this.model.aggregate([
       { $match: { user: new Types.ObjectId(userId) } },

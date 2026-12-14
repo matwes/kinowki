@@ -25,7 +25,7 @@ export class ActivateComponent implements OnInit {
       return;
     }
 
-    this.http.get(`${environment.apiUrl}/auth/activate?token=${token}`).subscribe({
+    this.http.post(`${environment.apiUrl}/auth/activate`, { token }).subscribe({
       next: () => {
         this.success = true;
         this.loading = false;

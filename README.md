@@ -1,5 +1,22 @@
 # Kinowki
 
+## Browser sessions
+
+Deploy the API and web client together. Run `npm ci` after updating the dependencies. Existing bearer tokens stop working on rollout. Users sign in once to create a new browser session.
+
+- Set `FRONTEND_URL` to the exact web origin including the port in development, e.g. `http://localhost:4200`. Keep the web app and API on the same site, e.g. `https://kinowki.pl` and `https://api.kinowki.pl`. Only loopback development supports plain HTTP. Use the same hostname for both local servers.
+- Keep `JWT_ACTIVATION_SECRET` for emailed activation links. The API requires it on startup. `JWT_SECRET` is no longer used for login. Keep `MONGO_URL`, `RESEND_API_KEY` and `RESEND_FROM` configured.
+- Forward `Cookie`, `Set-Cookie` and `Origin` through the proxy. The API checks the frontend origin on writes, including login, logout and activation. Angular submits the activation token in the body of `POST /auth/activate`. Emailed links still point to the web app.
+- `POST /auth/login` sets an HttpOnly, SameSite=Lax cookie. HTTPS uses a Secure, host-only `__Host-kinowki` cookie. `GET /auth/check` restores the current profile. `POST /auth/logout` ends the current session. A password change or account deactivation invalidates all sessions of that account.
+- The API creates the `sessions` collection and indexes automatically. Each record stores the token digest and both expiry dates. Sessions renew on activity at most once per 24 hours, with the cookie and database sharing the same expiry. Expiry is enforced even before MongoDB removes the record.
+
+| Role | Time from last renewal | Maximum from login |
+| --- | --- | --- |
+| User | 30 days | 180 days |
+| Administrator | 7 days | 30 days |
+
+Run `npx nx test kinowki-api --runInBand` for unit tests. Run `npx nx e2e kinowki-api-e2e` with a local test API already running on `HOST` and `PORT` (defaults are `localhost` and `3000`).
+
 <a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
 
 ✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.

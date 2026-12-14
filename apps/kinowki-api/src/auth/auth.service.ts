@@ -4,7 +4,6 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
-  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -13,6 +12,7 @@ import * as crypto from 'crypto';
 
 import { toUserDto, UserService } from '../user/user.service';
 import { MailService } from './mail.service';
+import { SessionService } from './session.service';
 
 @Injectable()
 export class AuthService {
@@ -21,28 +21,28 @@ export class AuthService {
   constructor(
     private readonly userService: UserService,
     private readonly jwtService: JwtService,
+    private readonly sessions: SessionService,
     private readonly mailService: MailService
   ) {}
 
   async register(email: string, password: string, name: string) {
+    if (typeof email !== 'string' || typeof name !== 'string' || !email.trim() || !name.trim()) {
+      throw new BadRequestException('Name and email are required');
+    }
     const existing = await this.userService.findByEmail(email);
     if (existing) {
       throw new ConflictException(`User with e-mail ${email} already exists`);
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
     const user = await this.userService.create({
       email,
-      password: hashedPassword,
+      password,
       name,
       role: 'user',
       isActive: false,
     });
 
-    const token = this.jwtService.sign(
-      { sub: user._id, email: user.email },
-      { expiresIn: '1d', secret: process.env.JWT_ACTIVATION_SECRET }
-    );
+    const token = this.jwtService.sign({ sub: user._id, email: user.email });
 
     const activationLink = `${process.env.FRONTEND_URL}/activate?token=${token}`;
     await this.mailService.sendActivationEmail(user.email, activationLink);
@@ -51,6 +51,9 @@ export class AuthService {
   }
 
   async login(email: string, pass: string) {
+    if (typeof email !== 'string' || typeof pass !== 'string') {
+      throw new UnauthorizedException('Invalid credentials');
+    }
     const user = await this.userService.findForLogin(email);
 
     if (!user) {
@@ -66,41 +69,21 @@ export class AuthService {
       throw new ForbiddenException('Account not activated. Please check your email.');
     }
 
-    const token = this.jwtService.sign({
-      sub: user._id,
-      email: user.email,
-      role: user.role,
-    });
-
-    return { user: toUserDto(user), token };
+    return { user: toUserDto(user), session: await this.sessions.create(user) };
   }
 
   async activate(token: string) {
     try {
-      const payload = this.jwtService.verify<{ sub: string; email: string }>(token, {
-        secret: process.env.JWT_ACTIVATION_SECRET,
-      });
-      const user = await this.userService.get(payload.sub);
-      if (!user) {
-        throw new NotFoundException('User not found');
-      }
-
-      const _id = user._id.toString();
-
-      this.userService.update(_id, { _id, isActive: true });
-
+      const payload = this.jwtService.verify<{ sub: string; email: string }>(token);
+      await this.userService.update(payload.sub, { isActive: true });
       return { message: 'Account activated successfully' };
-    } catch (err) {
-      this.logger.error(`Error while activating user`, err);
+    } catch {
       throw new BadRequestException('Invalid or expired activation link');
     }
   }
 
-  async getUser(userId: string) {
-    return toUserDto(await this.userService.get(userId));
-  }
-
   async requestPasswordReset(email: string) {
+    if (typeof email !== 'string') throw new BadRequestException('Email is required');
     const user = await this.userService.findByEmail(email);
     if (user) {
       try {
@@ -121,16 +104,18 @@ export class AuthService {
   }
 
   async resetPassword(token: string, newPassword: string) {
-    const user = await this.userService.findByResetPasswordToken(token);
-
+    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
+      throw new BadRequestException('Invalid password reset request');
+    }
+    const user = await this.userService.resetPassword(token, newPassword);
     if (!user) {
       throw new BadRequestException('Token is invalid or expired');
     }
 
-    user.password = await bcrypt.hash(newPassword, 10);
-    user.resetPasswordToken = undefined;
-    user.resetPasswordExpires = undefined;
-    await user.save();
+    // The version check already rejects old sessions even if cleanup has to wait for TTL.
+    await this.sessions.revokeOlderVersions(user._id, user.sessionVersion).catch((err) => {
+      this.logger.error('Failed to remove revoked sessions', err);
+    });
 
     return { message: 'Hasło zostało zresetowane. Możesz się zalogować.' };
   }

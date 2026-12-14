@@ -1,13 +1,13 @@
-import { Controller, Get, HttpStatus, ParseIntPipe, Query, Req, Res, UseGuards } from '@nestjs/common';
-import { Response } from 'express';
-import { FilterQuery } from 'mongoose';
+import { Controller, Get, HttpStatus, ParseIntPipe, Query, Req, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import type { FilterQuery } from 'mongoose';
 
-import { CreateFilmDto, FilmDto, UpdateFilmDto } from '@kinowki/shared';
-import { UserData } from '../auth/jwt-strategy';
+import type { CreateFilmDto, FilmDto, UpdateFilmDto } from '@kinowki/shared';
+import type { SessionRequest } from '../auth/current-user';
 import { FlyerService } from '../flyer/flyer.service';
 import { ReleaseService } from '../release/release.service';
 import { UserFlyerService } from '../user-flyer/user-flyer.service';
-import { CrudController, errorHandler, getRegex, OptionalJwtAuthGuard, sortFlyers } from '../utils';
+import { CrudController, errorHandler, getRegex, sortFlyers } from '../utils';
 import { Film } from './film.schema';
 import { FilmService } from './film.service';
 
@@ -25,9 +25,8 @@ export class FilmController extends CrudController<Film, FilmDto, CreateFilmDto,
   }
 
   @Get()
-  @UseGuards(OptionalJwtAuthGuard)
   override async getAll(
-    @Req() req,
+    @Req() req: SessionRequest,
     @Res() res: Response,
     @Query('first', new ParseIntPipe({ optional: true })) first?: number,
     @Query('rows', new ParseIntPipe({ optional: true })) rows?: number,
@@ -35,8 +34,6 @@ export class FilmController extends CrudController<Film, FilmDto, CreateFilmDto,
     @Query('genres') genres?: string,
     @Query('letter') letter?: string
   ) {
-    const userData = req.user as UserData | null;
-
     try {
       const params = rows ? { first: first || 0, rows } : undefined;
       const filters: FilterQuery<Film> = {
@@ -64,7 +61,7 @@ export class FilmController extends CrudController<Film, FilmDto, CreateFilmDto,
               flyerCount += flyers.length;
 
               if (flyers.length) {
-                await this.userFlyerService.addUserStatus(userData?.userId, flyers);
+                await this.userFlyerService.addUserStatus(req.user?._id, flyers);
               }
 
               return {

@@ -1,13 +1,9 @@
-/**
- * This is not a production server yet!
- * This is only a minimal backend to get started.
- */
-
 import { Logger } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
 import { NestFactory } from '@nestjs/core';
 import { Connection } from 'mongoose';
 import { AppModule } from './app.module';
+import { SessionBrowser } from './auth/session-browser';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -18,11 +14,8 @@ async function bootstrap() {
     console.log(`Indexes synced for model: ${name}`);
   }
 
-  const url = new URL(process.env.FRONTEND_URL);
-  const origin = [process.env.FRONTEND_URL, `${url.protocol}//www.${url.hostname}`];
-
   app.enableCors({
-    origin,
+    origin: app.get(SessionBrowser).origins,
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     credentials: true,
   });

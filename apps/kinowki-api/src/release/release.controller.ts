@@ -1,13 +1,13 @@
-import { Controller, Get, HttpStatus, ParseIntPipe, Query, Req, Res, UseGuards } from '@nestjs/common';
-import { Response } from 'express';
-import { FilterQuery, Types } from 'mongoose';
+import { Controller, Get, HttpStatus, ParseIntPipe, Query, Req, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { type FilterQuery, Types } from 'mongoose';
 
-import { CreateReleaseDto, ReleaseDto, UpdateReleaseDto } from '@kinowki/shared';
+import type { CreateReleaseDto, ReleaseDto, UpdateReleaseDto } from '@kinowki/shared';
 import { FlyerService } from '../flyer/flyer.service';
-import { CrudController, errorHandler, getRegex, OptionalJwtAuthGuard, sortFlyers } from '../utils';
+import { CrudController, errorHandler, getRegex, sortFlyers } from '../utils';
 import { Release } from './release.schema';
 import { ReleaseService } from './release.service';
-import { UserData } from '../auth/jwt-strategy';
+import type { SessionRequest } from '../auth/current-user';
 import { UserFlyerService } from '../user-flyer/user-flyer.service';
 
 @Controller('release')
@@ -23,9 +23,8 @@ export class ReleaseController extends CrudController<Release, ReleaseDto, Creat
   }
 
   @Get()
-  @UseGuards(OptionalJwtAuthGuard)
   override async getAll(
-    @Req() req,
+    @Req() req: SessionRequest,
     @Res() res: Response,
     @Query('first', new ParseIntPipe({ optional: true })) first?: number,
     @Query('rows', new ParseIntPipe({ optional: true })) rows?: number,
@@ -34,8 +33,6 @@ export class ReleaseController extends CrudController<Release, ReleaseDto, Creat
     @Query('film') film?: string,
     @Query('distributor') distributor?: string
   ) {
-    const userData = req.user as UserData | null;
-
     try {
       const params = rows ? { first: first || 0, rows } : undefined;
       const filters: FilterQuery<Release> = {};
@@ -70,7 +67,7 @@ export class ReleaseController extends CrudController<Release, ReleaseDto, Creat
           const flyers = (await this.flyerService.getAll(undefined, { releases: release._id })).sort(sortFlyers);
 
           if (flyers.length) {
-            await this.userFlyerService.addUserStatus(userData?.userId, flyers);
+            await this.userFlyerService.addUserStatus(req.user?._id, flyers);
           }
 
           release.flyers = flyers;

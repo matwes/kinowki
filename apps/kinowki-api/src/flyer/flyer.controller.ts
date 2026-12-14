@@ -13,13 +13,13 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { Response } from 'express';
-import { FilterQuery } from 'mongoose';
+import type { Response } from 'express';
+import type { FilterQuery } from 'mongoose';
 
-import { CreateFlyerDto, FlyerDto, UpdateFlyerDto } from '@kinowki/shared';
-import { UserData } from '../auth/jwt-strategy';
+import type { CreateFlyerDto, FlyerDto, UpdateFlyerDto } from '@kinowki/shared';
+import type { SessionRequest } from '../auth/current-user';
 import { UserFlyerService } from '../user-flyer/user-flyer.service';
-import { AdminGuard, CrudController, errorHandler, getRegex, OptionalJwtAuthGuard } from '../utils';
+import { AdminGuard, CrudController, errorHandler, getRegex } from '../utils';
 import { Flyer } from './flyer.schema';
 import { FlyerService } from './flyer.service';
 
@@ -48,7 +48,12 @@ export class FlyerController extends CrudController<Flyer, FlyerDto, CreateFlyer
 
   @UseGuards(AdminGuard)
   @Put('/:id')
-  async update(@Req() req, @Res() res: Response, @Param('id') id: string, @Body() updateDto: UpdateFlyerDto) {
+  async update(
+    @Req() req: SessionRequest,
+    @Res() res: Response,
+    @Param('id') id: string,
+    @Body() updateDto: UpdateFlyerDto
+  ) {
     try {
       const existingItem = await this.crudService.update(id, updateDto);
       const flyerName = `${existingItem.sortDate} ${existingItem.sortName}`;
@@ -65,9 +70,8 @@ export class FlyerController extends CrudController<Flyer, FlyerDto, CreateFlyer
   }
 
   @Get()
-  @UseGuards(OptionalJwtAuthGuard)
   override async getAll(
-    @Req() req,
+    @Req() req: SessionRequest,
     @Res() res: Response,
     @Query('first', new ParseIntPipe({ optional: true })) first?: number,
     @Query('rows', new ParseIntPipe({ optional: true })) rows?: number,
@@ -78,8 +82,6 @@ export class FlyerController extends CrudController<Flyer, FlyerDto, CreateFlyer
     @Query('flyerSize') flyerSize?: string,
     @Query('flyerTags') flyerTags?: string
   ) {
-    const userData = req.user as UserData | null;
-
     try {
       const params = rows ? { first: first || 0, rows } : undefined;
       const filters: FilterQuery<Flyer> = {
@@ -104,7 +106,7 @@ export class FlyerController extends CrudController<Flyer, FlyerDto, CreateFlyer
       ]);
 
       if (data.length) {
-        await this.userFlyerService.addUserStatus(userData?.userId?.toString(), data);
+        await this.userFlyerService.addUserStatus(req.user?._id, data);
       }
 
       res.status(HttpStatus.OK).json({

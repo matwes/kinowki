@@ -2,14 +2,11 @@ import { PrimeNG } from 'primeng/config';
 import { Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterModule } from '@angular/router';
-import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 
 import { SidebarComponent } from './layout';
-import { AuthService } from './services';
 
-@UntilDestroy()
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
@@ -18,7 +15,6 @@ import { AuthService } from './services';
   imports: [RouterModule, SidebarComponent, ToastModule],
 })
 export class AppComponent implements OnInit {
-  private readonly authService = inject(AuthService);
   private readonly primengConfig = inject(PrimeNG);
   private readonly title = inject(Title);
 
@@ -50,17 +46,5 @@ export class AppComponent implements OnInit {
       firstDayOfWeek: 1,
       dateFormat: 'dd.mm.yy',
     });
-
-    this.authService
-      .checkToken()
-      .pipe(untilDestroyed(this))
-      .subscribe({
-        next: (user) => this.authService.updateUser(user),
-        error: (err) => {
-          if (err.status === 401) {
-            this.authService.logout();
-          }
-        },
-      });
   }
 }

@@ -23,6 +23,9 @@ export class User {
   @Prop({ default: false })
   isActive?: boolean;
 
+  @Prop({ type: Number, default: 0, select: false })
+  sessionVersion!: number;
+
   @Prop({ select: false })
   resetPasswordToken?: string;
 

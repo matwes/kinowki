@@ -40,7 +40,7 @@ export class LoginDialogComponent {
     this.authService.login(this.email.value, this.password.value).subscribe({
       next: () => {
         this.error.set(undefined);
-        this.ref.close();
+        this.ref.close({ loggedIn: true });
       },
       error: (err: HttpErrorResponse) => {
         console.error(err);

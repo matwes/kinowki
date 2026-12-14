@@ -6,6 +6,7 @@ import { model, Types } from 'mongoose';
 
 import { AuthService } from '../auth/auth.service';
 import { MailService } from '../auth/mail.service';
+import { SessionService } from '../auth/session.service';
 import { User, UserSchema } from './user.schema';
 import { UserService } from './user.service';
 
@@ -52,12 +53,13 @@ describe('User responses', () => {
       providers: [
         AuthService,
         { provide: UserService, useValue: service },
-        { provide: JwtService, useValue: { sign: () => 'session' } },
+        { provide: JwtService, useValue: {} },
+        { provide: SessionService, useValue: { create: () => ({ token: 'private', expiresAt: new Date() }) } },
         { provide: MailService, useValue: {} },
       ],
     }).compile();
 
     const result = await moduleRef.get(AuthService).login(account.email, 'test-password');
-    expect(result).toStrictEqual({ user: { ...account, _id: document._id.toString() }, token: 'session' });
+    expect(result.user).toStrictEqual({ ...account, _id: document._id.toString() });
   });
 });

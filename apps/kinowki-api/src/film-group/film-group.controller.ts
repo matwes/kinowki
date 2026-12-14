@@ -1,11 +1,11 @@
-import { Controller, Get, HttpStatus, Param, Req, Res, UseGuards } from '@nestjs/common';
-import { Response } from 'express';
+import { Controller, Get, HttpStatus, Param, Req, Res } from '@nestjs/common';
+import type { Response } from 'express';
 
-import { CreateFilmGroupDto, FilmGroupDto, UpdateFilmGroupDto } from '@kinowki/shared';
-import { CrudController, errorHandler, OptionalJwtAuthGuard, sortFlyers } from '../utils';
+import type { CreateFilmGroupDto, FilmGroupDto, UpdateFilmGroupDto } from '@kinowki/shared';
+import { CrudController, errorHandler, sortFlyers } from '../utils';
 import { FilmGroup } from './film-group.schema';
 import { FilmGroupService } from './film-group.service';
-import { UserData } from '../auth/jwt-strategy';
+import type { SessionRequest } from '../auth/current-user';
 import { FilmService } from '../film/film.service';
 import { ReleaseService } from '../release/release.service';
 import { FlyerService } from '../flyer/flyer.service';
@@ -31,10 +31,7 @@ export class FilmGroupController extends CrudController<
   }
 
   @Get('film/:filmId')
-  @UseGuards(OptionalJwtAuthGuard)
-  async getFilmGroup(@Param('filmId') filmId: string, @Req() req, @Res() res: Response) {
-    const userData = req.user as UserData | null;
-
+  async getFilmGroup(@Param('filmId') filmId: string, @Req() req: SessionRequest, @Res() res: Response) {
     try {
       const film = await this.filmService.get(filmId);
 
@@ -59,7 +56,7 @@ export class FilmGroupController extends CrudController<
               flyerCount += flyers.length;
 
               if (flyers.length) {
-                await this.userFlyerService.addUserStatus(userData?.userId?.toString(), flyers);
+                await this.userFlyerService.addUserStatus(req.user?._id, flyers);
               }
 
               return { ...release, flyers };

@@ -5,14 +5,13 @@ import { Model, Types } from 'mongoose';
 import { CreateUserOfferDto, UpdateUserOfferDto, UserOfferDto } from '@kinowki/shared';
 import { CrudService } from '../utils';
 import { UserOffer } from './user-offer.schema';
-import { UserService } from '../user/user.service';
 
 @Injectable()
 export class UserOfferService extends CrudService<UserOffer, UserOfferDto, CreateUserOfferDto, UpdateUserOfferDto> {
   name = 'user offer';
   sortKey = '_id';
 
-  constructor(@InjectModel(UserOffer.name) model: Model<UserOffer>, private userService: UserService) {
+  constructor(@InjectModel(UserOffer.name) model: Model<UserOffer>) {
     super(model);
   }
 
