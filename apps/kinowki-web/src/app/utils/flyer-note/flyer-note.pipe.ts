@@ -1,9 +1,9 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { FlyerDto, flyerSizeMap, flyerTypeMap } from '@kinowki/shared';
+import { FlyerDisplayDto, flyerSizeMap, flyerTypeMap } from '@kinowki/shared';
 
 @Pipe({ name: 'flyerNote' })
 export class FlyerNotePipe implements PipeTransform {
-  transform(flyer: FlyerDto): string {
+  transform(flyer: FlyerDisplayDto): string {
     const kindNote = flyer.kindNote;
     const note = flyer.note;
     const type = flyer.type && flyer.type !== 1 && flyer.type !== 14 ? flyerTypeMap[flyer.type] : null;

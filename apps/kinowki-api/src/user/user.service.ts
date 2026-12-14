@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcrypt';
 import type { FilterQuery, Model, Types } from 'mongoose';
 
-import type { CreateUserDto, UpdateUserDto, UserDto } from '@kinowki/shared';
+import type { PageParams, CreateUserDto, UpdateUserDto, UserDto } from '@kinowki/shared';
 
 import { hashResetToken } from './reset-token';
 import { CrudService } from '../utils';
@@ -80,7 +80,7 @@ export class UserService extends CrudService<User, UserDto, CreateUserDto, Updat
     return toUserDto(updated);
   }
 
-  override async getAll(params?: { first: number; rows: number }, filters?: FilterQuery<User>): Promise<UserDto[]> {
+  override async getAll(params?: PageParams, filters?: FilterQuery<User>): Promise<UserDto[]> {
     let query = this.model.find(filters ?? {});
 
     if (params) {

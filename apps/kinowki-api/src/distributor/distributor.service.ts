@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model } from 'mongoose';
 
-import { CreateDistributorDto, DistributorDto, UpdateDistributorDto } from '@kinowki/shared';
+import { type PageParams, CreateDistributorDto, DistributorDto, UpdateDistributorDto } from '@kinowki/shared';
 
 import { CrudService } from '../utils';
 import { Distributor } from './distributor.schema';
@@ -23,7 +23,7 @@ export class DistributorService extends CrudService<
     this.sortOrder = -1;
   }
 
-  override async getAll(params?: { first: number; rows: number }, filters?: FilterQuery<Distributor>) {
+  override async getAll(params?: PageParams, filters?: FilterQuery<Distributor>) {
     let query = this.model.find(filters);
 
     if (params) {

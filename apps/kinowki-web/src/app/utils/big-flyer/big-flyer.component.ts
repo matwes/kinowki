@@ -11,7 +11,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { FlyerDto, flyerKindMap } from '@kinowki/shared';
+import { type SavedFlyerStatusDto, FlyerDisplayDto, flyerKindMap } from '@kinowki/shared';
 import { Image, ImageModule } from 'primeng/image';
 import { TooltipModule } from 'primeng/tooltip';
 
@@ -47,8 +47,8 @@ export class BigFlyerComponent implements AfterViewInit {
 
   @ViewChildren(Image, { read: ElementRef }) imageEls!: QueryList<ElementRef<HTMLElement>>;
 
-  flyer = input.required<FlyerDto>();
-  statusChanged = output();
+  flyer = input.required<FlyerDisplayDto>();
+  readonly statusChanged = output<SavedFlyerStatusDto>();
 
   blankSize = signal({ width: 175, height: 250 });
   imageSizes = signal<Record<number, { width: number; height: number }>>({});

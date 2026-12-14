@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, Directive, ElementRef, inject, OnInit, output, signal } from '@angular/core';
 import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -10,13 +10,13 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { SelectModule } from 'primeng/select';
-import { Nullable } from 'primeng/ts-helpers';
-import { BehaviorSubject, debounceTime, filter, map, Observable, scan, startWith, switchMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize, of, Subscription, switchMap, timer } from 'rxjs';
 
 import {
   FlyerDto,
   FlyerOrientation,
-  ReleaseDto,
+  ReleaseOptionDto,
   TagDto,
   UpdateFlyerDto,
   flyerKinds,
@@ -27,6 +27,19 @@ import {
   releaseTypeMap,
 } from '@kinowki/shared';
 import { ReleaseService } from '../../../services';
+
+@Directive({ selector: '[appNextReleasePage]' })
+export class NextReleasePageDirective {
+  readonly appNextReleasePage = output<void>();
+
+  constructor() {
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) this.appNextReleasePage.emit();
+    });
+    observer.observe(inject(ElementRef).nativeElement);
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
+  }
+}
 
 @Component({
   selector: 'app-flyer-dialog',
@@ -41,6 +54,7 @@ import { ReleaseService } from '../../../services';
     InputNumberModule,
     InputTextModule,
     MultiSelectModule,
+    NextReleasePageDirective,
     ReactiveFormsModule,
     SelectModule,
   ],
@@ -72,14 +86,20 @@ export class FlyerDialogComponent implements OnInit {
     tags: [],
   };
 
-  releaseSearch = new BehaviorSubject<string>('');
-  releases$: Nullable<Observable<ReleaseDto[]>>;
-  private releaseMap = new Map<string, ReleaseDto>();
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly releaseMap = new Map<string, ReleaseOptionDto>();
+  private request?: Subscription;
+  private search = '';
+  private offset = 0;
+  readonly releaseOptions = signal<ReleaseOptionDto[]>([]);
+  readonly moreAfter = signal<string | null>(null);
+  readonly loading = signal(false);
+  readonly failed = signal(false);
 
   form = this.fb.group({
-    sortName: undefined as unknown as string,
-    sortDate: undefined as unknown as string,
-    filterName: undefined as unknown as string,
+    sortName: '',
+    sortDate: '',
+    filterName: '',
     releases: [[] as string[]],
     kind: 1,
     kindNote: undefined as string | undefined,
@@ -150,8 +170,6 @@ export class FlyerDialogComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    let initialReleases: ReleaseDto[] = [];
-
     if (this.config.data) {
       this.options.tags = this.config.data.tags ?? [];
       const flyer = this.config.data.item;
@@ -179,28 +197,61 @@ export class FlyerDialogComponent implements OnInit {
           );
         });
 
-        initialReleases = [...flyer.releases];
+        for (const release of flyer.releases) {
+          this.releaseMap.set(release._id, { ...release, film: release.film ?? { title: 'Brak filmu' } });
+        }
+        this.releaseOptions.set([...this.releaseMap.values()]);
       }
     }
+  }
 
-    this.releases$ = this.releaseSearch.pipe(
-      filter((search) => !!search),
-      debounceTime(300),
-      switchMap((search) => this.releaseService.getAll({ filters: { film: { value: search } } })),
-      map((res) => res.data),
-      startWith(initialReleases),
-      scan((releases, newReleases) => {
-        const allReleases = [...releases, ...newReleases];
-        const uniqueReleasesMap = new Map<string, ReleaseDto>();
+  searchReleases(value?: string) {
+    const title = value?.trim() ?? '';
+    if (title === this.search) return;
+    this.request?.unsubscribe();
+    this.search = title;
+    this.offset = 0;
+    this.moreAfter.set(null);
+    this.failed.set(false);
+    if (title) {
+      // Only carry selected options across searches, so old results cannot move the next-page marker.
+      const selected = new Set(this.releases.value);
+      for (const id of this.releaseMap.keys()) {
+        if (!selected.has(id)) this.releaseMap.delete(id);
+      }
+      this.releaseOptions.set([...this.releaseMap.values()]);
+      this.loadMore();
+    }
+  }
 
-        for (const release of allReleases) {
-          uniqueReleasesMap.set(release._id, release);
-          this.releaseMap.set(release._id, release);
-        }
-
-        return Array.from(uniqueReleasesMap.values());
-      }, [] as ReleaseDto[])
-    );
+  loadMore(selectAll = false) {
+    if (!this.search || this.loading()) return;
+    this.loading.set(true);
+    this.failed.set(false);
+    const start = this.offset === 0 ? timer(300) : of(0);
+    this.request = start
+      .pipe(
+        switchMap(() => this.releaseService.getOptions(this.search, this.offset, selectAll ? undefined : 50)),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loading.set(false))
+      )
+      .subscribe({
+        next: ({ data, totalRecords }) => {
+          for (const release of data) {
+            this.releaseMap.delete(release._id);
+            this.releaseMap.set(release._id, release);
+          }
+          this.offset += data.length;
+          this.releaseOptions.set([...this.releaseMap.values()]);
+          this.moreAfter.set(this.offset < totalRecords && data.length ? data[data.length - 1]._id : null);
+          if (selectAll) {
+            const title = this.search.toLowerCase();
+            const matching = this.releaseOptions().filter((item) => item.film.title.toLowerCase().includes(title));
+            this.releases.setValue([...new Set([...this.releases.value, ...matching.map((item) => item._id)])]);
+          }
+        },
+        error: () => this.failed.set(true),
+      });
   }
 
   refresh() {
@@ -377,7 +428,7 @@ export class FlyerDialogComponent implements OnInit {
       sortDate: this.sortDate.value,
       sortName: this.sortName.value,
       filterName: this.filterName.value,
-      releases: this.releases.value.sort((a, b) => {
+      releases: [...this.releases.value].sort((a, b) => {
         const releaseA = this.releaseMap.get(a);
         const releaseB = this.releaseMap.get(b);
 

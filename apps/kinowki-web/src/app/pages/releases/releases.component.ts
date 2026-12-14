@@ -26,7 +26,8 @@ import {
   tap,
 } from 'rxjs';
 
-import { months, ReleaseDto } from '@kinowki/shared';
+import { withFlyerUpdates, updateRelease } from '../../utils/flyer-updates';
+import { type SavedFlyerStatusDto, months, ReleaseWithFlyersDto } from '@kinowki/shared';
 import { ReleaseService } from '../../services';
 import {
   FlyerComponent,
@@ -38,6 +39,12 @@ import {
 
 const FIRST_YEAR = 1990;
 const LAST_YEAR = new Date().getFullYear() + 1;
+
+interface ReleaseRow extends ReleaseWithFlyersDto {
+  info: string;
+}
+
+const releaseLabels: Partial<Record<number, string>> = { 3: 'wideo', 4: 'wznowienie', 6: 'wycofana' };
 
 @UntilDestroy()
 @Component({
@@ -87,32 +94,28 @@ export class ReleasesComponent implements OnInit {
   yearSearch: number | undefined = new Date().getFullYear();
   monthSearch: number | undefined = new Date().getMonth() + 1;
 
+  readonly saved = new Subject<SavedFlyerStatusDto>();
+
   data$ = combineLatest([this.lazyEvent, this.filters$]).pipe(
     debounceTime(500),
     map(([lazyEvent, filters]) => ({ ...lazyEvent, filters })),
     switchMap((event) => this.releaseService.getAll(event)),
-    map((res) => {
-      res.data.forEach((release) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (release as any).info = [
-          ...release.distributors.map((distributor) => distributor.name),
-          ...(release.note
-            ? [release.note]
-            : release.releaseType === 3
-            ? ['wideo']
-            : release.releaseType === 4
-            ? ['wznowienie']
-            : release.releaseType === 6
-            ? ['wycofana']
-            : []),
-        ]
-          .filter((val) => !!val)
-          .join(' • ');
-      });
-
-      return res;
-    }),
-    shareReplay(1)
+    map((res) => ({
+      ...res,
+      data: res.data.map(
+        (release): ReleaseRow => ({
+          ...release,
+          info: [
+            ...release.distributors.map((distributor) => distributor.name),
+            release.note || releaseLabels[release.releaseType],
+          ]
+            .filter(Boolean)
+            .join(' • '),
+        })
+      ),
+    })),
+    withFlyerUpdates<ReleaseRow>(this.saved, updateRelease),
+    shareReplay({ bufferSize: 1, refCount: true })
   );
 
   value$ = this.data$.pipe(map((res) => res.data));
@@ -221,7 +224,7 @@ export class ReleasesComponent implements OnInit {
     }
   }
 
-  deleteRelease(item: ReleaseDto) {
+  deleteRelease(item: ReleaseWithFlyersDto) {
     this.confirmationService.confirm({
       message: `Czy na pewno chcesz usunąć premierę „${item.date}”?`,
       header: 'Usuń premirę',

@@ -1,7 +1,7 @@
-import { ImageDto } from './image.dto';
-import { ReleaseDto } from './release.dto';
-import { TagDto } from './tag.dto';
-import { UserFlyerDto } from './user-flyer.dto';
+import type { ImageDto } from './image.dto';
+import type { ReleaseLinkDto, ReleaseDto } from './release.dto';
+import type { TagDto } from './tag.dto';
+import type { FlyerStatusesDto } from './user-flyer.dto';
 
 export enum FlyerOrientation {
   PORTRAIT = 0,
@@ -22,20 +22,31 @@ export interface CreateFlyerDto {
   note?: string;
   releases: string[];
   images: ImageDto[];
-  highlight: boolean;
+  highlight?: boolean;
 }
 
 export interface UpdateFlyerDto extends Partial<CreateFlyerDto> {
   _id: string;
 }
 
-export interface FlyerDto extends Omit<CreateFlyerDto, 'releases' | 'tags'> {
+export interface StoredFlyerDto extends CreateFlyerDto {
   _id: string;
   createdAt: string;
-  releases: ReleaseDto[];
+}
+
+export interface FlyerDto<TRelease = ReleaseDto> extends Omit<StoredFlyerDto, 'releases' | 'tags'> {
+  releases: TRelease[];
   tags: TagDto[];
-  userFlyer?: UserFlyerDto;
-  have?: string[];
-  trade?: string[];
-  want?: string[];
+}
+
+export type FlyerWithStatusesDto<TRelease = ReleaseDto> = FlyerDto<TRelease> & FlyerStatusesDto;
+
+export type CatalogFlyerDto = Omit<FlyerWithStatusesDto<string>, 'filterName' | 'highlight' | 'createdAt'>;
+export type FlyerDisplayDto = Omit<CatalogFlyerDto, 'releases'>;
+export interface ExchangeFlyerDto extends FlyerDisplayDto {
+  releases: ReleaseLinkDto[];
+}
+
+export interface FlyerHighlightDto extends Pick<StoredFlyerDto, '_id' | 'images'> {
+  releases: ReleaseLinkDto[];
 }

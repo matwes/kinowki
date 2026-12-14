@@ -21,4 +21,6 @@ export class Release {
   note?: string;
 }
 
-export const ReleaseSchema = SchemaFactory.createForClass(Release);
+export const ReleaseSchema = SchemaFactory.createForClass(Release)
+  .index({ film: 1, date: 1 })
+  .index({ distributors: 1, date: -1 });

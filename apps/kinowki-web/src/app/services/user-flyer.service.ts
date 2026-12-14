@@ -1,20 +1,31 @@
-import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
 
-import type { UserFlyerFilter, CreateUserFlyerDto, FlyerDto, UpdateUserFlyerDto, UserFlyerDto } from '@kinowki/shared';
+import type {
+  UserFlyerFilter,
+  CreateUserFlyerDto,
+  ExchangeFlyerDto,
+  PageParams,
+  PageResponseDto,
+  SavedFlyerStatusDto,
+  UpdateUserFlyerDto,
+} from '@kinowki/shared';
+import { environment } from '../../environments/environment';
 
-import { CrudService } from './crud.service';
+@Injectable({ providedIn: 'root' })
+export class UserFlyerService {
+  private readonly http = inject(HttpClient);
+  private readonly url = environment.apiUrl + '/user-flyer';
 
-@Injectable({
-  providedIn: 'root',
-})
-export class UserFlyerService extends CrudService<UserFlyerDto, CreateUserFlyerDto, UpdateUserFlyerDto> {
-  name = 'user-flyer';
+  create(dto: CreateUserFlyerDto) {
+    return this.http.post<SavedFlyerStatusDto>(this.url, dto);
+  }
 
-  getFlyers(params: { user: string; state: UserFlyerFilter; first: number; rows: number }) {
-    return this.httpClient.get<{
-      message: string;
-      data: FlyerDto[];
-      totalRecords: number;
-    }>(this.url, { params });
+  update(id: string, dto: UpdateUserFlyerDto) {
+    return this.http.put<SavedFlyerStatusDto>(this.url + '/' + id, dto);
+  }
+
+  getFlyers(params: PageParams & { user: string; state: UserFlyerFilter }) {
+    return this.http.get<PageResponseDto<ExchangeFlyerDto>>(this.url, { params: { ...params } });
   }
 }

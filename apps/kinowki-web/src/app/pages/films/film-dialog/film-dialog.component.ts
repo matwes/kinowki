@@ -1,7 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -12,11 +11,22 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { SelectModule } from 'primeng/select';
 
-import { DistributorDto, FilmDto, FilmGroupDto, genreMap, genres, releaseTypes } from '@kinowki/shared';
-import { FilmGroupService } from '../../../services';
+import {
+  CreateFilmDto,
+  CreateReleaseDto,
+  DistributorDto,
+  FilmWithReleasesDto,
+  FilmGroupDto,
+  genreMap,
+  genres,
+  releaseTypes,
+} from '@kinowki/shared';
 import { letters } from '../letters';
 
-@UntilDestroy()
+export interface FilmDialogResult extends CreateFilmDto {
+  releases: (Omit<CreateReleaseDto, 'film'> & { _id?: string })[];
+}
+
 @Component({
   selector: 'app-film-dialog',
   templateUrl: './film-dialog.component.html',
@@ -37,11 +47,10 @@ import { letters } from '../letters';
 export class FilmDialogComponent implements OnInit {
   private readonly ref = inject(DynamicDialogRef);
   private readonly config: DynamicDialogConfig<{
-    item: FilmDto;
+    item?: FilmWithReleasesDto;
     distributors: DistributorDto[];
     filmGroups: FilmGroupDto[];
   }> = inject(DynamicDialogConfig);
-  private readonly filmGroupService = inject(FilmGroupService);
   private readonly fb = inject(NonNullableFormBuilder);
 
   options: {
@@ -52,17 +61,17 @@ export class FilmDialogComponent implements OnInit {
   } = { genres, releaseTypes, distributors: [], groups: [] };
 
   form = this.fb.group({
-    title: [undefined as unknown as string, Validators.required],
+    title: ['', Validators.required],
     originalTitle: undefined as string | undefined,
     firstLetter: undefined as string | undefined,
-    year: [undefined as unknown as number, Validators.required],
+    year: this.fb.control<number | null>(null, Validators.required),
     genres: [[] as number[]],
     imdb: undefined as number | undefined,
     group: undefined as string | undefined,
     releases: this.fb.array(
       [] as FormGroup<{
         _id: FormControl<string | undefined>;
-        date: FormControl<Date>;
+        date: FormControl<Date | null>;
         noDay: FormControl<boolean>;
         distributors: FormControl<string[]>;
         releaseType: FormControl<number>;
@@ -118,13 +127,13 @@ export class FilmDialogComponent implements OnInit {
         this.imdb.setValue(film.imdb);
         this.group.setValue(film.group);
 
-        film.releases?.forEach((release) => {
+        film.releases.forEach((release) => {
           const date = release.date.endsWith('-00') ? release.date.slice(0, -2) + '01' : release.date;
 
           this.releases.push(
             this.fb.group({
-              _id: release._id,
-              date: new Date(date),
+              _id: this.fb.control<string | undefined>(release._id),
+              date: this.fb.control<Date | null>(new Date(date), Validators.required),
               noDay: [release.date.endsWith('00')],
               distributors: [release.distributors.map((d) => d._id)],
               releaseType: release.releaseType,
@@ -140,7 +149,7 @@ export class FilmDialogComponent implements OnInit {
     this.releases.push(
       this.fb.group({
         _id: undefined as string | undefined,
-        date: undefined as unknown as Date,
+        date: this.fb.control<Date | null>(null, Validators.required),
         noDay: [false],
         distributors: [[] as string[]],
         releaseType: 1,
@@ -158,17 +167,14 @@ export class FilmDialogComponent implements OnInit {
   }
 
   onSave() {
-    if (this.form.valid) {
-      this.ref.close({
-        ...this.getFromForm(),
-        releases: this.getReleases(),
-      });
+    if (this.form.valid && this.year.value !== null) {
+      this.ref.close(this.getFromForm(this.year.value));
     } else {
       this.form.markAllAsTouched();
     }
   }
 
-  private getFromForm(): Partial<FilmDto> {
+  private getFromForm(year: number): FilmDialogResult {
     const title = this.title.value.trim();
     const originalTitle = this.originalTitle.value?.trim();
 
@@ -176,17 +182,19 @@ export class FilmDialogComponent implements OnInit {
       title,
       originalTitle,
       firstLetter: this.computeFirstLetter(title),
-      year: this.year.value,
+      year,
       genres: this.genres.value.sort((a, b) => genreMap[a].localeCompare(genreMap[b])),
       imdb: this.imdb.value,
       group: this.group.value,
+      releases: this.getReleases(),
     };
   }
 
   private getReleases() {
     return this.releases.controls
       .map((release) => {
-        const date = new Date(release.controls.date.value);
+        const date = release.controls.date.value;
+        if (!date) throw new Error('Missing release date in a validated film form');
         const yyyy = date.getFullYear();
         const mm = String(date.getMonth() + 1).padStart(2, '0');
         const dd = release.controls.noDay.value ? '00' : String(date.getDate()).padStart(2, '0');

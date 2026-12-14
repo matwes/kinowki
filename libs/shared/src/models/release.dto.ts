@@ -1,6 +1,6 @@
-import { DistributorDto } from './distributor.dto';
-import { FilmDto } from './film.dto';
-import { FlyerDto } from './flyer.dto';
+import type { DistributorSummaryDto } from './distributor.dto';
+import type { FilmSummaryDto } from './film.dto';
+import type { CatalogFlyerDto } from './flyer.dto';
 
 export interface CreateReleaseDto {
   film: string;
@@ -14,9 +14,24 @@ export interface UpdateReleaseDto extends Partial<CreateReleaseDto> {
   _id: string;
 }
 
-export interface ReleaseDto extends Omit<CreateReleaseDto, 'film' | 'distributors'> {
+export interface StoredReleaseDto extends CreateReleaseDto {
   _id: string;
-  film: FilmDto;
-  distributors: DistributorDto[];
-  flyers?: FlyerDto[];
+}
+
+export interface ReleaseDto<TFilm = FilmSummaryDto | null> extends Omit<StoredReleaseDto, 'film' | 'distributors'> {
+  film: TFilm;
+  distributors: DistributorSummaryDto[];
+}
+
+export interface ReleaseWithFlyersDto<TFilm = FilmSummaryDto | null> extends ReleaseDto<TFilm> {
+  flyers: CatalogFlyerDto[];
+}
+
+export interface ReleaseOptionDto extends Pick<StoredReleaseDto, '_id' | 'date' | 'releaseType' | 'note'> {
+  film: Pick<FilmSummaryDto, 'title' | 'originalTitle'>;
+}
+
+export type FilmReleaseDto = ReleaseWithFlyersDto<string>;
+export interface ReleaseLinkDto extends Pick<StoredReleaseDto, '_id' | 'date'> {
+  film: Pick<FilmSummaryDto, '_id' | 'title'> | null;
 }

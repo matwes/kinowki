@@ -65,7 +65,7 @@
     <app-user-flyer-status-button
       class="flyer-stat-button"
       [flyer]="flyer"
-      (statusChanged)="statusChanged.emit()"
+      (statusChanged)="statusChanged.emit($event)"
       *appShowIfLogged />
     <button
       type="button"
@@ -74,15 +74,15 @@
       aria-label="Pokaż użytkowników według statusu">
       <span class="stat-item">
         <i class="pi pi-check"></i>
-        {{ flyer.have?.length ?? 0 }}
+        {{ flyer.have.length }}
       </span>
       <span class="stat-item">
         <i class="pi pi-arrow-right-arrow-left"></i>
-        {{ flyer.trade?.length ?? 0 }}
+        {{ flyer.trade.length }}
       </span>
       <span class="stat-item">
         <i class="pi pi-search"></i>
-        {{ flyer.want?.length ?? 0 }}
+        {{ flyer.want.length }}
       </span>
     </button>
     <app-flyer-users-popover #usersPopover [flyer]="flyer" />

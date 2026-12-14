@@ -125,16 +125,20 @@
         </td>
         <td>
           <div class="flex gap-2">
-            <a class="film-link" [routerLink]="['/film', release.film?._id]">
-              <b>{{ release.film?.title }} ({{ release.film?.year }})</b>
+            @if (release.film; as film) {
+            <a class="film-link" [routerLink]="['/film', film._id]">
+              <b>{{ film.title }} ({{ film.year }})</b>
             </a>
+            } @else {
+            <span>Brak filmu</span>
+            }
           </div>
           <div [style.opacity]="0.75">{{ release.film?.originalTitle }}</div>
         </td>
         <td [style.padding]="'0.25rem 1rem'">
           <div class="flyers">
             @for(flyer of release.flyers; track $index) {
-            <app-flyer [flyer]="flyer" (statusChanged)="lazyLoadReleases()" />
+            <app-flyer [flyer]="flyer" (statusChanged)="saved.next($event)" />
             } @empty {
             <span class="ml-1"> @if (passed) { brak ulotki } @else { na razie brak ulotki }</span>
             }

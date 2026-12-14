@@ -1,3 +1,4 @@
+import type { PageParams } from '@kinowki/shared';
 import { NotFoundException } from '@nestjs/common';
 import { FilterQuery, Model, Types } from 'mongoose';
 
@@ -24,7 +25,7 @@ export abstract class CrudService<Schema, BaseDto, CreateDto, UpdateDto> {
     return existingItem;
   }
 
-  async getAll(params?: { first: number; rows: number }, filters?: FilterQuery<Schema>) {
+  async getAll(params?: PageParams, filters?: FilterQuery<Schema>) {
     let query = this.model.find(filters ?? {});
 
     if (params) {

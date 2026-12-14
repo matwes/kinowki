@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { CreateFilmGroupDto, FilmDto, FilmGroupDto, UpdateFilmGroupDto } from '@kinowki/shared';
+import { CreateFilmGroupDto, FilmGroupDetailsDto, FilmGroupDto, UpdateFilmGroupDto } from '@kinowki/shared';
 import { CrudService } from './crud.service';
 
 @Injectable({
@@ -9,6 +9,6 @@ export class FilmGroupService extends CrudService<FilmGroupDto, CreateFilmGroupD
   name = 'film-group';
 
   getGroupByFilm(filmId: string) {
-    return this.httpClient.get<{ message: string; data: { films: FilmDto[] } }>(`${this.url}/film/${filmId}`);
+    return this.httpClient.get<{ message: string; data: FilmGroupDetailsDto }>(`${this.url}/film/${filmId}`);
   }
 }

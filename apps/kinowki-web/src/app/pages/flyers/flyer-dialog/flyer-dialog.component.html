@@ -11,16 +11,28 @@
           filterBy="film.title"
           optionValue="_id"
           optionLabel="film.title"
-          [options]="(releases$ | async) ?? []"
+          [options]="releaseOptions()"
+          [selectAll]="moreAfter() ? false : null"
+          (onSelectAllChange)="moreAfter() && loadMore(true)"
           [formControl]="releases"
-          (onFilter)="releaseSearch.next($event.filter)"
+          (onFilter)="searchReleases($event.filter)"
           appendTo="body">
           <ng-template #item let-release>
             <span class="font-bold">{{ release.date | date : 'dd-MM-YYYY' }}</span>
             <span>{{ release.film?.title }}</span>
+            @if (moreAfter() === release._id) {
+            <span (appNextReleasePage)="loadMore()" class="w-1rem h-1rem"></span>
+            }
+          </ng-template>
+          <ng-template #footer>
+            @if (failed()) {
+            <button type="button" (click)="loadMore()">Ponów pobieranie premier</button>
+            } @else if (loading()) {
+            <span class="p-2">Ładowanie premier…</span>
+            }
           </ng-template>
         </p-multiSelect>
-        <label for="tags">Premiery</label>
+        <label for="releases">Premiery</label>
       </p-iftalabel>
     </div>
     <div class="field-checkbox col-2">

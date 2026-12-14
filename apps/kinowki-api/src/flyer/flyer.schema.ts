@@ -58,4 +58,5 @@ export const FlyerSchema = SchemaFactory.createForClass(Flyer)
   .index({ type: 1 })
   .index({ size: 1 })
   .index({ highlight: 1 })
+  .index({ releases: 1 })
   .index({ tags: 1 });

@@ -78,9 +78,11 @@
         <div class="flyer-wrapper">
           <div class="film-title">
             <div class="title">
-              @for(release of flyer.releases; track release._id) {
-              <a class="film-link" [routerLink]="['/film', release.film?._id]">{{ release.film?.title }}</a>
-              @if (!$last) {
+              @for(release of flyer.releases; track release._id) { @if (release.film; as film) {
+              <a class="film-link" [routerLink]="['/film', film._id]">{{ film.title }}</a>
+              } @else {
+              <span>Brak filmu</span>
+              } @if (!$last) {
               <span> • </span>
               } }
             </div>

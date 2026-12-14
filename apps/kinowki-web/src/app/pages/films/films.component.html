@@ -85,18 +85,18 @@
         </td>
         <td [style.padding]="'0.25rem 1rem'">
           <div class="flex flex-column align-items-baseline gap-2">
-            @for (release of film.releases; track release) {
+            @for (release of film.releases; track release._id) {
             <div class="release">
               <app-distributor-badge
                 [distributors]="release.distributors"
                 [releaseType]="release.releaseType"
-                [hasFlyers]="release.flyers.length"
+                [hasFlyers]="release.flyers.length > 0"
                 [releaseDate]="release.date"
                 [releaseNote]="release.note"
                 [showReleaseDate]="true" />
               <div class="flyers">
-                @for(flyer of release.flyers; track $index) {
-                <app-flyer [flyer]="flyer" (statusChanged)="lazyLoad()" />
+                @for(flyer of release.flyers; track flyer._id) {
+                <app-flyer [flyer]="flyer" (statusChanged)="saved.next($event)" />
                 }
               </div>
             </div>

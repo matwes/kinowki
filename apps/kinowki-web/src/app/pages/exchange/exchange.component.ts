@@ -8,13 +8,14 @@ import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
 import { catchError, combineLatest, forkJoin, map, of, startWith, Subject, switchMap, tap } from 'rxjs';
 
-import { UserFlyerFilter, type FlyerDto, type UserFlyerDto } from '@kinowki/shared';
+import { UserFlyerFilter, type ExchangeFlyerDto, type SavedFlyerStatusDto } from '@kinowki/shared';
 
 import { AuthService, UserFlyerService, UserOfferService, UserService } from '../../services';
 import { FlyerComponent } from '../../utils/flyer';
+import { withFlyerUpdates, updateFlyer } from '../../utils/flyer-updates';
 import { exchangeRows, exchangeTitle, type ExchangeSelection } from './exchange-rows';
 
-const emptyPage = { data: [] as FlyerDto[], totalRecords: 0 };
+const emptyPage = { data: [] as ExchangeFlyerDto[], totalRecords: 0 };
 
 function readPage(params: ParamMap) {
   const user = params.get('uzytkownik');
@@ -47,6 +48,7 @@ export class ExchangeComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly reloadUsers = new Subject<void>();
+  private readonly updates = new Subject<SavedFlyerStatusDto>();
   private readonly reloadPage = new Subject<void>();
 
   readonly rows = 20;
@@ -92,6 +94,7 @@ export class ExchangeComponent {
         this.pageError.set(false);
         if (!selection) return of(emptyPage);
         return this.statuses.getFlyers({ ...selection, first, rows: this.rows }).pipe(
+          withFlyerUpdates<ExchangeFlyerDto>(this.updates, updateFlyer),
           tap(({ totalRecords }) => {
             // A status change can remove the last match on the current page.
             if (first && first >= totalRecords) {
@@ -117,9 +120,21 @@ export class ExchangeComponent {
     this.navigate(this.page().selection, first);
   }
 
-  saved(flyer: FlyerDto, saved: UserFlyerDto) {
-    if (flyer.userFlyer?.status !== saved.status) this.reloadUsers.next();
-    this.reloadPage.next();
+  saved(flyer: ExchangeFlyerDto, saved: SavedFlyerStatusDto) {
+    const changed = flyer.userFlyer?.status !== saved.data.status;
+    if (changed) this.reloadUsers.next();
+    const selection = this.page().selection;
+    // Membership and pagination may change in a personal collection or a match list.
+    if (
+      changed &&
+      (selection?.user === saved.data.user ||
+        selection?.state === UserFlyerFilter.TRADE_MATCH ||
+        selection?.state === UserFlyerFilter.WANT_MATCH)
+    ) {
+      this.reloadPage.next();
+    } else {
+      this.updates.next(saved);
+    }
   }
 
   private navigate(selection: ExchangeSelection | null, first: number, replaceUrl = false) {

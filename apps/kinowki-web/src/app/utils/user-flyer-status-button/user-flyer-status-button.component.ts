@@ -20,7 +20,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
 
-import { type FlyerDto, type UserFlyerDto, UserFlyerStatus } from '@kinowki/shared';
+import { type FlyerDisplayDto, type SavedFlyerStatusDto, UserFlyerStatus } from '@kinowki/shared';
 import { UserFlyerService } from '../../services';
 import { getClassForStatus } from '../user-status-color';
 
@@ -39,9 +39,9 @@ export class UserFlyerStatusButtonComponent implements AfterViewInit {
 
   @ViewChild('popover', { static: true }) popover?: Popover;
 
-  readonly flyer = input.required<FlyerDto>();
+  readonly flyer = input.required<FlyerDisplayDto>();
   readonly small = input(false);
-  readonly statusChanged = output<UserFlyerDto>();
+  readonly statusChanged = output<SavedFlyerStatusDto>();
 
   readonly form = this.fb.group({
     status: null as null | UserFlyerStatus,
@@ -122,14 +122,14 @@ export class UserFlyerStatusButtonComponent implements AfterViewInit {
           note,
         });
 
-    request.pipe(untilDestroyed(this)).subscribe(({ data }) => {
-      this.statusChanged.emit(data);
-      this.updateButton(data.status);
+    request.pipe(untilDestroyed(this)).subscribe((saved) => {
+      this.statusChanged.emit(saved);
+      this.updateButton(saved.data.status);
       this.popover?.hide();
     });
   }
 
-  private fillForm({ userFlyer }: FlyerDto) {
+  private fillForm({ userFlyer }: FlyerDisplayDto) {
     this.form.reset({ status: userFlyer?.status ?? null, note: userFlyer?.note ?? '' });
     this.updateButton(userFlyer?.status);
   }

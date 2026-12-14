@@ -30,7 +30,15 @@ import {
   tap,
 } from 'rxjs';
 
-import { CreateReleaseDto, DistributorDto, FilmDto, FilmGroupDto, genres } from '@kinowki/shared';
+import { withFlyerUpdates, updateFilm } from '../../utils/flyer-updates';
+import {
+  type SavedFlyerStatusDto,
+  DistributorDto,
+  FilmDto,
+  FilmWithReleasesDto,
+  FilmGroupDto,
+  genres,
+} from '@kinowki/shared';
 import { CrudService, DistributorService, FilmGroupService, FilmService, ReleaseService } from '../../services';
 import {
   DistributorBadgeComponent,
@@ -40,7 +48,7 @@ import {
   ShowIfAdminDirective,
   notEmpty,
 } from '../../utils';
-import { FilmDialogComponent } from './film-dialog';
+import { FilmDialogComponent, type FilmDialogResult } from './film-dialog';
 import { letters } from './letters';
 
 @UntilDestroy()
@@ -93,11 +101,14 @@ export class FilmsComponent implements OnInit {
   filmTitleSearch: string | undefined;
   filmGenreSearch: number[] | undefined;
 
+  readonly saved = new Subject<SavedFlyerStatusDto>();
+
   data$ = combineLatest([this.lazyEvent, this.filters$]).pipe(
     debounceTime(500),
     map(([lazyEvent, filters]) => ({ ...lazyEvent, filters })),
     switchMap((event) => this.filmService.getAll(event)),
-    shareReplay(1)
+    withFlyerUpdates<FilmWithReleasesDto>(this.saved, updateFilm),
+    shareReplay({ bufferSize: 1, refCount: true })
   );
 
   value$ = this.data$.pipe(map((res) => res.data));
@@ -217,7 +228,7 @@ export class FilmsComponent implements OnInit {
     });
   }
 
-  openFilmDialog(item?: FilmDto) {
+  openFilmDialog(item?: FilmWithReleasesDto) {
     const distributors$ = this.getCachedList(
       this.distributors,
       (items) => (this.distributors = items),
@@ -234,7 +245,7 @@ export class FilmsComponent implements OnInit {
       .pipe(
         untilDestroyed(this),
         switchMap(
-          ({ distributors, filmGroups }) =>
+          ({ distributors, filmGroups }): Observable<FilmDialogResult | undefined> =>
             this.dialogService.open(FilmDialogComponent, {
               data: { item, distributors, filmGroups },
               header: item ? 'Edytuj film' : 'Dodaj film',
@@ -245,14 +256,12 @@ export class FilmsComponent implements OnInit {
         ),
         filter(notEmpty),
         switchMap(({ releases, ...film }) =>
-          (item ? this.filmService.update(item._id, film) : this.filmService.create(film)).pipe(
+          (item ? this.filmService.update(item._id, { ...film, _id: item._id }) : this.filmService.create(film)).pipe(
             switchMap(({ data }) => {
-              const requests = (releases as (Omit<CreateReleaseDto, 'film'> & { _id?: string })[]).map(
-                ({ _id, ...release }) => {
-                  const dto = { ...release, film: data._id };
-                  return _id ? this.releaseService.update(_id, { ...dto, _id }) : this.releaseService.create(dto);
-                }
-              );
+              const requests = releases.map(({ _id, ...release }) => {
+                const dto = { ...release, film: data._id };
+                return _id ? this.releaseService.update(_id, { ...dto, _id }) : this.releaseService.create(dto);
+              });
               return requests.length ? forkJoin(requests) : of([]);
             })
           )

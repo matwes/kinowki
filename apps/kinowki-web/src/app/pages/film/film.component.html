@@ -20,19 +20,19 @@
       </div>
     </header>
     <div class="releases">
-      @for (release of $any(film.releases); track release._id) {
+      @for (release of film.releases; track release._id) {
       <section class="release">
         <app-distributor-badge
           class="distributor-badge"
           [distributors]="release.distributors"
           [releaseType]="release.releaseType"
-          [hasFlyers]="release.flyers.length"
+          [hasFlyers]="release.flyers.length > 0"
           [releaseDate]="release.date"
           [releaseNote]="release.note"
           [showReleaseDate]="true" />
         <div class="flyers">
           @for (flyer of release.flyers; track flyer._id) {
-          <app-big-flyer [flyer]="flyer" (statusChanged)="reloadFilms()" />
+          <app-big-flyer [flyer]="flyer" (statusChanged)="saved($event)" />
           } @empty {
           <div class="no-flyers">
             <i class="pi pi-times"></i>

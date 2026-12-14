@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 
-import { FlyerDto } from '@kinowki/shared';
+import { FlyerDisplayDto } from '@kinowki/shared';
 import { getClassForStatus } from '../user-status-color';
 import { FlyerUsersPopoverComponent } from '../flyer-users-popover';
 
@@ -12,11 +12,11 @@ import { FlyerUsersPopoverComponent } from '../flyer-users-popover';
   imports: [ButtonModule, FlyerUsersPopoverComponent],
 })
 export class UserFlyerUserStatusesButtonComponent {
-  flyer = input.required<FlyerDto>();
+  flyer = input.required<FlyerDisplayDto>();
 
   buttonClass = computed(() => getClassForStatus(this.flyer().userFlyer?.status, true));
   usersCount = computed(() => {
     const flyer = this.flyer();
-    return (flyer.have?.length ?? 0) + (flyer.trade?.length ?? 0);
+    return flyer.have.length + flyer.trade.length;
   });
 }

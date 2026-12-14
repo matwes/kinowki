@@ -106,9 +106,11 @@
           <div class="flyer-cell-footer" [appUserFlyerStatusClass]="flyer.userFlyer">
             @for(release of flyer.releases; track $index) {
             <div class="text-center">
+              @if (release.film) {
               <a class="film-link" [routerLink]="['/film', release.film._id]">
                 <b [style.fontSize.px]="13">{{ release.film.title }}</b>
               </a>
+              }
               <div [style.fontSize.px]="12" [style.opacity]="0.65">
                 {{ release.date | releaseDate : 'short' }}
                 @if (release.distributorsLabel) {
@@ -131,7 +133,7 @@
                 (click)="deleteFlyer(flyer)" />
             </div>
           </div>
-          <app-big-flyer [flyer]="flyer" (statusChanged)="lazyLoad()" />
+          <app-big-flyer [flyer]="flyer" (statusChanged)="saved.next($event)" />
         </div>
         }
       </div>

@@ -123,15 +123,16 @@ export class HomeComponent {
     this.flyerService.getHighlight().pipe(
       map((res) =>
         res.data
-          .map((flyer) => {
+          .flatMap((flyer) => {
             const release = flyer.releases[0];
+            if (!release?.film || !flyer.images[0]) return [];
 
             return {
               _id: flyer._id,
               filmId: release.film._id,
               title: release.film.title,
               releaseDate: release.date,
-              image: `${this.CDN_URL}${flyer.images[0].thumbnail}`,
+              image: `${this.CDN_URL}${flyer.images[0].thumbnail || flyer.images[0].original}`,
             };
           })
           .sort((a, b) => {

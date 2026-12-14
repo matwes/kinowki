@@ -33,7 +33,7 @@ export class FilmGroupDialogComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
 
   form = this.fb.group({
-    name: [undefined as unknown as string, Validators.required],
+    name: ['', Validators.required],
   });
 
   get name() {

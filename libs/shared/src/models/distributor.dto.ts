@@ -11,7 +11,6 @@ export interface UpdateDistributorDto extends Partial<CreateDistributorDto> {
   flyerProbability?: number;
   firstYear?: number;
   lastYear?: number;
-
 }
 
 export interface DistributorDto extends CreateDistributorDto {
@@ -24,3 +23,5 @@ export interface DistributorDto extends CreateDistributorDto {
   firstYear: number;
   lastYear: number;
 }
+
+export type DistributorSummaryDto = Pick<DistributorDto, '_id' | 'name'> & { flyerProbability?: number };

@@ -1,6 +1,6 @@
 import { Component, ViewChild, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FlyerDto } from '@kinowki/shared';
+import { FlyerDisplayDto } from '@kinowki/shared';
 import { Popover, PopoverModule } from 'primeng/popover';
 import { UserService } from '../../services';
 
@@ -14,7 +14,7 @@ import { UserService } from '../../services';
 export class FlyerUsersPopoverComponent {
   @ViewChild('popover') popover!: Popover;
 
-  flyer = input.required<FlyerDto>();
+  flyer = input.required<FlyerDisplayDto>();
 
   readonly usersMap = toSignal(inject(UserService).getUserMap(), {
     initialValue: new Map<string, string>(),

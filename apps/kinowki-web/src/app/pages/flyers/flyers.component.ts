@@ -30,7 +30,19 @@ import {
   tap,
 } from 'rxjs';
 
-import { FlyerDto, TagDto, flyerKinds, flyerSizes, flyerTypes, genres, releaseTypes } from '@kinowki/shared';
+import { withFlyerUpdates, updateFlyer } from '../../utils/flyer-updates';
+import {
+  type SavedFlyerStatusDto,
+  FlyerDto,
+  FlyerWithStatusesDto,
+  ReleaseDto,
+  TagDto,
+  flyerKinds,
+  flyerSizes,
+  flyerTypes,
+  genres,
+  releaseTypes,
+} from '@kinowki/shared';
 import { FlyerService, TagService, UserService } from '../../services';
 import {
   BigFlyerComponent,
@@ -40,6 +52,8 @@ import {
   notEmpty,
 } from '../../utils';
 import { FlyerDialogComponent } from './flyer-dialog';
+
+type FlyerRow = FlyerWithStatusesDto<ReleaseDto & { distributorsLabel: string }>;
 
 @UntilDestroy()
 @Component({
@@ -96,21 +110,26 @@ export class FlyersComponent implements OnInit {
   lazyEvent = new Subject<TableLazyLoadEvent>();
   filters$ = new BehaviorSubject<{ [s: string]: FilterMetadata | FilterMetadata[] | undefined } | undefined>({});
 
+  readonly saved = new Subject<SavedFlyerStatusDto>();
+
   data$ = combineLatest([this.lazyEvent, this.filters$]).pipe(
     debounceTime(500),
     map(([lazyEvent, filters]) => ({ ...lazyEvent, filters })),
     switchMap((event) => this.flyerService.getAll(event)),
-    map((res) => {
-      res.data.forEach((flyer) => {
-        flyer.releases.forEach((release) => {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (release as any).distributorsLabel = [...new Set(release.distributors.map((d) => d.name))].join(' • ');
-        });
-      });
-
-      return res;
-    }),
-    shareReplay(1)
+    map((res) => ({
+      ...res,
+      data: res.data.map(
+        (flyer): FlyerRow => ({
+          ...flyer,
+          releases: flyer.releases.map((release) => ({
+            ...release,
+            distributorsLabel: [...new Set(release.distributors.map((d) => d.name))].join(' • '),
+          })),
+        })
+      ),
+    })),
+    withFlyerUpdates<FlyerRow>(this.saved, updateFlyer),
+    shareReplay({ bufferSize: 1, refCount: true })
   );
 
   value$ = this.data$.pipe(map((res) => res.data));

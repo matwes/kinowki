@@ -27,3 +27,18 @@ export interface UserFlyerDto extends CreateUserFlyerDto {
   _id: string;
   user: string;
 }
+
+export interface PublicFlyerStatusesDto {
+  have: string[];
+  trade: string[];
+  want: string[];
+}
+
+export interface FlyerStatusesDto extends PublicFlyerStatusesDto {
+  userFlyer?: UserFlyerDto;
+}
+
+export interface SavedFlyerStatusDto {
+  data: UserFlyerDto;
+  statuses: PublicFlyerStatusesDto;
+}

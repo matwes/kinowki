@@ -16,7 +16,13 @@ import {
 import type { Response } from 'express';
 import type { FilterQuery } from 'mongoose';
 
-import type { CreateFlyerDto, FlyerDto, UpdateFlyerDto } from '@kinowki/shared';
+import type {
+  PageResponseDto,
+  FlyerWithStatusesDto,
+  CreateFlyerDto,
+  StoredFlyerDto,
+  UpdateFlyerDto,
+} from '@kinowki/shared';
 
 import { CrudBodies, QuerySchema } from '../validation/request-validation';
 import { flyerBodies, flyerQuery } from '../validation/schemas';
@@ -28,7 +34,7 @@ import { FlyerService } from './flyer.service';
 
 @CrudBodies(flyerBodies)
 @Controller('flyer')
-export class FlyerController extends CrudController<Flyer, FlyerDto, CreateFlyerDto, UpdateFlyerDto> {
+export class FlyerController extends CrudController<Flyer, StoredFlyerDto, CreateFlyerDto, UpdateFlyerDto> {
   private readonly logger = new Logger(FlyerController.name);
 
   name = 'flyer';
@@ -40,7 +46,7 @@ export class FlyerController extends CrudController<Flyer, FlyerDto, CreateFlyer
   @Get('/highlight')
   async getHighlight(@Res() res: Response) {
     try {
-      const highlight = await this.flyerService.getAllWithReleases(undefined, { highlight: true });
+      const highlight = await this.flyerService.getHighlights();
       res.status(HttpStatus.OK).json({
         message: `Highlight found successfully`,
         data: highlight,
@@ -99,19 +105,15 @@ export class FlyerController extends CrudController<Flyer, FlyerDto, CreateFlyer
           : undefined;
 
       const [data, totalRecords] = await Promise.all([
-        this.flyerService.getAllWithReleases(params, filters, sort),
+        this.flyerService.getAllWithReleases(params, filters, sort, req.user?._id),
         this.crudService.count(filters),
       ]);
-
-      if (data.length) {
-        await this.userFlyerService.addUserStatus(req.user?._id, data);
-      }
 
       res.status(HttpStatus.OK).json({
         message: `All ${this.name} data found successfully`,
         data,
         totalRecords,
-      });
+      } satisfies PageResponseDto<FlyerWithStatusesDto>);
     } catch (err) {
       errorHandler(res, err, 'Getting flyers');
     }

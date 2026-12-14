@@ -10,7 +10,7 @@ import {
   signal,
   ViewChildren,
 } from '@angular/core';
-import type { FlyerDto, UserFlyerDto } from '@kinowki/shared';
+import type { FlyerDisplayDto, SavedFlyerStatusDto } from '@kinowki/shared';
 import { Image, ImageModule } from 'primeng/image';
 
 import { environment } from '../../../environments/environment';
@@ -36,8 +36,8 @@ import { UserFlyerUserStatusesButtonComponent } from '../user-flyer-user-statuse
 export class FlyerComponent implements AfterViewInit {
   private readonly CDN_URL = environment.cdnUrl;
 
-  flyer = input.required<FlyerDto>();
-  readonly statusChanged = output<UserFlyerDto>();
+  flyer = input.required<FlyerDisplayDto>();
+  readonly statusChanged = output<SavedFlyerStatusDto>();
 
   blankWidth = signal(175);
 

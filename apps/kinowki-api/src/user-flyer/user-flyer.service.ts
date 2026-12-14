@@ -4,7 +4,12 @@ import { type Model, type PipelineStage, Types } from 'mongoose';
 
 import {
   type CreateUserFlyerDto,
+  type ExchangeFlyerDto,
   type FlyerDto,
+  type PageDto,
+  type PageParams,
+  type PublicFlyerStatusesDto,
+  type SavedFlyerStatusDto,
   type UpdateUserFlyerDto,
   type UserFlyerDto,
   UserFlyerFilter,
@@ -15,6 +20,7 @@ import { CrudService } from '../utils';
 import { UserFlyer } from './user-flyer.schema';
 import { UserService } from '../user/user.service';
 import { matchedStatuses } from '../user-offer/offer-pipeline';
+import { publicStatuses } from './flyer-statuses';
 import { flyerPage } from './flyer-page';
 
 type Totals = { haveTotal: number; tradeTotal: number; wantTotal: number };
@@ -77,8 +83,8 @@ export class UserFlyerService
     state: UserFlyerFilter,
     userId: string,
     activeUser: string | undefined,
-    { first, rows }: { first: number; rows: number }
-  ) {
+    { first, rows }: PageParams
+  ): Promise<PageDto<ExchangeFlyerDto>> {
     const user = new Types.ObjectId(userId);
     let source: PipelineStage[];
     if (state === UserFlyerFilter.TRADE_MATCH || state === UserFlyerFilter.WANT_MATCH) {
@@ -93,34 +99,29 @@ export class UserFlyerService
       source = [{ $match: { user, status: statuses[state] } }, { $project: { flyer: 1, flyerName: 1 } }];
     }
     const [page] = await this.model
-      .aggregate<{ data: FlyerDto[]; totalRecords: number }>([...source, ...flyerPage(first, rows)])
+      .aggregate<PageDto<ExchangeFlyerDto>>([...source, ...flyerPage(first, rows, activeUser)])
       .collation({ locale: 'pl', strength: 1 })
       .exec();
-    if (page.data.length) await this.addUserStatus(activeUser, page.data);
     return page;
   }
 
-  async addUserStatus(userId: string | undefined, flyers: FlyerDto[]) {
-    const byId = new Map(flyers.map((flyer) => [flyer._id.toString(), flyer]));
-    for (const flyer of flyers) {
-      flyer.have = [];
-      flyer.trade = [];
-      flyer.want = [];
-      flyer.userFlyer = undefined;
-    }
-    const statuses = await this.model
-      .find({ flyer: { $in: [...byId.keys()] } })
-      .lean<UserFlyerDto[]>()
+  async afterSave(data: UserFlyerDto, refreshStats: boolean): Promise<SavedFlyerStatusDto> {
+    const [statuses] = await Promise.all([
+      this.statusesForFlyer(data.flyer),
+      refreshStats ? this.refreshUserStats(data.user.toString()) : undefined,
+    ]);
+    return { data, statuses };
+  }
+
+  private async statusesForFlyer(flyer: string): Promise<PublicFlyerStatusesDto> {
+    const [summary] = await this.model
+      .aggregate<PublicFlyerStatusesDto>([
+        { $match: { flyer: new Types.ObjectId(flyer) } },
+        { $group: { _id: null, statuses: { $push: { user: '$user', status: '$status' } } } },
+        { $project: { _id: 0, ...publicStatuses } },
+      ])
       .exec();
-    for (const status of statuses) {
-      const flyer = byId.get(status.flyer.toString());
-      if (!flyer) continue;
-      const owner = status.user.toString();
-      if (status.status === UserFlyerStatus.HAVE) flyer.have.push(owner);
-      if (status.status === UserFlyerStatus.TRADE) flyer.trade.push(owner);
-      if (status.status === UserFlyerStatus.WANT) flyer.want.push(owner);
-      if (owner === userId) flyer.userFlyer = status;
-    }
+    return summary ?? { have: [], trade: [], want: [] };
   }
 
   onModuleInit() {

@@ -1,3 +1,4 @@
+import type { PageResponseDto } from '@kinowki/shared';
 import { EMPTY, expand, reduce } from 'rxjs';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { TableLazyLoadEvent } from 'primeng/table';
@@ -5,7 +6,7 @@ import { notEmpty } from '../utils/not-empty';
 import { environment } from '../../environments/environment';
 import { inject } from '@angular/core';
 
-export abstract class CrudService<Model, CreateDto, UpdateDto> {
+export abstract class CrudService<Model, CreateDto, UpdateDto, ListItem = Model> {
   protected readonly httpClient = inject(HttpClient);
 
   abstract name: string;
@@ -23,10 +24,14 @@ export abstract class CrudService<Model, CreateDto, UpdateDto> {
   }
 
   getAll(params?: TableLazyLoadEvent) {
+    return this.getPages<ListItem>(this.url, params);
+  }
+
+  protected getPages<T>(url: string, params?: TableLazyLoadEvent) {
     const pageSize = params?.rows || 100;
     const query = this.buildQueryParams({ ...params, rows: pageSize });
     const page = (first: number) =>
-      this.httpClient.get<{ message: string; data: Model[]; totalRecords: number }>(this.url, {
+      this.httpClient.get<PageResponseDto<T>>(url, {
         params: query.set('first', first),
       });
     const start = params?.first ?? 0;

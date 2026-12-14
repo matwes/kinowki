@@ -52,8 +52,8 @@ export class UserFlyerController extends CrudController<
   @Post()
   override async create(@CurrentUser() user: UserDto, @Res() res: Response, @Body() createDto: CreateUserFlyerDto) {
     const data = await this.userFlyerService.create({ ...createDto, user: user._id });
-    await this.userFlyerService.refreshUserStats(user._id);
-    res.status(HttpStatus.CREATED).json({ message: 'user flyer has been created successfully', data });
+    const result = await this.userFlyerService.afterSave(data, true);
+    res.status(HttpStatus.CREATED).json({ message: 'user flyer has been created successfully', ...result });
   }
 
   @Put(':id')
@@ -64,7 +64,7 @@ export class UserFlyerController extends CrudController<
     @Body() updateDto: UpdateUserFlyerDto
   ) {
     const data = await this.userFlyerService.updateOwned(id, user._id, updateDto);
-    if (updateDto.status !== undefined) await this.userFlyerService.refreshUserStats(user._id);
-    res.status(HttpStatus.OK).json({ message: 'user flyer has been successfully updated', data });
+    const result = await this.userFlyerService.afterSave(data, updateDto.status !== undefined);
+    res.status(HttpStatus.OK).json({ message: 'user flyer has been successfully updated', ...result });
   }
 }

@@ -8,7 +8,7 @@ import { FlyerController } from './flyer.controller';
 
 @Module({
   imports: [MongooseModule.forFeature([{ name: Flyer.name, schema: FlyerSchema }]), UserFlyerModule],
-  exports: [FlyerService],
+  exports: [FlyerService, MongooseModule],
   controllers: [FlyerController],
   providers: [FlyerService],
 })

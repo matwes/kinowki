@@ -108,6 +108,7 @@ export const filmQuery = z.strictObject({
     .pipe(z.array(integer.pipe(genre)).max(Object.keys(genreMap).length))
     .optional(),
 });
+export const releaseOptionsQuery = z.strictObject({ ...page, film: text(250) });
 export const releaseQuery = z
   .strictObject({
     ...page,

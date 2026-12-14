@@ -6,7 +6,7 @@
     <section>
       <div class="section-title">{{ section.title }}</div>
 
-      @if (section.users?.length) { @for (userId of section.users; track userId) {
+      @if (section.users.length) { @for (userId of section.users; track userId) {
       <div class="user">
         {{ usersMap().get(userId) ?? userId }}
       </div>

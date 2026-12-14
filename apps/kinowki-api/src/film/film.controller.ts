@@ -3,15 +3,13 @@ import { Controller, Get, HttpStatus, Query, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import type { FilterQuery } from 'mongoose';
 
-import type { CreateFilmDto, FilmDto, UpdateFilmDto } from '@kinowki/shared';
+import type { PageResponseDto, FilmWithReleasesDto, CreateFilmDto, FilmDto, UpdateFilmDto } from '@kinowki/shared';
 
 import { CrudBodies, QuerySchema } from '../validation/request-validation';
 import { filmBodies, filmQuery } from '../validation/schemas';
 import type { SessionRequest } from '../auth/current-user';
-import { FlyerService } from '../flyer/flyer.service';
-import { ReleaseService } from '../release/release.service';
-import { UserFlyerService } from '../user-flyer/user-flyer.service';
-import { CrudController, errorHandler, getRegex, sortFlyers } from '../utils';
+import { CatalogService } from '../release/catalog.service';
+import { CrudController, errorHandler, getRegex } from '../utils';
 import { Film } from './film.schema';
 import { FilmService } from './film.service';
 
@@ -20,12 +18,7 @@ import { FilmService } from './film.service';
 export class FilmController extends CrudController<Film, FilmDto, CreateFilmDto, UpdateFilmDto> {
   name = 'film';
 
-  constructor(
-    filmService: FilmService,
-    private readonly releaseService: ReleaseService,
-    private readonly flyerService: FlyerService,
-    private readonly userFlyerService: UserFlyerService
-  ) {
+  constructor(private readonly filmService: FilmService, private readonly catalog: CatalogService) {
     super(filmService);
   }
 
@@ -45,46 +38,14 @@ export class FilmController extends CrudController<Film, FilmDto, CreateFilmDto,
         ...(genres ? { genres: { $all: genres } } : {}),
       };
 
-      const [data, totalRecords] = await Promise.all([
-        this.crudService.getAll(params, filters),
-        this.crudService.count(filters),
-      ]);
-
-      const extendedData = await Promise.all(
-        data.map(async (film) => {
-          const releases = await this.releaseService.getAll(undefined, { film: film._id });
-
-          let flyerCount = 0;
-
-          const releasesWithFlyers = await Promise.all(
-            releases.map(async (release) => {
-              const flyers = (await this.flyerService.getAll(undefined, { releases: release._id })).sort(sortFlyers);
-              flyerCount += flyers.length;
-
-              if (flyers.length) {
-                await this.userFlyerService.addUserStatus(req.user?._id, flyers);
-              }
-
-              return {
-                ...release,
-                flyers,
-              };
-            })
-          );
-
-          return {
-            ...film,
-            releases: releasesWithFlyers,
-            flyerCount,
-          };
-        })
-      );
+      const { data, totalRecords } = await this.filmService.page(params, filters);
+      const films = await this.catalog.withReleases(data, req.user?._id);
 
       res.status(HttpStatus.OK).json({
         message: `All ${this.name} data found successfully`,
-        data: extendedData,
+        data: films,
         totalRecords,
-      });
+      } satisfies PageResponseDto<FilmWithReleasesDto>);
     } catch (err) {
       errorHandler(res, err, 'Getting films');
     }

@@ -1,6 +1,6 @@
 import { NgClass } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
-import { DistributorDto } from '@kinowki/shared';
+import { DistributorSummaryDto } from '@kinowki/shared';
 import { PrimeIcons } from 'primeng/api';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
@@ -12,11 +12,11 @@ import { TooltipModule } from 'primeng/tooltip';
   imports: [NgClass, TagModule, TooltipModule],
 })
 export class DistributorBadgeComponent {
-  distributors = input.required<DistributorDto[]>();
+  distributors = input.required<DistributorSummaryDto[]>();
   hasFlyers = input.required<boolean>();
   releaseDate = input.required<string>();
   releaseType = input.required<number>();
-  releaseNote = input.required<string>();
+  releaseNote = input<string | null>();
   showReleaseDate = input(false);
 
   date = computed(() => {
@@ -42,7 +42,7 @@ export class DistributorBadgeComponent {
       return 0;
     }
 
-    const sum = distributors.reduce((acc, d) => acc + d.flyerProbability, 0);
+    const sum = distributors.reduce((acc, d) => acc + (d.flyerProbability ?? Number.NaN), 0);
     const avg = sum / distributors.length;
 
     return Math.floor(avg);

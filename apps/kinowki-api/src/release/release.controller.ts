@@ -3,28 +3,41 @@ import { Controller, Get, HttpStatus, Query, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { type FilterQuery, Types } from 'mongoose';
 
-import type { CreateReleaseDto, ReleaseDto, UpdateReleaseDto } from '@kinowki/shared';
+import type {
+  PageResponseDto,
+  ReleaseOptionDto,
+  ReleaseWithFlyersDto,
+  CreateReleaseDto,
+  StoredReleaseDto,
+  UpdateReleaseDto,
+} from '@kinowki/shared';
 
 import { CrudBodies, QuerySchema } from '../validation/request-validation';
-import { releaseBodies, releaseQuery } from '../validation/schemas';
-import { FlyerService } from '../flyer/flyer.service';
-import { CrudController, errorHandler, getRegex, sortFlyers } from '../utils';
+import { releaseBodies, releaseOptionsQuery, releaseQuery } from '../validation/schemas';
+import { CrudController, errorHandler, getRegex } from '../utils';
 import { Release } from './release.schema';
+import { CatalogService } from './catalog.service';
 import { ReleaseService } from './release.service';
 import type { SessionRequest } from '../auth/current-user';
-import { UserFlyerService } from '../user-flyer/user-flyer.service';
 
 @CrudBodies(releaseBodies)
 @Controller('release')
-export class ReleaseController extends CrudController<Release, ReleaseDto, CreateReleaseDto, UpdateReleaseDto> {
+export class ReleaseController extends CrudController<Release, StoredReleaseDto, CreateReleaseDto, UpdateReleaseDto> {
   name = 'release';
 
-  constructor(
-    protected releaseService: ReleaseService,
-    private readonly flyerService: FlyerService,
-    private readonly userFlyerService: UserFlyerService
-  ) {
+  constructor(private readonly releaseService: ReleaseService, private readonly catalog: CatalogService) {
     super(releaseService);
+  }
+
+  @Get('options')
+  @QuerySchema(releaseOptionsQuery)
+  async getOptions(
+    @Query() { film, ...params }: z.infer<typeof releaseOptionsQuery>
+  ): Promise<PageResponseDto<ReleaseOptionDto>> {
+    return {
+      message: 'Release options loaded successfully',
+      ...(await this.releaseService.getOptions(params, getRegex(film))),
+    };
   }
 
   @Get()
@@ -59,25 +72,13 @@ export class ReleaseController extends CrudController<Release, ReleaseDto, Creat
 
       const { data, totalRecords } = await this.releaseService.getAllWithFilms(params, filters, revertDateSort);
 
-      const extendedData = await Promise.all(
-        data.map(async (release) => {
-          const flyers = (await this.flyerService.getAll(undefined, { releases: release._id })).sort(sortFlyers);
-
-          if (flyers.length) {
-            await this.userFlyerService.addUserStatus(req.user?._id, flyers);
-          }
-
-          release.flyers = flyers;
-
-          return release;
-        })
-      );
+      const releases = await this.catalog.withFlyers(data, req.user?._id);
 
       res.status(HttpStatus.OK).json({
         message: `All ${this.name} data found successfully`,
-        data: extendedData,
+        data: releases,
         totalRecords,
-      });
+      } satisfies PageResponseDto<ReleaseWithFlyersDto>);
     } catch (err) {
       errorHandler(res, err, 'Getting releases');
     }

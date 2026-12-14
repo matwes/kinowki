@@ -1,0 +1,294 @@
+import { randomUUID } from 'node:crypto';
+import type { INestApplication } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { getConnectionToken, MongooseModule } from '@nestjs/mongoose';
+import { Test } from '@nestjs/testing';
+import { type Connection, Types } from 'mongoose';
+
+import {
+  type FilmGroupDetailsDto,
+  type FlyerWithStatusesDto,
+  type FlyerHighlightDto,
+  type ExchangeFlyerDto,
+  type SavedFlyerStatusDto,
+  type FilmWithReleasesDto,
+  type PageResponseDto,
+  type ReleaseOptionDto,
+  type ReleaseWithFlyersDto,
+  UserFlyerStatus,
+} from '@kinowki/shared';
+
+import { DistributorModule } from '../distributor/distributor.module';
+import { FilmGroupModule } from '../film-group/film-group.module';
+import { TagModule } from '../tag/tag.module';
+import { RequestValidation } from '../validation/request-validation';
+
+const testUrl = process.env.KINOWKI_TEST_MONGO_URL;
+const integration = testUrl ? describe : describe.skip;
+
+integration('Film catalogue (MongoDB)', () => {
+  let app: INestApplication;
+  let db: Connection;
+  let reads = 0;
+  const id = (n: number) => new Types.ObjectId(n.toString(16).padStart(24, '0'));
+  const group = id(100);
+  const me = id(101);
+  const other = id(102);
+  const films = Array.from({ length: 20 }, (_, i) => ({
+    _id: id(i + 1),
+    title: 'Film ' + String(i).padStart(2, '0'),
+    originalTitle: 'Original ' + i,
+    description: 'Unneeded description',
+    year: 2020 - i,
+    firstLetter: 'F',
+    group,
+    genres: [],
+  }));
+  const releases = films.flatMap((film, i) =>
+    ['2026-03-01', '2026-02-00'].map((date, j) => ({
+      _id: id(200 + i * 2 + j),
+      film: film._id,
+      date,
+      distributors: [id(112), id(111)],
+      releaseType: 1,
+      note: 'note',
+    }))
+  );
+  const flyers = releases.map((release, i) => ({
+    _id: id(300 + i),
+    releases: [release._id],
+    filterName: 'Only in editor',
+    highlight: false,
+    kind: 2,
+    sortDate: release.date,
+    sortName: 'Flyer ' + i,
+    tags: [id(114), id(113)],
+    images: [],
+  }));
+  const shared = {
+    ...flyers[0],
+    _id: id(400),
+    releases: [id(200), id(201), id(202)],
+    kind: 1,
+    highlight: true,
+    images: [{ original: 'first' }, { original: 'second' }],
+  };
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        MongooseModule.forRoot(testUrl, { dbName: 'catalog_test_' + randomUUID(), monitorCommands: true }),
+        FilmGroupModule,
+        DistributorModule,
+        TagModule,
+      ],
+      providers: [{ provide: APP_INTERCEPTOR, useClass: RequestValidation }],
+    }).compile();
+    app = moduleRef.createNestApplication();
+    app.use((req: { headers: Record<string, string>; user?: { _id: string } }, _res: unknown, next: () => void) => {
+      if (req.headers['x-test-user']) req.user = { _id: me.toString() };
+      next();
+    });
+    await app.listen(0, '127.0.0.1');
+    db = app.get<Connection>(getConnectionToken());
+    await db
+      .collection('films')
+      .insertMany([...films, { _id: id(110), title: 'Solo', description: 'Hidden', year: 2025, genres: [] }]);
+    await db.collection('distributors').insertMany([
+      { _id: id(111), name: 'A' },
+      { _id: id(112), name: 'B', releasesCount: 123 },
+    ]);
+    await db.collection('tags').insertMany([
+      { _id: id(113), name: 'X' },
+      { _id: id(114), name: 'Y' },
+    ]);
+    await db.collection('releases').insertMany(releases);
+    await db.collection('flyers').insertMany([...flyers, shared]);
+    await db.collection('userflyers').insertMany([
+      { _id: id(501), user: me, flyer: shared._id, status: UserFlyerStatus.TRADE, note: 'mine' },
+      { _id: id(502), user: other, flyer: shared._id, status: UserFlyerStatus.WANT, note: 'private' },
+    ]);
+    db.getClient().on('commandStarted', ({ commandName }) => {
+      if (['find', 'aggregate', 'getMore'].includes(commandName)) reads++;
+    });
+  }, 30000);
+
+  afterAll(async () => {
+    if (db?.readyState === 1) await db.dropDatabase();
+    await app?.close();
+  });
+
+  async function get<T>(path: string, signedIn = true): Promise<T> {
+    reads = 0;
+    const response = await fetch((await app.getUrl()) + '/' + path, {
+      headers: signedIn ? { 'x-test-user': '1' } : {},
+    });
+    expect(response.status).toBe(200);
+    return response.json();
+  }
+
+  it('hydrates shared flyers for every matching release and counts each appearance', async () => {
+    const page = await get<PageResponseDto<FilmWithReleasesDto>>('film?rows=20');
+    expect(reads).toBeLessThanOrEqual(3);
+    expect(page.totalRecords).toBe(21);
+    expect(page.data).toHaveLength(20);
+    const [first, second] = page.data;
+    expect(first).not.toHaveProperty('description');
+    expect(first.releases[0].flyers[0]).not.toHaveProperty('filterName');
+    expect(first.releases[0].distributors[0]).not.toHaveProperty('releasesCount');
+    expect(first.flyerCount).toBe(4);
+    expect(second.flyerCount).toBe(3);
+    expect(first.releases[0].date).toBe('2026-02-00');
+    expect(first.releases[0].distributors).toMatchObject([{ name: 'B' }, { name: 'A' }]);
+    for (const release of [...first.releases, second.releases[1]]) {
+      expect(release.flyers[0]).toMatchObject({
+        _id: shared._id.toString(),
+        tags: [{ name: 'Y' }, { name: 'X' }],
+        userFlyer: { note: 'mine' },
+        trade: [me.toString()],
+        have: [],
+        want: [other.toString()],
+      });
+    }
+    expect(JSON.stringify(page)).not.toContain('private');
+  });
+
+  it('keeps filters, pagination, empty pages and films without releases', async () => {
+    const page = await get<PageResponseDto<FilmWithReleasesDto>>('film?title=Original&letter=f&first=1&rows=1');
+    expect(reads).toBeLessThanOrEqual(3);
+    expect(page.totalRecords).toBe(20);
+    expect(page.data).toMatchObject([{ title: 'Film 01' }]);
+    expect(await get<PageResponseDto<FilmWithReleasesDto>>('film?title=Original&first=20')).toMatchObject({
+      data: [],
+      totalRecords: 20,
+    });
+    expect(await get('film?first=21')).toMatchObject({ data: [], totalRecords: 21 });
+    expect(await get('film?letter=Z')).toMatchObject({ data: [], totalRecords: 0 });
+    const solo = await get<{ data: FilmGroupDetailsDto }>('film-group/film/' + id(110));
+    expect(solo.data.films[0]).not.toHaveProperty('description');
+    expect(solo).toMatchObject({
+      data: { group: { virtual: true, name: 'Solo' }, films: [{ releases: [], flyerCount: 0 }] },
+    });
+  });
+
+  it('sorts the group and keeps anonymous statuses public', async () => {
+    const { data } = await get<{ data: FilmGroupDetailsDto }>('film-group/film/' + films[0]._id, false);
+    expect(reads).toBeLessThanOrEqual(4);
+    expect(data.films[0].year).toBe(2001);
+    const flyer = data.films[19].releases[0].flyers[0];
+    expect(flyer.trade).toEqual([me.toString()]);
+    expect(flyer.userFlyer).toBeUndefined();
+  });
+
+  it('keeps release pagination, filters, sorting and statuses', async () => {
+    const result = await get<PageResponseDto<ReleaseWithFlyersDto>>('release?year=2026&month=2&rows=20');
+    expect(reads).toBeLessThanOrEqual(2);
+    expect(result.totalRecords).toBe(20);
+    expect(result.data[0].flyers[0].userFlyer?.note).toBe('mine');
+    const page = await get<PageResponseDto<ReleaseWithFlyersDto>>('release?film=Film%2000&distributor=' + id(111));
+    expect(page.data).toMatchObject([{ date: '2026-03-01' }, { date: '2026-02-00' }]);
+  });
+
+  it('only loads the fields used for selecting releases and generating flyer names', async () => {
+    const page = await get<PageResponseDto<ReleaseOptionDto>>('release/options?film=Film&first=1&rows=1');
+    expect(reads).toBe(1);
+    expect(page.totalRecords).toBe(40);
+    expect(page.data).toEqual([
+      {
+        _id: id(203).toString(),
+        date: '2026-02-00',
+        releaseType: 1,
+        note: 'note',
+        film: { title: 'Film 01', originalTitle: 'Original 1' },
+      },
+    ]);
+  });
+
+  it('pages flyers before hydration, preserves editor data and excludes private notes', async () => {
+    const path = 'flyer?flyerTags=' + id(114) + '&flyerKind=1&rows=1';
+    const page = await get<PageResponseDto<FlyerWithStatusesDto>>(path);
+    expect(reads).toBeLessThanOrEqual(2);
+    expect(page.totalRecords).toBe(1);
+    const [flyer] = page.data;
+    expect(flyer).toMatchObject({
+      filterName: 'Only in editor',
+      tags: [{ name: 'Y' }, { name: 'X' }],
+      userFlyer: { note: 'mine' },
+      trade: [me.toString()],
+      want: [other.toString()],
+    });
+    expect(flyer.releases.map((r) => r._id)).toEqual(shared.releases.map(String));
+    expect(flyer.releases[0].distributors.map((d) => d.name)).toEqual(['B', 'A']);
+    expect(flyer.releases[0].film).not.toHaveProperty('description');
+    expect(JSON.stringify(page)).not.toContain('private');
+    const anonymous = await get<PageResponseDto<FlyerWithStatusesDto>>(path, false);
+    expect(anonymous.data[0].userFlyer).toBeUndefined();
+    expect(anonymous.data[0].trade).toEqual([me.toString()]);
+  });
+
+  it('uses the first stored release for highlights and date order for exchanges', async () => {
+    const highlighted = await get<{ data: FlyerHighlightDto[] }>('flyer/highlight', false);
+    expect(reads).toBe(1);
+    const film = { _id: String(films[0]._id), title: 'Film 00' };
+    expect(highlighted.data).toEqual([
+      {
+        _id: String(shared._id),
+        images: [{ original: 'first' }],
+        releases: [{ _id: String(id(200)), date: '2026-03-01', film }],
+      },
+    ]);
+    const exchange = await get<PageResponseDto<ExchangeFlyerDto>>('user-flyer?state=want&user=' + other);
+    expect(reads).toBe(1);
+    expect(exchange.data[0].releases[0]).toEqual({ _id: String(id(201)), date: '2026-02-00', film });
+    expect(exchange.data[0]).toMatchObject({ userFlyer: { note: 'mine' }, want: [String(other)], trade: [String(me)] });
+    expect(exchange.data[0]).not.toHaveProperty('filterName');
+    expect(JSON.stringify(exchange)).not.toContain('private');
+  });
+
+  it('returns only public owners and the saved record on status and note changes', async () => {
+    await db.collection('users').insertOne({ _id: me, name: 'Collector' });
+    const save = async (path: string, body: object): Promise<SavedFlyerStatusDto> => {
+      const response = await fetch((await app.getUrl()) + '/user-flyer' + path, {
+        method: path ? 'PUT' : 'POST',
+        headers: { 'x-test-user': '1', 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      expect(response.status).toBe(path ? 200 : 201);
+      return response.json();
+    };
+    const created = await save('', { flyer: String(id(300)), flyerName: 'Flyer 0', status: UserFlyerStatus.HAVE });
+    expect(created.statuses).toEqual({ have: [String(me)], trade: [], want: [] });
+    reads = 0;
+    const updated = await save('/' + id(501), { note: 'changed' });
+    expect(reads).toBe(1);
+    expect(updated.data).toMatchObject({ note: 'changed', status: UserFlyerStatus.TRADE });
+    expect(updated.statuses).toEqual({ have: [], trade: [String(me)], want: [String(other)] });
+    expect(JSON.stringify(updated)).not.toContain('private');
+    const hidden = await save('/' + id(501), { status: UserFlyerStatus.UNWANTED });
+    expect(hidden.statuses).toEqual({ have: [], trade: [], want: [String(other)] });
+    expect(await db.collection('users').findOne({ _id: me })).toMatchObject({ haveTotal: 1, tradeTotal: 0 });
+    await save('/' + id(501), { status: UserFlyerStatus.TRADE, note: 'mine' });
+  });
+
+  it('keeps releases with a missing film in list and editor responses', async () => {
+    await db.collection('releases').insertOne({ _id: id(990), date: '2027-01-02', film: id(991), distributors: [] });
+    await db.collection('flyers').insertOne({ _id: id(992), filterName: 'Orphan', tags: [], releases: [id(990)] });
+    expect(await get('release?year=2027&month=1')).toMatchObject({ totalRecords: 1, data: [{ film: null }] });
+    expect(await get('flyer?filterName=Orphan')).toMatchObject({ data: [{ releases: [{ film: null }] }] });
+  });
+
+  it('keeps empty releases and does not duplicate a flyer with repeated references', async () => {
+    const solo = id(603);
+    await db.collection('films').insertOne({ _id: solo, title: 'Standalone', year: 2026, genres: [] });
+    await db.collection('releases').insertMany([
+      { _id: id(600), date: '2026-01-02', film: solo, distributors: [] },
+      { _id: id(601), date: '2026-02-02', film: solo, distributors: [] },
+    ]);
+    await db.collection('flyers').insertOne({ _id: id(602), tags: [], releases: [id(601), id(601), id(700)] });
+    const page = await get<PageResponseDto<FilmWithReleasesDto>>('film?title=Standalone');
+    expect(page.data[0]).toMatchObject({
+      flyerCount: 1,
+      releases: [{ flyers: [] }, { flyers: [{ _id: id(602).toString(), have: [], trade: [], want: [] }] }],
+    });
+  });
+});

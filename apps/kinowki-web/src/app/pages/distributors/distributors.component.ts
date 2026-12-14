@@ -24,7 +24,8 @@ import {
   tap,
 } from 'rxjs';
 
-import { DistributorDto, genres, ReleaseDto } from '@kinowki/shared';
+import { withFlyerUpdates, updateRelease } from '../../utils/flyer-updates';
+import { type SavedFlyerStatusDto, DistributorDto, genres, ReleaseWithFlyersDto } from '@kinowki/shared';
 import { DistributorService, ReleaseService } from '../../services';
 import {
   FlyerComponent,
@@ -96,6 +97,8 @@ export class DistributorsComponent implements OnInit {
   releasesEvent?: TableLazyLoadEvent;
   releasesLazyEvent = new Subject<TableLazyLoadEvent>();
 
+  readonly saved = new Subject<SavedFlyerStatusDto>();
+
   private releaseData$ = combineLatest([
     this.releasesLazyEvent,
     this.selectedDistributor$.pipe(filter((distributor) => !!distributor)),
@@ -104,14 +107,16 @@ export class DistributorsComponent implements OnInit {
     switchMap(([, distributor]) => {
       const lazyEvent = this.releasesEvent;
       if (!lazyEvent) {
-        return of<{ data: ReleaseDto[]; totalRecords: number }>({ data: [], totalRecords: 0 });
+        return of<{ data: ReleaseWithFlyersDto[]; totalRecords: number }>({ data: [], totalRecords: 0 });
       }
       if (!lazyEvent.filters) {
         lazyEvent.filters = {};
       }
       lazyEvent.filters['distributor'] = { value: distributor };
       return this.releaseService.getAll(lazyEvent);
-    })
+    }),
+    withFlyerUpdates<ReleaseWithFlyersDto>(this.saved, updateRelease),
+    shareReplay({ bufferSize: 1, refCount: true })
   );
   releases$ = this.releaseData$.pipe(map((res) => res.data));
   releasesTotalRecords$ = this.releaseData$.pipe(map((res) => res.totalRecords));

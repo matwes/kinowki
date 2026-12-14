@@ -1,4 +1,4 @@
-import { DistributorDto } from './distributor.dto';
+import type { FilmReleaseDto } from './release.dto';
 
 export interface CreateFilmDto {
   title: string;
@@ -17,12 +17,17 @@ export interface UpdateFilmDto extends Partial<CreateFilmDto> {
 
 export interface FilmDto extends CreateFilmDto {
   _id: string;
-  releases?: {
-    _id: string | undefined;
-    film: FilmDto;
-    date: string;
-    distributors: DistributorDto[];
-    releaseType: number;
-    note?: string;
-  }[];
+}
+
+export type CatalogFilmDto = Omit<FilmDto, 'description'>;
+export type FilmSummaryDto = Pick<FilmDto, '_id' | 'title' | 'originalTitle' | 'year' | 'imdb'>;
+
+export interface FilmWithReleasesDto extends CatalogFilmDto {
+  releases: FilmReleaseDto[];
+  flyerCount: number;
+}
+
+export interface FilmGroupDetailsDto {
+  group: { id: string; name: string; virtual: boolean };
+  films: FilmWithReleasesDto[];
 }
