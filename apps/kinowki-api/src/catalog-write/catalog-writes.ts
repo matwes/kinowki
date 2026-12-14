@@ -2,7 +2,9 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
 import type { ClientSession, Connection, Model, Types } from 'mongoose';
 
-export type WriteSession = ClientSession | null;
+import { supportsTransactions } from '../utils/mongo-database';
+
+export type WriteSession = ClientSession | undefined;
 
 @Injectable()
 export class CatalogWrites {
@@ -38,12 +40,12 @@ export class CatalogWrites {
 
   run<T>(work: (session: WriteSession) => Promise<T>): Promise<T> {
     const next = Promise.all([this.pending, ...this.readers]).then(async () => {
-      if (this.transactional !== undefined) return this.transactional ? this.connection.transaction(work) : work(null);
-      const topology = await this.connection.db.admin().command({ hello: 1 });
-      if (!topology.setName && topology.msg !== 'isdbgrid') {
+      if (this.transactional !== undefined)
+        return this.transactional ? this.connection.transaction(work) : work(undefined);
+      if (!(await supportsTransactions(this.connection))) {
         this.transactional = false;
         this.logger.warn('Standalone MongoDB cannot roll back multi-document catalogue writes.');
-        return work(null);
+        return work(undefined);
       }
       const result = await this.connection.transaction(work);
       this.transactional = true;

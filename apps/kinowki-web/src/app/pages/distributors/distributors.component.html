@@ -54,9 +54,10 @@
             <div class="flex-auto">
               <b>{{ distributor.name }}</b>
               <div class="last-10">
-                {{ distributor.releasesCount }} premier @if (distributor.firstYear && distributor.lastYear) { • @if
-                (distributor.lastYear < currentYear) { {{ distributor.firstYear }} - {{ distributor.lastYear }} } @else
-                { od {{ distributor.firstYear }} } }
+                {{ distributor.releasesCount }} premier @let firstYear = distributor.firstYear ?? null; @let lastYear =
+                distributor.lastYear ?? null; @if (firstYear !== null && lastYear !== null) { • @if (lastYear <
+                currentYear) { {{ firstYear }} - {{ lastYear }} } @else { od {{ firstYear }}
+                } }
               </div>
             </div>
           </div>

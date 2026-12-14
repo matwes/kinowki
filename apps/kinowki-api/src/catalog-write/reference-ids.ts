@@ -13,7 +13,7 @@ export async function requireReferences<T>(
   const unique = [...new Set(ids.map((id) => id.toLowerCase()))];
   const count = await model
     .countDocuments({ _id: { $in: unique } })
-    .session(session)
+    .setOptions({ session })
     .exec();
   if (count !== unique.length) throw new ConflictException(message);
 }

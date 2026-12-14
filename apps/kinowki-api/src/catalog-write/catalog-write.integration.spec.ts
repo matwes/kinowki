@@ -1,21 +1,26 @@
 import { randomUUID } from 'node:crypto';
+
 import type { INestApplication } from '@nestjs/common';
-import { APP_INTERCEPTOR } from '@nestjs/core';
 import { getConnectionToken, MongooseModule } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 import { type Connection, Types } from 'mongoose';
-import type { DistributorDto, FilmDto, StoredFlyerDto, StoredReleaseDto, UserFlyerDto } from '@kinowki/shared';
-import { FlyerMetadataService } from './flyer-metadata.service';
-import { UserModule } from '../user/user.module';
-import { UserFlyer } from '../user-flyer/user-flyer.schema';
-import { DistributorModule } from '../distributor/distributor.module';
-import { DistributorStatsService } from '../distributor/distributor-stats.service';
-import { FilmModule } from '../film/film.module';
-import { UnmarkedFlyersModule } from '../unmarked-flyers/unmarked-flyers.module';
-import { RequestValidation } from '../validation/request-validation';
 
-const url = process.env.KINOWKI_TEST_MONGO_URL;
-const integration = url ? describe : describe.skip;
+import type { DistributorDto, FilmDto, StoredFlyerDto, StoredReleaseDto, UserFlyerDto } from '@kinowki/shared';
+
+import { integration, testMongoUrl } from '../../test/mongo';
+import { DistributorStatsService } from '../distributor/distributor-stats.service';
+import { DistributorModule } from '../distributor/distributor.module';
+import { FilmModule } from '../film/film.module';
+import { FlyerModule } from '../flyer/flyer.module';
+import { ApiHttpModule } from '../http/api-http.module';
+import { ReleaseModule } from '../release/release.module';
+import { UnmarkedFlyersModule } from '../unmarked-flyers/unmarked-flyers.module';
+import { UserFlyerModule } from '../user-flyer/user-flyer.module';
+import { UserFlyer } from '../user-flyer/user-flyer.schema';
+import { UserModule } from '../user/user.module';
+import { supportsTransactions } from '../utils/mongo-database';
+import { FlyerMetadataService } from './flyer-metadata.service';
+
 integration('Catalogue writes (MongoDB)', () => {
   let app: INestApplication;
   let db: Connection;
@@ -30,13 +35,16 @@ integration('Catalogue writes (MongoDB)', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
-        MongooseModule.forRoot(url, { dbName: 'edits_' + randomUUID(), monitorCommands: true }),
+        ApiHttpModule,
+        ReleaseModule,
+        FlyerModule,
+        UserFlyerModule,
+        MongooseModule.forRoot(testMongoUrl(), { dbName: 'edits_' + randomUUID(), monitorCommands: true }),
         FilmModule,
         DistributorModule,
         UserModule,
         UnmarkedFlyersModule,
       ],
-      providers: [{ provide: APP_INTERCEPTOR, useClass: RequestValidation }],
     }).compile();
     app = moduleRef.createNestApplication();
     app.use((req: { user?: { _id: string; role: string } }, _res: unknown, next: () => void) => {
@@ -72,6 +80,14 @@ integration('Catalogue writes (MongoDB)', () => {
       throw new Error(method + ' ' + path + ' ' + response.status + ' ' + JSON.stringify(result));
     return result.data;
   }
+
+  it('preserves an omitted city and clears it when given null', async () => {
+    await send('PUT', 'user/me', { city: 'Poznań' });
+    await send('PUT', 'user/me', { name: 'Admin' });
+    expect(await send('GET', 'user/' + admin)).toMatchObject({ city: 'Poznań' });
+    await send('PUT', 'user/me', { city: null });
+    expect(await send('GET', 'user/' + admin)).toMatchObject({ city: null });
+  });
 
   async function createFilm() {
     const { _id } = await send<FilmDto>('POST', 'film', { ...film, releases: [first, second] });
@@ -218,8 +234,7 @@ integration('Catalogue writes (MongoDB)', () => {
   });
 
   it('rolls back both parent edits and computed fields after a write failure on a replica set', async () => {
-    const topology = await db.db.admin().command({ hello: 1 });
-    if (!topology.setName && topology.msg !== 'isdbgrid') return;
+    if (!(await supportsTransactions(db))) return;
     const { path, a } = await createFilm();
     const saved = await send<StoredFlyerDto>('POST', 'flyer', { ...input, releases: [a] });
     const fail = jest
@@ -245,8 +260,7 @@ integration('Catalogue writes (MongoDB)', () => {
     await send('POST', 'user-flyer', { flyer: saved._id, status: 1 });
     await statuses.insertOne({ user: other, flyer, status: 2 });
     const before = await statuses.countDocuments();
-    const topology = await db.db.admin().command({ hello: 1 });
-    if (topology.setName || topology.msg === 'isdbgrid') {
+    if (await supportsTransactions(db)) {
       const fail = jest
         .spyOn(db.model(UserFlyer.name).collection, 'deleteMany')
         .mockRejectedValueOnce(new Error('test failure'));
@@ -386,8 +400,7 @@ integration('Catalogue writes (MongoDB)', () => {
   });
 
   it('rolls back catalogue writes when the statistics update fails on a replica set', async () => {
-    const topology = await db.db.admin().command({ hello: 1 });
-    if (!topology.setName && topology.msg !== 'isdbgrid') return;
+    if (!(await supportsTransactions(db))) return;
     const a = await distributor('Rollback');
     const { _id } = await send<FilmDto>('POST', 'film', film);
     const fail = jest

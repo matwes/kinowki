@@ -3,12 +3,13 @@ import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { MongooseModule } from '@nestjs/mongoose';
 
-import { RateLimit, RateLimitSchema } from './rate-limit.schema';
-import { RateLimitService } from './rate-limit.service';
+import { EnvironmentService } from '../config/environment.service';
 import { UserModule } from '../user/user.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { MailService } from './mail.service';
+import { RateLimit, RateLimitSchema } from './rate-limit.schema';
+import { RateLimitService } from './rate-limit.service';
 import { SessionBrowser } from './session-browser';
 import { SessionGuard } from './session.guard';
 import { SessionService } from './session.service';
@@ -18,11 +19,11 @@ import { SessionService } from './session.service';
     UserModule,
     MongooseModule.forFeature([{ name: RateLimit.name, schema: RateLimitSchema }]),
     JwtModule.registerAsync({
-      useFactory: () => {
-        const secret = process.env.JWT_ACTIVATION_SECRET;
-        if (!secret) throw new Error('JWT_ACTIVATION_SECRET is required for activation links');
-        return { secret, signOptions: { expiresIn: '1d' } };
-      },
+      inject: [EnvironmentService],
+      useFactory: ({ config }: EnvironmentService) => ({
+        secret: config.JWT_ACTIVATION_SECRET,
+        signOptions: { expiresIn: '1d' },
+      }),
     }),
   ],
   providers: [

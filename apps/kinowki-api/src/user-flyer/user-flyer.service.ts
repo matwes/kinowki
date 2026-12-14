@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type Model, type PipelineStage, Types } from 'mongoose';
+import type { z } from 'zod';
 
 import {
   type PageParams,
@@ -15,29 +16,44 @@ import {
   UserFlyerStatus,
 } from '@kinowki/shared';
 
-import { UserService } from '../user/user.service';
 import { flyerName } from '../catalog-write/flyer-metadata';
 import { Flyer } from '../flyer/flyer.schema';
-import { CrudService } from '../utils';
-import { UserFlyer } from './user-flyer.schema';
 import { matchedStatuses } from '../user-offer/offer-pipeline';
-import { publicStatuses } from './flyer-statuses';
+import { UserService } from '../user/user.service';
+import type { userFlyerQuery } from '../validation/schemas';
 import { flyerPage } from './flyer-page';
+import { publicStatuses } from './flyer-statuses';
+import { UserFlyer } from './user-flyer.schema';
 
 @Injectable()
-export class UserFlyerService extends CrudService<UserFlyer, UserFlyerDto, CreateUserFlyerDto, UpdateUserFlyerDto> {
-  name = 'user flyer';
-  sortKey = 'flyer';
-
+export class UserFlyerService {
   constructor(
-    @InjectModel(UserFlyer.name) model: Model<UserFlyer>,
+    @InjectModel(UserFlyer.name) private readonly model: Model<UserFlyer>,
     @InjectModel(Flyer.name) private readonly flyers: Model<Flyer>,
     private readonly users: UserService
-  ) {
-    super(model);
+  ) {}
+
+  getPage({ user, state, ...page }: z.infer<typeof userFlyerQuery>, viewer?: string) {
+    return this.getAllWithReleases(state, user, viewer, page);
   }
 
-  override create(input: CreateUserFlyerDto & { user: string }) {
+  async countUnmarked(user: string) {
+    const [total, marked] = await Promise.all([
+      this.flyers.countDocuments().exec(),
+      this.model.countDocuments({ user }).exec(),
+    ]);
+    return total - marked;
+  }
+
+  async saveNew(user: string, input: CreateUserFlyerDto) {
+    return this.afterSave(await this.create({ ...input, user }));
+  }
+
+  async saveOwned(id: string, user: string, input: UpdateUserFlyerDto) {
+    return this.afterSave(await this.updateOwned(id, user, input));
+  }
+
+  create(input: CreateUserFlyerDto & { user: string }) {
     return this.users.withActiveAccount(input.user, async () => {
       const flyer = await this.flyers.findById(input.flyer, { sortName: 1, sortDate: 1 }).lean().exec();
       if (!flyer) throw new NotFoundException('Nie znaleziono ulotki.');
@@ -117,7 +133,7 @@ export class UserFlyerService extends CrudService<UserFlyer, UserFlyerDto, Creat
     return page;
   }
 
-  async afterSave(data: UserFlyerDto): Promise<SavedFlyerStatusDto> {
+  private async afterSave(data: UserFlyerDto): Promise<SavedFlyerStatusDto> {
     const [summary] = await this.model
       .aggregate<PublicFlyerStatusesDto>([
         { $match: { flyer: new Types.ObjectId(data.flyer) } },

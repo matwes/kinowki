@@ -1,14 +1,14 @@
 import { Module } from '@nestjs/common';
-import { CatalogWriteModule } from '../catalog-write/catalog-write.module';
 
-import { CatalogService } from './catalog.service';
-import { ReleaseService } from './release.service';
+import { CatalogReadModule } from '../catalog-read/catalog-read.module';
+import { CatalogWriteModule } from '../catalog-write/catalog-write.module';
 import { ReleaseController } from './release.controller';
+import { ReleaseService } from './release.service';
 
 @Module({
-  imports: [CatalogWriteModule],
-  exports: [ReleaseService, CatalogService],
+  imports: [CatalogReadModule, CatalogWriteModule],
+  exports: [ReleaseService],
   controllers: [ReleaseController],
-  providers: [ReleaseService, CatalogService],
+  providers: [ReleaseService],
 })
 export class ReleaseModule {}

@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
-import { CatalogWriteModule } from '../catalog-write/catalog-write.module';
 
-import { ReleaseModule } from '../release/release.module';
-import { FilmService } from './film.service';
+import { CatalogReadModule } from '../catalog-read/catalog-read.module';
+import { CatalogWriteModule } from '../catalog-write/catalog-write.module';
 import { FilmController } from './film.controller';
+import { FilmService } from './film.service';
 
 @Module({
-  imports: [CatalogWriteModule, ReleaseModule],
+  imports: [CatalogReadModule, CatalogWriteModule],
   exports: [FilmService],
   controllers: [FilmController],
   providers: [FilmService],

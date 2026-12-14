@@ -1,23 +1,30 @@
-import { APP_INTERCEPTOR } from '@nestjs/core';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ScheduleModule } from '@nestjs/schedule';
 
-import { RequestValidation } from './validation/request-validation';
 import { AuthModule } from './auth/auth.module';
-import { FilmModule } from './film/film.module';
-import { ReleaseModule } from './release/release.module';
+import { EnvironmentModule } from './config/environment.module';
+import { EnvironmentService } from './config/environment.service';
 import { DistributorModule } from './distributor/distributor.module';
-import { FlyerModule } from './flyer/flyer.module';
-import { TagModule } from './tag/tag.module';
-import { UserModule } from './user/user.module';
-import { UserFlyerModule } from './user-flyer/user-flyer.module';
-import { UnmarkedFlyersModule } from './unmarked-flyers/unmarked-flyers.module';
 import { FilmGroupModule } from './film-group/film-group.module';
+import { FilmModule } from './film/film.module';
+import { FlyerModule } from './flyer/flyer.module';
+import { ApiHttpModule } from './http/api-http.module';
+import { MigrationRunner } from './migrations/migration-runner.service';
+import { ReleaseModule } from './release/release.module';
+import { TagModule } from './tag/tag.module';
+import { UnmarkedFlyersModule } from './unmarked-flyers/unmarked-flyers.module';
+import { UserFlyerModule } from './user-flyer/user-flyer.module';
+import { UserModule } from './user/user.module';
 
 @Module({
   imports: [
-    MongooseModule.forRoot(process.env.MONGO_URL ?? '', { dbName: 'kinowki', autoIndex: true }),
+    EnvironmentModule,
+    ApiHttpModule,
+    MongooseModule.forRootAsync({
+      inject: [EnvironmentService],
+      useFactory: ({ config }: EnvironmentService) => ({ uri: config.MONGO_URL, dbName: 'kinowki', autoIndex: false }),
+    }),
     ScheduleModule.forRoot(),
     AuthModule,
     DistributorModule,
@@ -30,7 +37,6 @@ import { FilmGroupModule } from './film-group/film-group.module';
     UserFlyerModule,
     UserModule,
   ],
-  controllers: [],
-  providers: [{ provide: APP_INTERCEPTOR, useClass: RequestValidation }],
+  providers: [MigrationRunner],
 })
 export class AppModule {}

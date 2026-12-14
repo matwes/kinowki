@@ -3,6 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
 
+import { EnvironmentService } from '../config/environment.service';
 import { AuthController } from './auth.controller';
 import { SessionBrowser } from './session-browser';
 import { SessionGuard } from './session.guard';
@@ -16,17 +17,16 @@ describe('Cookie authentication', () => {
   let guard: SessionGuard;
 
   beforeAll(async () => {
-    const original = process.env.FRONTEND_URL;
-    process.env.FRONTEND_URL = 'https://kinowki.example/';
-    try {
-      const moduleRef = await Test.createTestingModule({
-        providers: [SessionGuard, SessionBrowser, Reflector, { provide: SessionService, useValue: { authenticate } }],
-      }).compile();
-      guard = moduleRef.get(SessionGuard);
-    } finally {
-      if (original === undefined) delete process.env.FRONTEND_URL;
-      else process.env.FRONTEND_URL = original;
-    }
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        SessionGuard,
+        SessionBrowser,
+        Reflector,
+        { provide: EnvironmentService, useValue: { config: { FRONTEND_URL: 'https://kinowki.example' } } },
+        { provide: SessionService, useValue: { authenticate } },
+      ],
+    }).compile();
+    guard = moduleRef.get(SessionGuard);
   });
 
   function request(method: string, origin?: string) {

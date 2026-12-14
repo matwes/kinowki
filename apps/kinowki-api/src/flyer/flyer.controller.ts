@@ -1,82 +1,54 @@
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import type { z } from 'zod';
-import { Controller, Get, HttpStatus, Query, Req, Res } from '@nestjs/common';
-import type { Response } from 'express';
-import type { FilterQuery } from 'mongoose';
 
-import type {
-  PageResponseDto,
-  FlyerWithStatusesDto,
-  CreateFlyerDto,
-  StoredFlyerDto,
-  UpdateFlyerDto,
-} from '@kinowki/shared';
+import type { CreateFlyerDto, FlyerWithStatusesDto, PageResponseDto, UpdateFlyerDto, UserDto } from '@kinowki/shared';
 
-import { CrudBodies, QuerySchema } from '../validation/request-validation';
-import { flyerBodies, flyerQuery } from '../validation/schemas';
-import type { SessionRequest } from '../auth/current-user';
-import { CrudController, errorHandler, getRegex } from '../utils';
-import { Flyer } from './flyer.schema';
+import { OptionalUser } from '../auth/current-user';
+import { AdminGuard } from '../utils/admin.guard';
+import { BodySchema, QuerySchema } from '../validation/request-validation';
+import { flyerQuery, flyerBodies } from '../validation/schemas';
 import { FlyerService } from './flyer.service';
 
-@CrudBodies(flyerBodies)
 @Controller('flyer')
-export class FlyerController extends CrudController<Flyer, StoredFlyerDto, CreateFlyerDto, UpdateFlyerDto> {
-  name = 'flyer';
-
-  constructor(private readonly flyerService: FlyerService) {
-    super(flyerService);
-  }
-
-  @Get('/highlight')
-  async getHighlight(@Res() res: Response) {
-    try {
-      const highlight = await this.flyerService.getHighlights();
-      res.status(HttpStatus.OK).json({
-        message: `Highlight found successfully`,
-        data: highlight,
-      });
-    } catch (err) {
-      errorHandler(res, err, `Getting highlight`);
-    }
-  }
+export class FlyerController {
+  constructor(private readonly flyerService: FlyerService) {}
 
   @Get()
   @QuerySchema(flyerQuery)
-  override async getAll(
-    @Req() req: SessionRequest,
-    @Res() res: Response,
-    @Query()
-    { sort: flyerSort, filterName, flyerKind, flyerType, flyerSize, flyerTags, ...params }: z.infer<typeof flyerQuery>
-  ) {
-    try {
-      const filters: FilterQuery<Flyer> = {
-        ...(filterName ? { filterName: { $regex: getRegex(filterName) } } : {}),
-        ...(flyerKind !== undefined ? { kind: flyerKind } : {}),
-        ...(flyerType !== undefined ? { type: flyerType } : {}),
-        ...(flyerSize !== undefined ? { size: flyerSize } : {}),
-        ...(flyerTags ? { tags: flyerTags } : {}),
-      };
-      const sort: Record<string, 1 | -1> | undefined =
-        flyerSort === 1
-          ? { createdAt: -1 }
-          : flyerSort === 2
-          ? { sortDate: -1, sortName: 1 }
-          : flyerSort === 3
-          ? { sortName: 1, sortDate: -1 }
-          : undefined;
+  async getAll(
+    @Query() query: z.infer<typeof flyerQuery>,
+    @OptionalUser() user: UserDto | null
+  ): Promise<PageResponseDto<FlyerWithStatusesDto>> {
+    return { message: 'All flyer data found successfully', ...(await this.flyerService.getPage(query, user?._id)) };
+  }
 
-      const [data, totalRecords] = await Promise.all([
-        this.flyerService.getAllWithReleases(params, filters, sort, req.user?._id),
-        this.crudService.count(filters),
-      ]);
+  @Get('highlight')
+  async getHighlight() {
+    return { message: 'Highlight found successfully', data: await this.flyerService.getHighlights() };
+  }
 
-      res.status(HttpStatus.OK).json({
-        message: `All ${this.name} data found successfully`,
-        data,
-        totalRecords,
-      } satisfies PageResponseDto<FlyerWithStatusesDto>);
-    } catch (err) {
-      errorHandler(res, err, 'Getting flyers');
-    }
+  @Get(':id')
+  async get(@Param('id') id: string) {
+    return { message: 'flyer found successfully', data: await this.flyerService.get(id) };
+  }
+
+  @Post()
+  @UseGuards(AdminGuard)
+  @BodySchema(flyerBodies.create)
+  async create(@Body() input: CreateFlyerDto) {
+    return { message: 'flyer has been created successfully', data: await this.flyerService.create(input) };
+  }
+
+  @Put(':id')
+  @UseGuards(AdminGuard)
+  @BodySchema(flyerBodies.update)
+  async update(@Param('id') id: string, @Body() input: Omit<UpdateFlyerDto, '_id'>) {
+    return { message: 'flyer has been successfully updated', data: await this.flyerService.update(id, input) };
+  }
+
+  @Delete(':id')
+  @UseGuards(AdminGuard)
+  async delete(@Param('id') id: string) {
+    return { message: 'flyer deleted successfully', data: await this.flyerService.delete(id) };
   }
 }

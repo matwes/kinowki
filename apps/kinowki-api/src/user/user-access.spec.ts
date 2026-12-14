@@ -1,13 +1,14 @@
-import { testUserService } from '../../test/user-service';
 import { NotFoundException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import { model, Types } from 'mongoose';
 
+import { testUserService } from '../../test/user-service';
 import { AuthService } from '../auth/auth.service';
 import { MailService } from '../auth/mail.service';
 import { SessionService } from '../auth/session.service';
+import { EnvironmentService } from '../config/environment.service';
 import { User, UserSchema } from './user.schema';
 import { UserService } from './user.service';
 
@@ -54,6 +55,7 @@ describe('User responses', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         AuthService,
+        { provide: EnvironmentService, useValue: { config: { FRONTEND_URL: 'https://kinowki.example' } } },
         { provide: UserService, useValue: service },
         { provide: JwtService, useValue: {} },
         { provide: SessionService, useValue: { create: () => ({ token: 'private', expiresAt: new Date() }) } },

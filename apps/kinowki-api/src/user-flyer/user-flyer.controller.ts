@@ -1,70 +1,50 @@
+import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
 import type { z } from 'zod';
-import { Body, Controller, Get, HttpStatus, Param, Post, Put, Query, Req, Res } from '@nestjs/common';
-import type { Response } from 'express';
 
-import type { CreateUserFlyerDto, UpdateUserFlyerDto, UserDto, UserFlyerDto } from '@kinowki/shared';
-
-import { CrudBodies, QuerySchema } from '../validation/request-validation';
-import { userFlyerBodies, userFlyerQuery } from '../validation/schemas';
-import { CrudController, errorHandler } from '../utils';
-import type { UserFlyer } from './user-flyer.schema';
-import { UserFlyerService } from './user-flyer.service';
-import { CurrentUser, type SessionRequest } from '../auth/current-user';
-
-@CrudBodies(userFlyerBodies)
-@Controller('user-flyer')
-export class UserFlyerController extends CrudController<
-  UserFlyer,
-  UserFlyerDto,
+import type {
   CreateUserFlyerDto,
-  UpdateUserFlyerDto
-> {
-  name = 'user flyer';
+  ExchangeFlyerDto,
+  PageResponseDto,
+  UpdateUserFlyerDto,
+  UserDto,
+} from '@kinowki/shared';
 
-  constructor(private readonly userFlyerService: UserFlyerService) {
-    super(userFlyerService);
-  }
+import { CurrentUser, OptionalUser } from '../auth/current-user';
+import { BodySchema, QuerySchema } from '../validation/request-validation';
+import { userFlyerQuery, userFlyerBodies } from '../validation/schemas';
+import { UserFlyerService } from './user-flyer.service';
+
+@Controller('user-flyer')
+export class UserFlyerController {
+  constructor(private readonly userFlyerService: UserFlyerService) {}
 
   @Get()
   @QuerySchema(userFlyerQuery)
-  override async getAll(
-    @Req() req: SessionRequest,
-    @Res() res: Response,
-    @Query() { user: userId, state, ...params }: z.infer<typeof userFlyerQuery>
-  ) {
-    try {
-      const { data, totalRecords } = await this.userFlyerService.getAllWithReleases(
-        state,
-        userId,
-        req.user?._id,
-        params
-      );
-      res.status(HttpStatus.OK).json({
-        message: `All ${this.name} data found successfully`,
-        data,
-        totalRecords,
-      });
-    } catch (err) {
-      errorHandler(res, err, 'Getting user flyers');
-    }
+  async getAll(
+    @Query() query: z.infer<typeof userFlyerQuery>,
+    @OptionalUser() user: UserDto | null
+  ): Promise<PageResponseDto<ExchangeFlyerDto>> {
+    return {
+      message: 'All user flyer data found successfully',
+      ...(await this.userFlyerService.getPage(query, user?._id)),
+    };
   }
 
   @Post()
-  override async create(@CurrentUser() user: UserDto, @Res() res: Response, @Body() createDto: CreateUserFlyerDto) {
-    const data = await this.userFlyerService.create({ ...createDto, user: user._id });
-    const result = await this.userFlyerService.afterSave(data);
-    res.status(HttpStatus.CREATED).json({ message: 'user flyer has been created successfully', ...result });
+  @BodySchema(userFlyerBodies.create)
+  async create(@CurrentUser() user: UserDto, @Body() input: CreateUserFlyerDto) {
+    return {
+      message: 'user flyer has been created successfully',
+      ...(await this.userFlyerService.saveNew(user._id, input)),
+    };
   }
 
   @Put(':id')
-  override async update(
-    @CurrentUser() user: UserDto,
-    @Res() res: Response,
-    @Param('id') id: string,
-    @Body() updateDto: UpdateUserFlyerDto
-  ) {
-    const data = await this.userFlyerService.updateOwned(id, user._id, updateDto);
-    const result = await this.userFlyerService.afterSave(data);
-    res.status(HttpStatus.OK).json({ message: 'user flyer has been successfully updated', ...result });
+  @BodySchema(userFlyerBodies.update)
+  async update(@CurrentUser() user: UserDto, @Param('id') id: string, @Body() input: UpdateUserFlyerDto) {
+    return {
+      message: 'user flyer has been successfully updated',
+      ...(await this.userFlyerService.saveOwned(id, user._id, input)),
+    };
   }
 }

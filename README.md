@@ -1,5 +1,20 @@
 # Kinowki
 
+## API startup and migrations
+
+The API validates configuration once before connecting to MongoDB. Set `MONGO_URL`, `FRONTEND_URL`, `JWT_ACTIVATION_SECRET`, `RESEND_API_KEY` and `RESEND_FROM`. Use HTTPS for the frontend outside localhost. `PORT` defaults to 3000 and accepts integers from 1 to 65535. Invalid settings stop startup and the error names the affected variables.
+
+The API runs pending migrations in order before accepting requests. MongoDB stores the version ID, completion time and duration in `migrations`. One instance holds a renewable 60-second lease per version. Other instances wait until completion or lease expiry. A failed migration stops startup and can be retried after resolving the cause.
+
+- `001-hash-reset-tokens` converts legacy plaintext reset tokens, preserving existing digests and concurrently replaced tokens.
+- `002-create-indexes` creates declared indexes once, including uniqueness and TTL indexes. It preserves indexes outside the application schemas. Resolve conflicting index definitions or duplicate data before retrying a failed index build.
+
+For subsequent data or index changes, add a new idempotent migration in `apps/kinowki-api/src/migrations/versions` and append it to the runner. Do not edit completed versions to apply new changes. Automatic index creation and startup index synchronization are disabled. Keep schema declarations in sync with new migrations.
+
+## HTTP contracts
+
+Each controller declares its own routes, guards and validation schemas. `/user-flyer` supports listing and saving statuses. Only the owner may edit a status with `PUT /user-flyer/:id`. Individual GET and DELETE routes for status documents have been removed. The shared `ApiErrorDto` describes error responses. Clients can branch on `statusCode` and `code` and display the business conflict message when appropriate.
+
 ## Deleting linked records
 
 The admin API checks releases before deleting a distributor and returns HTTP 409 while it is in use. Removing a tag detaches it from every flyer. Removing a group keeps its films and premieres. Saving a form with a deleted reference returns HTTP 409. Deleting a user removes their sessions, flyer statuses and any legacy offers linked to that account.

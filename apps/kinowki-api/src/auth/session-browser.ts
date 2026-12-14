@@ -2,21 +2,19 @@ import { Injectable } from '@nestjs/common';
 import { parse } from 'cookie';
 import type { CookieOptions, Request, Response } from 'express';
 
+import { isLocalFrontend } from '../config/environment.schema';
+import { EnvironmentService } from '../config/environment.service';
+
 @Injectable()
 export class SessionBrowser {
   readonly origins: string[];
   private readonly name: string;
   private readonly options: CookieOptions;
 
-  constructor() {
-    if (!process.env.FRONTEND_URL) throw new Error('FRONTEND_URL is required');
-    const frontend = new URL(process.env.FRONTEND_URL);
-    const local = ['localhost', '127.0.0.1', '[::1]'].includes(frontend.hostname);
+  constructor({ config }: EnvironmentService) {
+    const frontend = new URL(config.FRONTEND_URL);
+    const local = isLocalFrontend(frontend);
     const secure = frontend.protocol === 'https:';
-    if (!secure && !(local && frontend.protocol === 'http:')) {
-      throw new Error('FRONTEND_URL must use HTTPS outside localhost');
-    }
-
     this.origins = [frontend.origin];
     if (!local && !frontend.hostname.startsWith('www.')) {
       frontend.hostname = 'www.' + frontend.hostname;

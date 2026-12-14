@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { FilterQuery, Model, Types, type PipelineStage } from 'mongoose';
+import { type FilterQuery, type Model, Types, type PipelineStage } from 'mongoose';
+import type { z } from 'zod';
 
 import type {
   PageParams,
@@ -12,38 +13,55 @@ import type {
   UpdateReleaseDto,
 } from '@kinowki/shared';
 
-import { CrudService } from '../utils';
+import { CatalogService } from '../catalog-read/catalog.service';
 import { FilmEditorService } from '../catalog-write/film-editor.service';
 import { Film } from '../film/film.schema';
+import { getRegex } from '../utils/regex';
+import type { releaseQuery, releaseOptionsQuery } from '../validation/schemas';
 import { Release } from './release.schema';
 
 @Injectable()
-export class ReleaseService extends CrudService<Release, StoredReleaseDto, CreateReleaseDto, UpdateReleaseDto> {
-  name = 'release';
-  sortKey = 'date';
-
+export class ReleaseService {
   constructor(
-    @InjectModel(Release.name) model: Model<Release>,
+    private readonly catalog: CatalogService,
+    @InjectModel(Release.name) private readonly model: Model<Release>,
     @InjectModel(Film.name) private readonly films: Model<Film>,
     private readonly editor: FilmEditorService
-  ) {
-    super(model);
+  ) {}
+
+  get(id: string) {
+    return this.model
+      .findById(id)
+      .lean<StoredReleaseDto>()
+      .orFail(() => new NotFoundException())
+      .exec();
   }
 
-  override create(input: CreateReleaseDto) {
+  create(input: CreateReleaseDto) {
     return this.editor.createRelease(input);
   }
 
-  override update(id: string | Types.ObjectId, input: UpdateReleaseDto) {
+  update(id: string | Types.ObjectId, input: Omit<UpdateReleaseDto, '_id'>) {
     return this.editor.updateRelease(id, input);
   }
 
-  override delete(id: string | Types.ObjectId) {
+  delete(id: string | Types.ObjectId) {
     return this.editor.deleteRelease(id);
   }
 
-  getAllWithFilms(params: PageParams, filters: FilterQuery<Release>, revertDateSort = false) {
-    return this.page<ReleaseDto>(params, filters, revertDateSort, [
+  async getPage({ year, month, film, distributor, ...params }: z.infer<typeof releaseQuery>, userId?: string) {
+    const filters: FilterQuery<Release> = {};
+
+    if (year && month) {
+      const boundary = (year: number, month: number) => [year, String(month).padStart(2, '0'), '00'].join('-');
+      filters.date = {
+        $gte: boundary(year, month),
+        $lt: month === 12 ? boundary(year + 1, 1) : boundary(year, month + 1),
+      };
+    }
+    if (film) filters['film.title'] = getRegex(film);
+    if (distributor) filters.distributors = new Types.ObjectId(distributor);
+    const { data, totalRecords } = await this.page<ReleaseDto>(params, filters, Boolean(distributor), [
       { $lookup: { from: 'distributors', localField: 'distributors', foreignField: '_id', as: 'distributors' } },
       {
         $project: {
@@ -57,9 +75,11 @@ export class ReleaseService extends CrudService<Release, StoredReleaseDto, Creat
         },
       },
     ]);
+    return { data: await this.catalog.withFlyers(data, userId), totalRecords };
   }
 
-  getOptions(params: PageParams, title: RegExp) {
+  getOptions({ film, ...params }: z.infer<typeof releaseOptionsQuery>) {
+    const title = getRegex(film);
     return this.page<ReleaseOptionDto>(params, { 'film.title': title }, false, [
       { $project: { date: 1, releaseType: 1, note: 1, 'film.title': 1, 'film.originalTitle': 1 } },
     ]);

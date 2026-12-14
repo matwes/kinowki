@@ -1,86 +1,61 @@
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import type { z } from 'zod';
-import { Controller, Get, HttpStatus, Query, Req, Res } from '@nestjs/common';
-import type { Response } from 'express';
-import { type FilterQuery, Types } from 'mongoose';
 
 import type {
-  PageResponseDto,
-  ReleaseOptionDto,
-  ReleaseWithFlyersDto,
   CreateReleaseDto,
-  StoredReleaseDto,
+  PageResponseDto,
+  ReleaseWithFlyersDto,
   UpdateReleaseDto,
+  UserDto,
 } from '@kinowki/shared';
 
-import { CrudBodies, QuerySchema } from '../validation/request-validation';
-import { releaseBodies, releaseOptionsQuery, releaseQuery } from '../validation/schemas';
-import { CrudController, errorHandler, getRegex } from '../utils';
-import { Release } from './release.schema';
-import { CatalogService } from './catalog.service';
+import { OptionalUser } from '../auth/current-user';
+import { AdminGuard } from '../utils/admin.guard';
+import { BodySchema, QuerySchema } from '../validation/request-validation';
+import { releaseQuery, releaseBodies, releaseOptionsQuery } from '../validation/schemas';
 import { ReleaseService } from './release.service';
-import type { SessionRequest } from '../auth/current-user';
 
-@CrudBodies(releaseBodies)
 @Controller('release')
-export class ReleaseController extends CrudController<Release, StoredReleaseDto, CreateReleaseDto, UpdateReleaseDto> {
-  name = 'release';
+export class ReleaseController {
+  constructor(private readonly releaseService: ReleaseService) {}
 
-  constructor(private readonly releaseService: ReleaseService, private readonly catalog: CatalogService) {
-    super(releaseService);
+  @Get()
+  @QuerySchema(releaseQuery)
+  async getAll(
+    @Query() query: z.infer<typeof releaseQuery>,
+    @OptionalUser() user: UserDto | null
+  ): Promise<PageResponseDto<ReleaseWithFlyersDto>> {
+    return { message: 'All release data found successfully', ...(await this.releaseService.getPage(query, user?._id)) };
   }
 
   @Get('options')
   @QuerySchema(releaseOptionsQuery)
-  async getOptions(
-    @Query() { film, ...params }: z.infer<typeof releaseOptionsQuery>
-  ): Promise<PageResponseDto<ReleaseOptionDto>> {
-    return {
-      message: 'Release options loaded successfully',
-      ...(await this.releaseService.getOptions(params, getRegex(film))),
-    };
+  async getOptions(@Query() query: z.infer<typeof releaseOptionsQuery>) {
+    return { message: 'Release options loaded successfully', ...(await this.releaseService.getOptions(query)) };
   }
 
-  @Get()
-  @QuerySchema(releaseQuery)
-  override async getAll(
-    @Req() req: SessionRequest,
-    @Res() res: Response,
-    @Query() { year, month, film, distributor, ...params }: z.infer<typeof releaseQuery>
-  ) {
-    try {
-      const filters: FilterQuery<Release> = {};
-      let revertDateSort = false;
+  @Get(':id')
+  async get(@Param('id') id: string) {
+    return { message: 'release found successfully', data: await this.releaseService.get(id) };
+  }
 
-      if (year && month) {
-        const monthStr = String(month).padStart(2, '0');
-        const nextMonth = month === 12 ? 1 : month + 1;
-        const nextYear = month === 12 ? year + 1 : year;
-        const nextMonthStr = String(nextMonth).padStart(2, '0');
+  @Post()
+  @UseGuards(AdminGuard)
+  @BodySchema(releaseBodies.create)
+  async create(@Body() input: CreateReleaseDto) {
+    return { message: 'release has been created successfully', data: await this.releaseService.create(input) };
+  }
 
-        filters.date = {
-          $gte: `${year}-${monthStr}-00`,
-          $lt: `${nextYear}-${nextMonthStr}-00`,
-        };
-      }
-      if (film) {
-        filters['film.title'] = { $regex: getRegex(film) };
-      }
-      if (distributor) {
-        filters['distributors'] = new Types.ObjectId(distributor);
-        revertDateSort = true;
-      }
+  @Put(':id')
+  @UseGuards(AdminGuard)
+  @BodySchema(releaseBodies.update)
+  async update(@Param('id') id: string, @Body() input: Omit<UpdateReleaseDto, '_id'>) {
+    return { message: 'release has been successfully updated', data: await this.releaseService.update(id, input) };
+  }
 
-      const { data, totalRecords } = await this.releaseService.getAllWithFilms(params, filters, revertDateSort);
-
-      const releases = await this.catalog.withFlyers(data, req.user?._id);
-
-      res.status(HttpStatus.OK).json({
-        message: `All ${this.name} data found successfully`,
-        data: releases,
-        totalRecords,
-      } satisfies PageResponseDto<ReleaseWithFlyersDto>);
-    } catch (err) {
-      errorHandler(res, err, 'Getting releases');
-    }
+  @Delete(':id')
+  @UseGuards(AdminGuard)
+  async delete(@Param('id') id: string) {
+    return { message: 'release deleted successfully', data: await this.releaseService.delete(id) };
   }
 }

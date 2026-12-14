@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
+
 import type { INestApplication } from '@nestjs/common';
-import { APP_INTERCEPTOR } from '@nestjs/core';
 import { getConnectionToken, MongooseModule } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 import { type Connection, Types } from 'mongoose';
@@ -18,16 +18,15 @@ import {
   UserFlyerStatus,
 } from '@kinowki/shared';
 
+import { integration, testMongoUrl } from '../../test/mongo';
 import { DistributorModule } from '../distributor/distributor.module';
-import { FlyerModule } from '../flyer/flyer.module';
-import { UserModule } from '../user/user.module';
-import { UserFlyerModule } from '../user-flyer/user-flyer.module';
 import { FilmGroupModule } from '../film-group/film-group.module';
+import { FlyerModule } from '../flyer/flyer.module';
+import { ApiHttpModule } from '../http/api-http.module';
+import { ReleaseModule } from '../release/release.module';
 import { TagModule } from '../tag/tag.module';
-import { RequestValidation } from '../validation/request-validation';
-
-const testUrl = process.env.KINOWKI_TEST_MONGO_URL;
-const integration = testUrl ? describe : describe.skip;
+import { UserFlyerModule } from '../user-flyer/user-flyer.module';
+import { UserModule } from '../user/user.module';
 
 integration('Film catalogue (MongoDB)', () => {
   let app: INestApplication;
@@ -80,7 +79,9 @@ integration('Film catalogue (MongoDB)', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
-        MongooseModule.forRoot(testUrl, { dbName: 'catalog_test_' + randomUUID(), monitorCommands: true }),
+        ApiHttpModule,
+        ReleaseModule,
+        MongooseModule.forRoot(testMongoUrl(), { dbName: 'catalog_test_' + randomUUID(), monitorCommands: true }),
         FilmGroupModule,
         FlyerModule,
         UserModule,
@@ -88,7 +89,6 @@ integration('Film catalogue (MongoDB)', () => {
         DistributorModule,
         TagModule,
       ],
-      providers: [{ provide: APP_INTERCEPTOR, useClass: RequestValidation }],
     }).compile();
     app = moduleRef.createNestApplication();
     app.use((req: { headers: Record<string, string>; user?: { _id: string } }, _res: unknown, next: () => void) => {
@@ -146,6 +146,43 @@ integration('Film catalogue (MongoDB)', () => {
     expect(response.status).toBe(200);
     return response.json();
   }
+
+  it('does not expose individual status records or private notes via generic routes', async () => {
+    const url = (await app.getUrl()) + '/user-flyer/' + id(502);
+    for (const method of ['GET', 'DELETE']) {
+      const response = await fetch(url, { method, headers: { 'x-test-user': '1' } });
+      expect(response.status).toBe(404);
+      expect(await response.text()).not.toContain('private');
+    }
+    const anonymous = await fetch(url);
+    expect(anonymous.status).toBe(404);
+    expect(await db.collection('userflyers').findOne({ _id: id(502) })).toMatchObject({ note: 'private' });
+  });
+
+  it('protects administrative writes and requires a session for personal changes', async () => {
+    const base = await app.getUrl();
+    for (const resource of ['film', 'film-group', 'release', 'flyer', 'tag', 'distributor', 'user']) {
+      for (const method of ['POST', 'PUT', 'DELETE']) {
+        const path = '/' + resource + (method === 'POST' ? '' : '/' + id(502));
+        for (const signedIn of [false, true]) {
+          const response = await fetch(base + path, { method, headers: signedIn ? { 'x-test-user': '1' } : {} });
+          expect({ path, method, status: response.status }).toEqual({ path, method, status: signedIn ? 403 : 401 });
+        }
+      }
+    }
+    const response = await fetch(base + '/user-flyer/' + id(502), {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ status: 1 }),
+    });
+    expect(response.status).toBe(401);
+  });
+
+  it('keeps distributor ordering, filtered counts and pagination on named lists', async () => {
+    expect(await get('distributor?rows=1')).toMatchObject({ data: [{ name: 'B' }], totalRecords: 2 });
+    expect(await get('distributor?name=A')).toMatchObject({ data: [{ name: 'A' }], totalRecords: 1 });
+    expect(await get('tag?first=1&rows=1')).toMatchObject({ data: [{ name: 'Y' }], totalRecords: 2 });
+  });
 
   it('hydrates shared flyers for every matching release and counts each appearance', async () => {
     const page = await get<PageResponseDto<FilmWithReleasesDto>>('film?rows=20');

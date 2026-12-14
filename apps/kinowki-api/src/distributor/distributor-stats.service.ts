@@ -54,7 +54,7 @@ export class DistributorStatsService {
     // Future releases cannot affect either percentage until the daily rollover.
     const ids = await this.releases
       .distinct('distributors', { _id: { $in: releaseIds }, date: { $lt: today } })
-      .session(session)
+      .setOptions({ session })
       .exec();
     await this.refresh(ids, session, today);
   }
@@ -64,9 +64,9 @@ export class DistributorStatsService {
     const ids = before
       ? await this.releases
           .distinct('distributors', { date: { $gte: before, $lt: today } })
-          .session(session)
+          .setOptions({ session })
           .exec()
-      : await this.distributors.distinct<'_id', Types.ObjectId>('_id').session(session).exec();
+      : await this.distributors.distinct<'_id', Types.ObjectId>('_id').setOptions({ session }).exec();
     await this.refresh(ids, session, today);
     return ids.length;
   }
@@ -110,7 +110,7 @@ export class DistributorStatsService {
         },
         { $set: { recent: { $slice: ['$recent', 10] } } },
       ])
-      .session(session)
+      .option({ session })
       .exec();
 
     // An absent group means the last release was removed or reassigned.

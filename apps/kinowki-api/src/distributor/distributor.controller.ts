@@ -1,53 +1,48 @@
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import type { z } from 'zod';
-import { Controller, Get, HttpStatus, Query, Req, Res } from '@nestjs/common';
-import { Response } from 'express';
-import { FilterQuery } from 'mongoose';
 
-import { CreateDistributorDto, DistributorDto, UpdateDistributorDto } from '@kinowki/shared';
+import type { CreateDistributorDto, DistributorDto, PageResponseDto, UpdateDistributorDto } from '@kinowki/shared';
 
-import { CrudBodies, QuerySchema } from '../validation/request-validation';
-import { namedBodies, distributorQuery } from '../validation/schemas';
-import { CrudController, errorHandler, getRegex } from '../utils';
-import { Distributor } from './distributor.schema';
+import { AdminGuard } from '../utils/admin.guard';
+import { BodySchema, QuerySchema } from '../validation/request-validation';
+import { distributorQuery, namedBodies } from '../validation/schemas';
 import { DistributorService } from './distributor.service';
 
-@CrudBodies(namedBodies)
 @Controller('distributor')
-export class DistributorController extends CrudController<
-  Distributor,
-  DistributorDto,
-  CreateDistributorDto,
-  UpdateDistributorDto
-> {
-  name = 'distributor';
-
-  constructor(distributorService: DistributorService) {
-    super(distributorService);
-  }
+export class DistributorController {
+  constructor(private readonly distributorService: DistributorService) {}
 
   @Get()
   @QuerySchema(distributorQuery)
-  override async getAll(
-    @Req() req,
-    @Res() res: Response,
-    @Query() { name, ...params }: z.infer<typeof distributorQuery>
-  ) {
-    try {
-      const filters: FilterQuery<Distributor> = {
-        ...(name ? { name: { $regex: getRegex(name) } } : {}),
-      };
+  async getAll(@Query() query: z.infer<typeof distributorQuery>): Promise<PageResponseDto<DistributorDto>> {
+    return { message: 'All distributor data found successfully', ...(await this.distributorService.getPage(query)) };
+  }
 
-      const [data, totalRecords] = await Promise.all([
-        this.crudService.getAll(params, filters),
-        this.crudService.count(filters),
-      ]);
-      res.status(HttpStatus.OK).json({
-        message: `All ${this.name} data found successfully`,
-        data,
-        totalRecords,
-      });
-    } catch (err) {
-      errorHandler(res, err, 'Getting distributors');
-    }
+  @Get(':id')
+  async get(@Param('id') id: string) {
+    return { message: 'distributor found successfully', data: await this.distributorService.get(id) };
+  }
+
+  @Post()
+  @UseGuards(AdminGuard)
+  @BodySchema(namedBodies.create)
+  async create(@Body() input: CreateDistributorDto) {
+    return { message: 'distributor has been created successfully', data: await this.distributorService.create(input) };
+  }
+
+  @Put(':id')
+  @UseGuards(AdminGuard)
+  @BodySchema(namedBodies.update)
+  async update(@Param('id') id: string, @Body() input: UpdateDistributorDto) {
+    return {
+      message: 'distributor has been successfully updated',
+      data: await this.distributorService.update(id, input),
+    };
+  }
+
+  @Delete(':id')
+  @UseGuards(AdminGuard)
+  async delete(@Param('id') id: string) {
+    return { message: 'distributor deleted successfully', data: await this.distributorService.delete(id) };
   }
 }

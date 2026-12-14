@@ -1,23 +1,27 @@
+import { ok } from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+
 import { type INestApplication, UnauthorizedException } from '@nestjs/common';
-import { APP_INTERCEPTOR } from '@nestjs/core';
 import { getConnectionToken, MongooseModule } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 import { type Connection, Types } from 'mongoose';
 
+import { integration, testMongoUrl } from '../../test/mongo';
 import { SessionService } from '../auth/session.service';
 import { DistributorModule } from '../distributor/distributor.module';
 import { FilmGroupModule } from '../film-group/film-group.module';
+import { FlyerModule } from '../flyer/flyer.module';
+import { ApiHttpModule } from '../http/api-http.module';
+import { ReleaseModule } from '../release/release.module';
 import { TagModule } from '../tag/tag.module';
 import { Tag } from '../tag/tag.schema';
 import { UnmarkedFlyersModule } from '../unmarked-flyers/unmarked-flyers.module';
+import { UserFlyerModule } from '../user-flyer/user-flyer.module';
+import { UserFlyerService } from '../user-flyer/user-flyer.service';
 import { UserModule } from '../user/user.module';
 import { UserService } from '../user/user.service';
-import { UserFlyerService } from '../user-flyer/user-flyer.service';
-import { RequestValidation } from '../validation/request-validation';
+import { supportsTransactions } from '../utils/mongo-database';
 
-const url = process.env.KINOWKI_TEST_MONGO_URL;
-const integration = url ? describe : describe.skip;
 integration('Deleting references (MongoDB)', () => {
   let app: INestApplication;
   let db: Connection;
@@ -29,14 +33,18 @@ integration('Deleting references (MongoDB)', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
-        MongooseModule.forRoot(url, { dbName: 'deletion_' + randomUUID() }),
+        ApiHttpModule,
+        ReleaseModule,
+        FlyerModule,
+        UserFlyerModule,
+        MongooseModule.forRoot(testMongoUrl(), { dbName: 'deletion_' + randomUUID() }),
         FilmGroupModule,
         DistributorModule,
         TagModule,
         UserModule,
         UnmarkedFlyersModule,
       ],
-      providers: [SessionService, { provide: APP_INTERCEPTOR, useClass: RequestValidation }],
+      providers: [SessionService],
     }).compile();
     app = moduleRef.createNestApplication();
     app.use(
@@ -76,6 +84,16 @@ integration('Deleting references (MongoDB)', () => {
     expect(response.status).toBe(status);
     return result;
   }
+
+  it('maps a real duplicate index error without exposing database internals', async () => {
+    await db.model('Distributor').init();
+    const data = { name: 'Conflict test' };
+    const created = await send('POST', 'distributor', data);
+    const error = await send('POST', 'distributor', data, 409);
+    expect(error).toEqual({ statusCode: 409, code: 'DUPLICATE_KEY', message: expect.any(String) });
+    expect(JSON.stringify(error)).not.toMatch(/E11000|Conflict test|distributors/);
+    await send('DELETE', 'distributor/' + created.data._id);
+  });
 
   it.each(['distributor', 'tag', 'film-group', 'user'])('restricts DELETE /%s to admins', async (path) => {
     await send('DELETE', path + '/' + admin, undefined, 403, true);
@@ -169,6 +187,7 @@ integration('Deleting references (MongoDB)', () => {
       }))
     );
     const account = await app.get(UserService).findForLogin(String(owner) + '@example.test');
+    ok(account);
     const sessions = app.get(SessionService);
     await sessions.create(account);
     await sessions.create(account);
@@ -220,8 +239,7 @@ integration('Deleting references (MongoDB)', () => {
       fail.mockRestore();
     }
     expect(await db.collection('tags').countDocuments({ _id: tag })).toBe(1);
-    const topology = await db.db.admin().command({ hello: 1 });
-    if (topology.setName || topology.msg === 'isdbgrid')
+    if (await supportsTransactions(db))
       expect(await db.collection('flyers').countDocuments({ _id: flyer, tags: tag })).toBe(1);
     await send('DELETE', 'tag/' + tag);
     expect(await db.collection('flyers').countDocuments({ _id: flyer, tags: tag })).toBe(0);

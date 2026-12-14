@@ -1,3 +1,4 @@
+import { integration, testMongoUrl } from '../../test/mongo';
 import { Flyer, FlyerSchema } from '../flyer/flyer.schema';
 import { randomUUID } from 'node:crypto';
 import { createConnection, Types } from 'mongoose';
@@ -9,9 +10,6 @@ import { UserFlyerService } from '../user-flyer/user-flyer.service';
 import { User, UserSchema } from '../user/user.schema';
 import { testUserService } from '../../test/user-service';
 import { UserOfferService } from './user-offer.service';
-
-const testUrl = process.env.KINOWKI_TEST_MONGO_URL;
-const integration = testUrl ? describe : describe.skip;
 
 integration('Live exchange (MongoDB)', () => {
   const db = createConnection();
@@ -32,7 +30,7 @@ integration('Live exchange (MongoDB)', () => {
   const page = (state: UserFlyerFilter, first = 0) => flyers.getAllWithReleases(state, other, me, { first, rows: 1 });
 
   beforeAll(async () => {
-    await db.openUri(testUrl, { dbName: 'exchange_test_' + randomUUID() });
+    await db.openUri(testMongoUrl(), { dbName: 'exchange_test_' + randomUUID() });
     await statuses.init();
     await users.insertMany(
       [me, other, empty].map((_id) => ({

@@ -1,9 +1,12 @@
-import { testUserService } from '../../test/user-service';
+import { ok } from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { model } from 'mongoose';
 
+import { testUserService } from '../../test/user-service';
+import { EnvironmentService } from '../config/environment.service';
 import { User, UserSchema } from '../user/user.schema';
 import { UserService } from '../user/user.service';
 import { AuthService } from './auth.service';
@@ -24,6 +27,7 @@ describe('Password reset', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         AuthService,
+        { provide: EnvironmentService, useValue: { config: { FRONTEND_URL: 'https://kinowki.example' } } },
         { provide: UserService, useValue: service },
         { provide: JwtService, useValue: {} },
         { provide: SessionService, useValue: {} },
@@ -33,6 +37,8 @@ describe('Password reset', () => {
     const before = Date.now();
     await moduleRef.get(AuthService).requestPasswordReset(email);
     const token = new URL(sendResetPassword.mock.calls[0][1], 'https://example.test').searchParams.get('token');
+    ok(token);
+    ok(user.resetPasswordExpires);
     expect(token).toMatch(/^[a-f0-9]{64}$/);
     const digest = 'sha256:' + createHash('sha256').update(token).digest('hex');
     expect(user.resetPasswordToken).toBe(digest);

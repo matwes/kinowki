@@ -10,6 +10,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 
+import { EnvironmentService } from '../config/environment.service';
 import { hashResetToken } from '../user/reset-token';
 import { toUserDto, UserService } from '../user/user.service';
 import { MailService } from './mail.service';
@@ -20,6 +21,7 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name);
 
   constructor(
+    private readonly environment: EnvironmentService,
     private readonly userService: UserService,
     private readonly jwtService: JwtService,
     private readonly sessions: SessionService,
@@ -45,7 +47,7 @@ export class AuthService {
 
     const token = this.jwtService.sign({ sub: user._id, email: user.email });
 
-    const activationLink = `${process.env.FRONTEND_URL}/activate?token=${token}`;
+    const activationLink = `${this.environment.config.FRONTEND_URL}/activate?token=${token}`;
     await this.mailService.sendActivationEmail(user.email, activationLink);
 
     return { message: 'Activation email sent' };
@@ -74,13 +76,14 @@ export class AuthService {
   }
 
   async activate(token: string) {
+    let payload: { sub: string; email: string };
     try {
-      const payload = this.jwtService.verify<{ sub: string; email: string }>(token);
-      await this.userService.update(payload.sub, { isActive: true });
-      return { message: 'Account activated successfully' };
+      payload = this.jwtService.verify<{ sub: string; email: string }>(token);
     } catch {
       throw new BadRequestException('Invalid or expired activation link');
     }
+    await this.userService.update(payload.sub, { isActive: true });
+    return { message: 'Account activated successfully' };
   }
 
   async requestPasswordReset(email: string) {
@@ -93,7 +96,7 @@ export class AuthService {
         user.resetPasswordExpires = new Date(Date.now() + 1000 * 60 * 15);
         await user.save();
 
-        const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+        const resetUrl = `${this.environment.config.FRONTEND_URL}/reset-password?token=${token}`;
         await this.mailService.sendResetPassword(user.email, resetUrl);
       } catch {
         this.logger.error('Password reset delivery failed');
@@ -113,8 +116,8 @@ export class AuthService {
     }
 
     // The version check already rejects old sessions even if cleanup has to wait for TTL.
-    await this.sessions.revokeOlderVersions(user._id, user.sessionVersion).catch((err) => {
-      this.logger.error('Failed to remove revoked sessions', err);
+    await this.sessions.revokeOlderVersions(user._id, user.sessionVersion).catch(() => {
+      this.logger.error('Failed to remove revoked sessions');
     });
 
     return { message: 'Hasło zostało zresetowane. Możesz się zalogować.' };

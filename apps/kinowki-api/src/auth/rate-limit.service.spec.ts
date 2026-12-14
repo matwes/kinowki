@@ -23,7 +23,7 @@ describe('Authentication rate limits', () => {
     await service.login(ip, email, res, async () => true);
     for (const index of [1, 3]) {
       const [filter, push] = write.mock.calls[index];
-      if (Array.isArray(push)) throw new Error('Expected an atomic update');
+      if (Array.isArray(push) || !push.$push) throw new Error('Expected an atomic $push');
       expect(write).toHaveBeenCalledWith(
         { _id: filter._id },
         { $pull: { attempts: push.$push.attempts } },

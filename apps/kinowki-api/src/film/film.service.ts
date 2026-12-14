@@ -1,10 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { type FilterQuery, Model, type PipelineStage, type Types } from 'mongoose';
+import type { FilterQuery, Model, PipelineStage, Types } from 'mongoose';
+import type { z } from 'zod';
 
 import type { CatalogFilmDto, SaveFilmDto, FilmDto, PageDto, PageParams, UpdateFilmDto } from '@kinowki/shared';
-import { CrudService } from '../utils';
+
+import { CatalogService } from '../catalog-read/catalog.service';
 import { FilmEditorService } from '../catalog-write/film-editor.service';
+import { getRegex } from '../utils/regex';
+import type { filmQuery } from '../validation/schemas';
 import { Film } from './film.schema';
 
 type CatalogFilmRow = Omit<Film, 'description'> & { _id: Types.ObjectId };
@@ -26,27 +30,46 @@ const fields = {
 const collation = { locale: 'pl', strength: 1 };
 
 @Injectable()
-export class FilmService extends CrudService<Film, FilmDto, SaveFilmDto, UpdateFilmDto> {
-  name = 'film';
-  sortKey = 'title';
+export class FilmService {
+  constructor(
+    private readonly catalog: CatalogService,
+    @InjectModel(Film.name) private readonly model: Model<Film>,
+    private readonly editor: FilmEditorService
+  ) {}
 
-  constructor(@InjectModel(Film.name) model: Model<Film>, private readonly editor: FilmEditorService) {
-    super(model);
+  get(id: string) {
+    return this.model
+      .findById(id)
+      .lean<FilmDto>()
+      .orFail(() => new NotFoundException())
+      .exec();
   }
 
-  override create(input: SaveFilmDto) {
+  create(input: SaveFilmDto) {
     return this.editor.create(input);
   }
 
-  override update(id: string | Types.ObjectId, input: UpdateFilmDto) {
+  update(id: string | Types.ObjectId, input: Omit<UpdateFilmDto, '_id'>) {
     return this.editor.update(id, input);
   }
 
-  override delete(id: string | Types.ObjectId, releaseIds: string[] = []) {
+  delete(id: string | Types.ObjectId, releaseIds: string[] = []) {
     return this.editor.deleteFilm(id, releaseIds);
   }
 
-  async page({ first, rows }: PageParams, filters: FilterQuery<Film>): Promise<PageDto<CatalogFilmDto>> {
+  async getPage({ title, genres, letter, ...params }: z.infer<typeof filmQuery>, userId?: string) {
+    const filters: FilterQuery<Film> = {
+      ...(letter ? { firstLetter: letter.toUpperCase() } : {}),
+      ...(title
+        ? { $or: [{ title: { $regex: getRegex(title) } }, { originalTitle: { $regex: getRegex(title) } }] }
+        : {}),
+      ...(genres ? { genres: { $all: genres } } : {}),
+    };
+    const { data, totalRecords } = await this.page(params, filters);
+    return { data: await this.catalog.withReleases(data, userId), totalRecords };
+  }
+
+  private async page({ first, rows }: PageParams, filters: FilterQuery<Film>): Promise<PageDto<CatalogFilmDto>> {
     const page: PipelineStage.FacetPipelineStage[] = [
       { $sort: { title: 1, _id: 1 } },
       { $skip: first },

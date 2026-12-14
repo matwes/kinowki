@@ -4,7 +4,7 @@ export interface CreateUserDto {
   password: string;
   role: string;
   isActive: boolean;
-  city?: string;
+  city?: string | null;
 }
 
 export interface UpdateUserDto extends Partial<CreateUserDto> {

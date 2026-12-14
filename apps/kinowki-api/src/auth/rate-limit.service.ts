@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+
 import {
   HttpException,
   HttpStatus,
@@ -12,6 +13,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { Request, Response } from 'express';
 import { Types, type Model } from 'mongoose';
 
+import { EnvironmentService } from '../config/environment.service';
 import { clientIp } from './client-ip';
 import { RateLimit } from './rate-limit.schema';
 
@@ -80,12 +82,20 @@ export class RateLimitService {
 
 @Injectable()
 export class IpLimitGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector, private readonly limits: RateLimitService) {}
+  constructor(
+    private readonly environment: EnvironmentService,
+    private readonly reflector: Reflector,
+    private readonly limits: RateLimitService
+  ) {}
 
   async canActivate(context: ExecutionContext) {
     const scope = this.reflector.get(IpLimit, context.getHandler());
     const http = context.switchToHttp();
-    await this.limits.reserve(scope, clientIp(http.getRequest<Request>()), http.getResponse<Response>());
+    await this.limits.reserve(
+      scope,
+      clientIp(http.getRequest<Request>(), this.environment.config.trustRailwayIp),
+      http.getResponse<Response>()
+    );
     return true;
   }
 }

@@ -14,8 +14,8 @@ export class User {
   @Prop({ required: true, select: false })
   password!: string;
 
-  @Prop()
-  city?: string;
+  @Prop({ type: String })
+  city?: string | null;
 
   @Prop({ required: true })
   role!: string;

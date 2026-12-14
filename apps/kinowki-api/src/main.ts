@@ -1,21 +1,15 @@
-import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger } from '@nestjs/common';
-import { getConnectionToken } from '@nestjs/mongoose';
 import { NestFactory } from '@nestjs/core';
-import { Connection } from 'mongoose';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 
 import { AppModule } from './app.module';
 import { SessionBrowser } from './auth/session-browser';
+import { EnvironmentService } from './config/environment.service';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.set('query parser', 'simple');
-  const connection = app.get<Connection>(getConnectionToken());
-
-  for (const [name, model] of Object.entries(connection.models)) {
-    await model.syncIndexes();
-    console.log(`Indexes synced for model: ${name}`);
-  }
+  const { config } = app.get(EnvironmentService);
 
   app.enableCors({
     origin: app.get(SessionBrowser).origins,
@@ -24,10 +18,8 @@ async function bootstrap() {
     exposedHeaders: ['Retry-After'],
   });
 
-  const port = process.env.PORT || 3000;
-
-  await app.listen(port);
-  Logger.log(`🚀 Application is running on ${process.env.RAILWAY_PUBLIC_DOMAIN}`);
+  await app.listen(config.PORT);
+  Logger.log('API listening on ' + (config.RAILWAY_PUBLIC_DOMAIN ?? config.PORT));
 }
 
 bootstrap();

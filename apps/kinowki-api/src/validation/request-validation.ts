@@ -11,7 +11,6 @@ import { z } from 'zod';
 
 import { objectId } from './schemas';
 
-export const CrudBodies = Reflector.createDecorator<{ create: z.ZodType; update: z.ZodType }>();
 export const BodySchema = Reflector.createDecorator<z.ZodType>();
 export const QuerySchema = Reflector.createDecorator<z.ZodType>();
 const empty = z.strictObject({});
@@ -24,7 +23,6 @@ function parse(schema: z.ZodType, input: unknown, source: string) {
 }
 
 // Validate the whole payload before Nest extracts individual @Body and @Query fields.
-// Generic CRUD methods inherit the schemas of the concrete controller.
 @Injectable()
 export class RequestValidation implements NestInterceptor {
   constructor(private readonly reflector: Reflector) {}
@@ -32,10 +30,7 @@ export class RequestValidation implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler) {
     const req = context.switchToHttp().getRequest<Request<Record<string, string>, unknown, unknown, unknown>>();
     const handler = context.getHandler();
-    const crud = this.reflector.get(CrudBodies, context.getClass());
-    const body =
-      this.reflector.get(BodySchema, handler) ??
-      (req.method === 'POST' ? crud?.create : req.method === 'PUT' ? crud?.update : undefined);
+    const body = this.reflector.get(BodySchema, handler);
     parse(params, req.params, 'parameters');
     req.query = parse(this.reflector.get(QuerySchema, handler) ?? empty, req.query, 'query');
     if (req.method === 'PUT' && req.params.id && req.body && typeof req.body === 'object' && '_id' in req.body) {

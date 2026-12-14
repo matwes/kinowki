@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type Model, Types } from 'mongoose';
+
 import type {
   CreateReleaseDto,
   FilmDto,
@@ -10,14 +11,15 @@ import type {
   UpdateFilmDto,
   UpdateReleaseDto,
 } from '@kinowki/shared';
+
+import { DistributorStatsService } from '../distributor/distributor-stats.service';
+import { Distributor } from '../distributor/distributor.schema';
+import { FilmGroup } from '../film-group/film-group.schema';
 import { Film } from '../film/film.schema';
 import { Release } from '../release/release.schema';
 import { CatalogWrites, type WriteSession } from './catalog-writes';
-import { DistributorStatsService } from '../distributor/distributor-stats.service';
-import { FilmGroup } from '../film-group/film-group.schema';
-import { Distributor } from '../distributor/distributor.schema';
-import { changedIds, requireReferences, sameIds } from './reference-ids';
 import { FlyerMetadataService, type ReleaseChanges } from './flyer-metadata.service';
+import { changedIds, requireReferences, sameIds } from './reference-ids';
 
 type Id = string | Types.ObjectId;
 type ReleaseRow = Release & { _id: Types.ObjectId };
@@ -116,7 +118,7 @@ export class FilmEditorService {
   }
 
   private async film(id: Id, session: WriteSession) {
-    const film = await this.films.findById(id).session(session).exec();
+    const film = await this.films.findById(id).setOptions({ session }).exec();
     if (!film) throw new NotFoundException('Nie znaleziono filmu.');
     return film;
   }
@@ -137,14 +139,14 @@ export class FilmEditorService {
     });
   }
 
-  update(id: Id, { releases = [], deletedReleaseIds = [], ...patch }: UpdateFilmDto) {
+  update(id: Id, { releases = [], deletedReleaseIds = [], ...patch }: Omit<UpdateFilmDto, '_id'>) {
     return this.writes.run(async (session) => {
       const film = await this.film(id, session);
       film.set(patch);
       const renamed = film.isModified('title') || film.isModified('originalTitle');
       const rows =
         renamed || releases.length || deletedReleaseIds.length
-          ? await this.releases.find({ film: id }).session(session).lean<ReleaseRow[]>().exec()
+          ? await this.releases.find({ film: id }).setOptions({ session }).lean<ReleaseRow[]>().exec()
           : [];
       const { pending, removed, updates, inserts, distributors } = planReleases(
         film._id,
@@ -181,14 +183,18 @@ export class FilmEditorService {
 
   deleteFilm(id: Id, releaseIds: string[]) {
     return this.writes.run(async (session) => {
-      const releases = await this.releases.find({ film: id }, { distributors: 1 }).session(session).lean().exec();
+      const releases = await this.releases
+        .find({ film: id }, { distributors: 1 })
+        .setOptions({ session })
+        .lean()
+        .exec();
       const ids = releases.map((row) => row._id);
       const expected = new Set(releaseIds.map((key) => key.toLowerCase()));
       if (ids.length !== expected.size || ids.some((key) => !expected.has(String(key)))) {
         throw new ConflictException('Lista premier filmu uległa zmianie. Odśwież ją przed usunięciem.');
       }
       const changes = await this.metadata.prepare(new Map(ids.map((key) => [String(key), null])), session);
-      const film = await this.films.findById(id).session(session).lean<FilmDto>().exec();
+      const film = await this.films.findById(id).setOptions({ session }).lean<FilmDto>().exec();
       if (!film) throw new NotFoundException('Nie znaleziono filmu.');
       await this.metadata.apply(changes, session);
       if (ids.length) await this.releases.deleteMany({ film: id, _id: { $in: ids } }, { session });
@@ -211,9 +217,9 @@ export class FilmEditorService {
     });
   }
 
-  updateRelease(id: Id, patch: UpdateReleaseDto) {
+  updateRelease(id: Id, patch: Omit<UpdateReleaseDto, '_id'>) {
     return this.writes.run(async (session) => {
-      const before = await this.releases.findById(id).session(session).lean<ReleaseRow>().exec();
+      const before = await this.releases.findById(id).setOptions({ session }).lean<ReleaseRow>().exec();
       if (!before) throw new NotFoundException('Nie znaleziono premiery.');
       await this.checkReferences(session, patch.distributors);
       const next = { ...before, ...patch };
@@ -243,7 +249,7 @@ export class FilmEditorService {
 
   deleteRelease(id: Id) {
     return this.writes.run(async (session) => {
-      const row = await this.releases.findById(id).session(session).lean<StoredReleaseDto>().exec();
+      const row = await this.releases.findById(id).setOptions({ session }).lean<StoredReleaseDto>().exec();
       if (!row) throw new NotFoundException('Nie znaleziono premiery.');
       const changes = await this.metadata.prepare(new Map([[String(row._id), null]]), session);
       await this.metadata.apply(changes, session);

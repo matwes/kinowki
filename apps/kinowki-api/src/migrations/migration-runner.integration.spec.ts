@@ -1,0 +1,98 @@
+import { randomUUID } from 'node:crypto';
+
+import { createConnection } from 'mongoose';
+
+import { integration, testMongoUrl } from '../../test/mongo';
+import { Session, SessionSchema } from '../auth/session.schema';
+import { hashResetToken } from '../user/reset-token';
+import { User, UserSchema } from '../user/user.schema';
+import { mongoDatabase } from '../utils/mongo-database';
+import { MigrationRunner } from './migration-runner.service';
+
+integration('Versioned migrations (MongoDB)', () => {
+  const db = createConnection();
+  const second = createConnection();
+  const dbName = 'migration_test_' + randomUUID();
+  const firstRunner = new MigrationRunner(db);
+  const secondRunner = new MigrationRunner(second);
+  const history = () =>
+    mongoDatabase(db).collection<{ _id: string; completedAt?: Date; owner?: string; leaseUntil?: Date }>('migrations');
+
+  beforeAll(async () => {
+    for (const connection of [db, second]) {
+      await connection.openUri(testMongoUrl(), { dbName, autoIndex: false });
+      connection.model(User.name, UserSchema);
+      connection.model(Session.name, SessionSchema);
+    }
+  }, 30000);
+
+  afterAll(async () => {
+    if (db.readyState === 1) await db.dropDatabase();
+    await Promise.all([db.close(), second.close()]);
+  });
+
+  it('hashes legacy tokens once, preserves newer hashes and builds indexes without dropping custom ones', async () => {
+    const users = db.collection('users');
+    const token = 'a'.repeat(64);
+    const digest = hashResetToken('b'.repeat(64));
+    await users.insertMany([
+      { name: 'legacy', email: 'legacy@example.test', resetPasswordToken: token },
+      { name: 'new', email: 'new@example.test', resetPasswordToken: digest },
+    ]);
+    await users.createIndex({ city: 1 });
+    await firstRunner.onModuleInit();
+    expect((await users.findOne({ name: 'legacy' }))?.resetPasswordToken).toBe(hashResetToken(token));
+    expect((await users.findOne({ name: 'new' }))?.resetPasswordToken).toBe(digest);
+    expect(await users.indexes()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: { city: 1 } }),
+        expect.objectContaining({ key: { email: 1 }, unique: true }),
+      ])
+    );
+    expect(await db.collection('sessions').indexes()).toContainEqual(
+      expect.objectContaining({ key: { expiresAt: 1 }, expireAfterSeconds: 0 })
+    );
+    const before = await history().find().sort({ _id: 1 }).toArray();
+    expect(before).toHaveLength(2);
+    for (const entry of before)
+      expect(entry).toMatchObject({ completedAt: expect.any(Date), durationMs: expect.any(Number) });
+    await secondRunner.onModuleInit();
+    expect(await history().find().sort({ _id: 1 }).toArray()).toEqual(before);
+  });
+
+  it('serializes competing processes and never records failed work as complete', async () => {
+    const run = jest.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 80));
+    });
+    const job = { id: 'concurrent', run };
+    await Promise.all([firstRunner.apply(job), secondRunner.apply(job)]);
+    expect(run).toHaveBeenCalledTimes(1);
+
+    const retry = {
+      id: 'retry',
+      run: jest.fn().mockRejectedValueOnce(new Error('interrupted')).mockResolvedValue(undefined),
+    };
+    await expect(firstRunner.apply(retry)).rejects.toThrow('interrupted');
+    expect(await history().findOne({ _id: retry.id })).toBeNull();
+    await secondRunner.apply(retry);
+    expect(await history().findOne({ _id: retry.id })).toMatchObject({ completedAt: expect.any(Date) });
+  });
+
+  it('allows takeover after a crash and prevents an old owner from confirming a lost lease', async () => {
+    await history().insertOne({ _id: 'stale', owner: 'old', leaseUntil: new Date(0) });
+    await firstRunner.apply({ id: 'stale', run: () => Promise.resolve() });
+    expect(await history().findOne({ _id: 'stale' })).toMatchObject({ completedAt: expect.any(Date) });
+
+    const id = 'lost';
+    await expect(
+      firstRunner.apply({
+        id,
+        run: async () => {
+          await history().updateOne({ _id: id }, { $set: { owner: 'new' } });
+        },
+      })
+    ).rejects.toThrow('not confirmed');
+    expect(await history().findOne({ _id: id })).toMatchObject({ owner: 'new' });
+    expect((await history().findOne({ _id: id }))?.completedAt).toBeUndefined();
+  });
+});

@@ -12,11 +12,7 @@ import type {
 
 import { CrudService } from './crud.service';
 
-interface UserSettings {
-  name: string;
-  email: string;
-  city: string;
-}
+type UserSettings = Pick<UserDto, 'name' | 'email' | 'city'>;
 
 interface Directory<T extends UserNameDto> {
   users: T[];
@@ -62,7 +58,7 @@ export class UserService extends CrudService<UserDto, CreateUserDto, UpdateUserD
     return this.httpClient.get<{ message: string; data: UserSettings }>(`${this.url}/me`);
   }
 
-  updateMe(updateDto: Partial<UserSettings>) {
+  updateMe(updateDto: Pick<UpdateUserDto, 'name' | 'city'>) {
     return this.httpClient.put<{ message: string }>(`${this.url}/me`, updateDto);
   }
 }

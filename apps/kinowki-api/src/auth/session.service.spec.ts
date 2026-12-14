@@ -1,3 +1,4 @@
+import { ok } from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { model, Types } from 'mongoose';
 
@@ -67,6 +68,7 @@ describe('Session lifetime', () => {
       .spyOn(sessions.collection, 'findOne')
       .mockResolvedValue({ ...session, lastActivityAt: new Date(now - day + 1) });
     const result = await service.authenticate('token');
+    ok(result);
     expect(result.user._id).toBe(account._id.toString());
     expect(result.renewedUntil).toBeUndefined();
   });
@@ -87,6 +89,7 @@ describe('Session lifetime', () => {
       upsertedId: null,
     });
     const result = await service.authenticate('token');
+    ok(result);
     expect(update).toHaveBeenCalledWith(
       { _id: session._id, lastActivityAt: session.lastActivityAt },
       { $set: { expiresAt: deadline, lastActivityAt: new Date(now), absoluteExpiresAt: deadline } },

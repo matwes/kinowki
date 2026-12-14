@@ -13,4 +13,8 @@ export function requireUser(context: ExecutionContext) {
   return user;
 }
 
+export const OptionalUser = createParamDecorator(
+  (_: unknown, context: ExecutionContext) => context.switchToHttp().getRequest<SessionRequest>().user ?? null
+);
+
 export const CurrentUser = createParamDecorator((_: unknown, context: ExecutionContext) => requireUser(context));

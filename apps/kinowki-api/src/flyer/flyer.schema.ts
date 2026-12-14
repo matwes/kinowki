@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
+
 import { Image, ImageSchema } from '../utils';
 
 export type FlyerDocument = HydratedDocument<Flyer>;
@@ -7,16 +8,16 @@ export type FlyerDocument = HydratedDocument<Flyer>;
 @Schema({ timestamps: { createdAt: true, updatedAt: false } })
 export class Flyer {
   @Prop({ required: true })
-  sortName: string;
+  declare sortName: string;
 
   @Prop({ required: true })
-  sortDate: string;
+  declare sortDate: string;
 
   @Prop({ required: true })
-  filterName: string;
+  declare filterName: string;
 
   @Prop({ required: true, default: 1 })
-  kind: number;
+  declare kind: number;
 
   @Prop()
   kindNote?: string;
@@ -31,19 +32,19 @@ export class Flyer {
   orientation?: number;
 
   @Prop({ required: true, type: [SchemaTypes.ObjectId], ref: 'Tag' })
-  tags: Types.ObjectId[];
+  declare tags: Types.ObjectId[];
 
   @Prop()
   note?: string;
 
   @Prop({ required: true, type: [SchemaTypes.ObjectId], ref: 'Release' })
-  releases: Types.ObjectId[];
+  declare releases: Types.ObjectId[];
 
   @Prop({ type: [ImageSchema], default: [] })
-  images: Image[];
+  declare images: Image[];
 
   @Prop()
-  createdAt: Date;
+  declare createdAt: Date;
 
   @Prop()
   highlight?: boolean;

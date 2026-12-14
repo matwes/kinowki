@@ -1,21 +1,20 @@
 import { Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
 
 import type { UserDto } from '@kinowki/shared';
+
 import { CurrentUser } from '../auth/current-user';
-import { FlyerService } from '../flyer/flyer.service';
 import { UserFlyerService } from '../user-flyer/user-flyer.service';
 
 @Controller('unmarked-flyers')
 export class UnmarkedFlyersController {
-  constructor(private readonly flyerService: FlyerService, private readonly userFlyerService: UserFlyerService) {}
+  constructor(private readonly userFlyerService: UserFlyerService) {}
 
   @Get()
   async getTotal(@CurrentUser() user: UserDto) {
-    const [total, marked] = await Promise.all([
-      this.flyerService.count(),
-      this.userFlyerService.count({ user: user._id }),
-    ]);
-    return { message: 'Unmarked flyer count loaded successfully', data: total - marked };
+    return {
+      message: 'Unmarked flyer count loaded successfully',
+      data: await this.userFlyerService.countUnmarked(user._id),
+    };
   }
 
   @Post()

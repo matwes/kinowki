@@ -3,31 +3,19 @@ import { InjectModel } from '@nestjs/mongoose';
 import { type Model, Types } from 'mongoose';
 
 import type {
-  DistributorSummaryDto,
   CatalogFilmDto,
   FilmWithReleasesDto,
   CatalogFlyerDto,
   ReleaseDto,
   ReleaseWithFlyersDto,
-  TagDto,
 } from '@kinowki/shared';
 
-import { catalogFields, type CatalogFlyer } from '../flyer/catalog-fields';
+import { catalogFields } from '../flyer/catalog-fields';
 import { Flyer } from '../flyer/flyer.schema';
-import type { UserFlyer } from '../user-flyer/user-flyer.schema';
+import { Release } from '../release/release.schema';
 import { flyerStatuses } from '../user-flyer/flyer-statuses';
 import { sortFlyers } from '../utils';
-import { Release } from './release.schema';
-
-type MongoDoc<T> = Omit<T, '_id'> & { _id: Types.ObjectId };
-type ReleaseRow = MongoDoc<Release> & { distributorDocs: MongoDoc<DistributorSummaryDto>[] };
-type FlyerRow = MongoDoc<CatalogFlyer> & {
-  tagDocs: MongoDoc<TagDto>[];
-  have: Types.ObjectId[];
-  trade: Types.ObjectId[];
-  want: Types.ObjectId[];
-  userFlyer?: MongoDoc<UserFlyer>;
-};
+import type { FlyerRow, ReleaseRow } from './catalog.types';
 
 // $lookup returns a set. Preserve the reference order and skip missing documents as populate did.
 function inReferenceOrder<T extends { _id: Types.ObjectId }>(ids: Types.ObjectId[], docs: T[]) {

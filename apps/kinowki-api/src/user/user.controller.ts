@@ -1,34 +1,22 @@
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import type { z } from 'zod';
-import { Body, Controller, Get, HttpStatus, Param, Put, Query, Req, Res } from '@nestjs/common';
-import type { Response } from 'express';
 
-import type { CreateUserDto, UpdateUserDto, UserDto } from '@kinowki/shared';
+import type { CollectorDto, CreateUserDto, PageResponseDto, UpdateUserDto, UserDto } from '@kinowki/shared';
 
-import { CrudBodies, QuerySchema, BodySchema } from '../validation/request-validation';
-import { userBodies, pageQuery, profileBody } from '../validation/schemas';
 import { CurrentUser } from '../auth/current-user';
-import { CrudController, errorHandler } from '../utils';
-import type { User } from './user.schema';
+import { AdminGuard } from '../utils/admin.guard';
+import { BodySchema, QuerySchema } from '../validation/request-validation';
+import { pageQuery, userBodies, profileBody } from '../validation/schemas';
 import { UserService } from './user.service';
 
-@CrudBodies(userBodies)
 @Controller('user')
-export class UserController extends CrudController<User, UserDto, CreateUserDto, UpdateUserDto> {
-  name = 'user';
-
-  constructor(private readonly userService: UserService) {
-    super(userService);
-  }
+export class UserController {
+  constructor(private readonly userService: UserService) {}
 
   @Get()
   @QuerySchema(pageQuery)
-  override async getAll(@Req() req, @Res() res: Response, @Query() params: z.infer<typeof pageQuery>) {
-    try {
-      const page = await this.userService.getCollectors(params);
-      res.status(HttpStatus.OK).json({ message: `All ${this.name} data found successfully`, ...page });
-    } catch (err) {
-      errorHandler(res, err, 'Getting users');
-    }
+  async getAll(@Query() query: z.infer<typeof pageQuery>): Promise<PageResponseDto<CollectorDto>> {
+    return { message: 'All user data found successfully', ...(await this.userService.getCollectors(query)) };
   }
 
   @Get('names')
@@ -43,16 +31,35 @@ export class UserController extends CrudController<User, UserDto, CreateUserDto,
     return { message: 'User settings loaded successfully', data: { email, name, city } };
   }
 
-  @Get(':id')
-  override async get(@Res() res: Response, @Param('id') id: string) {
-    const data = await this.userService.getPublicProfile(id);
-    res.status(HttpStatus.OK).json({ message: 'user found successfully', data });
-  }
-
   @Put('me')
   @BodySchema(profileBody)
-  async updateCurrentUser(@CurrentUser() user: UserDto, @Body() updateDto: z.infer<typeof profileBody>) {
-    await this.userService.update(user._id, { name: updateDto.name, city: updateDto.city });
+  async updateCurrentUser(@CurrentUser() user: UserDto, @Body() input: z.infer<typeof profileBody>) {
+    await this.userService.update(user._id, { name: input.name, city: input.city });
     return { message: 'user has been successfully updated' };
+  }
+
+  @Get(':id')
+  async get(@Param('id') id: string) {
+    return { message: 'user found successfully', data: await this.userService.getPublicProfile(id) };
+  }
+
+  @Post()
+  @UseGuards(AdminGuard)
+  @BodySchema(userBodies.create)
+  async create(@Body() input: CreateUserDto) {
+    return { message: 'user has been created successfully', data: await this.userService.create(input) };
+  }
+
+  @Put(':id')
+  @UseGuards(AdminGuard)
+  @BodySchema(userBodies.update)
+  async update(@Param('id') id: string, @Body() input: UpdateUserDto) {
+    return { message: 'user has been successfully updated', data: await this.userService.update(id, input) };
+  }
+
+  @Delete(':id')
+  @UseGuards(AdminGuard)
+  async delete(@Param('id') id: string) {
+    return { message: 'user deleted successfully', data: await this.userService.delete(id) };
   }
 }

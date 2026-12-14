@@ -3,6 +3,7 @@ import { InjectConnection } from '@nestjs/mongoose';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Connection } from 'mongoose';
 
+import { mongoDatabase } from '../utils/mongo-database';
 import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { DistributorStatsService, todayUtc } from './distributor-stats.service';
 
@@ -30,7 +31,7 @@ export class DistributorSchedulerService implements OnApplicationBootstrap {
   @Cron(CronExpression.EVERY_DAY_AT_2AM, { timeZone: 'UTC' })
   async updateDistributorsData() {
     const today = todayUtc();
-    const checkpoints = this.connection.db.collection<Checkpoint>('catalogCheckpoints');
+    const checkpoints = mongoDatabase(this.connection).collection<Checkpoint>('catalogCheckpoints');
     const key = { _id: 'distributorStats' };
     await this.writes.run(async (session) => {
       const before = this.before ?? (await checkpoints.findOne(key, { session }))?.before;

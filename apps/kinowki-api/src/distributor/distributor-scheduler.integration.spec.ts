@@ -1,3 +1,4 @@
+import { integration, testMongoUrl } from '../../test/mongo';
 import { randomUUID } from 'node:crypto';
 import { createConnection, Types } from 'mongoose';
 
@@ -7,9 +8,6 @@ import { Release, ReleaseSchema } from '../release/release.schema';
 import { Distributor, DistributorSchema } from './distributor.schema';
 import { DistributorSchedulerService } from './distributor-scheduler.service';
 import * as statistics from './distributor-stats.service';
-
-const url = process.env.KINOWKI_TEST_MONGO_URL;
-const integration = url ? describe : describe.skip;
 
 integration('Distributor statistics (MongoDB)', () => {
   const db = createConnection();
@@ -25,7 +23,7 @@ integration('Distributor statistics (MongoDB)', () => {
   const commands: string[] = [];
 
   beforeAll(async () => {
-    await db.openUri(url, { dbName: 'distributor_test_' + randomUUID(), monitorCommands: true });
+    await db.openUri(testMongoUrl(), { dbName: 'distributor_test_' + randomUUID(), monitorCommands: true });
     await Promise.all([distributors.init(), releases.init(), flyers.init()]);
     db.getClient().on('commandStarted', ({ commandName, command }) => {
       if (['aggregate', 'distinct', 'find', 'update'].includes(commandName))

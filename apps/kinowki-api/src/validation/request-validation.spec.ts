@@ -14,7 +14,7 @@ describe('Request validation', () => {
   const id = 'a'.repeat(24);
   const next = { handle: () => of(null) };
 
-  it('uses the controller schema on inherited CRUD handlers and drops a matching document id', () => {
+  it('uses the handler schema and drops a matching document id', () => {
     const req = { method: 'PUT', params: { id }, query: {}, body: { _id: id, name: '  Test  ' } };
     const context = new ExecutionContextHost([req], TagController, TagController.prototype.update);
     validation.intercept(context, next);

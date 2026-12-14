@@ -71,7 +71,7 @@ export class FlyerMetadataService {
           { $unwind: '$film' },
           { $project: { date: 1, releaseType: 1, note: 1, 'film.title': 1, 'film.originalTitle': 1 } },
         ])
-        .session(session)
+        .option({ session })
         .exec();
       for (const row of rows) all.set(String(row._id), { ...row, _id: String(row._id) });
     }
@@ -91,7 +91,7 @@ export class FlyerMetadataService {
     const keys = ['size', 'type', 'orientation', 'kindNote', 'note'] as const;
     if (!patch.releases && !keys.some((key) => key in patch))
       return { id: new Types.ObjectId(id), fields: {}, changedReleases: [] };
-    const row = await this.flyers.findById(id, fields).session(session).lean<MetadataRow>().exec();
+    const row = await this.flyers.findById(id, fields).setOptions({ session }).lean<MetadataRow>().exec();
     if (!row) throw new NotFoundException('Nie znaleziono ulotki.');
     const ids = patch.releases?.map((value) => value.toLowerCase()) ?? row.releases.map(String);
     if (sameIds(row.releases, ids) && !keys.some((key) => key in patch && row[key] !== patch[key])) {
@@ -108,7 +108,7 @@ export class FlyerMetadataService {
     if (!pending.size) return [];
     const rows = await this.flyers
       .find({ releases: { $in: [...pending.keys()] } }, fields)
-      .session(session)
+      .setOptions({ session })
       .lean<MetadataRow[]>()
       .exec();
     const releases = await this.resolve(

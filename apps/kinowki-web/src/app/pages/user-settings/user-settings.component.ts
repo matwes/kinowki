@@ -53,7 +53,7 @@ export class UserSettingsComponent {
         if (res) {
           this.form.controls.name.setValue(res.data.name);
           this.form.controls.email.setValue(res.data.email);
-          this.form.controls.city.setValue(res.data.city);
+          this.form.controls.city.setValue(res.data.city ?? '');
         }
       });
 

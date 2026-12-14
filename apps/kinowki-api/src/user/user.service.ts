@@ -1,10 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-  UnauthorizedException,
-  type OnModuleInit,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcrypt';
 import { type Model, type PipelineStage, Types } from 'mongoose';
@@ -25,7 +19,6 @@ import { Session } from '../auth/session.schema';
 import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { UserFlyer } from '../user-flyer/user-flyer.schema';
 import { hashResetToken } from './reset-token';
-import { CrudService } from '../utils';
 import { User, type UserDocument } from './user.schema';
 
 const publicFields = { name: 1, email: 1, city: 1 };
@@ -69,41 +62,20 @@ export function toUserDto(user: UserDocument): UserDto {
 }
 
 @Injectable()
-export class UserService extends CrudService<User, UserDto, CreateUserDto, UpdateUserDto> implements OnModuleInit {
-  name = 'user';
-  sortKey = 'name';
-
+export class UserService {
   constructor(
-    @InjectModel(User.name) model: Model<User>,
+    @InjectModel(User.name) private readonly model: Model<User>,
     @InjectModel(Session.name) private readonly sessions: Model<Session>,
     @InjectModel(UserFlyer.name) private readonly statuses: Model<UserFlyer>,
     private readonly writes: CatalogWrites
-  ) {
-    super(model);
-  }
+  ) {}
 
-  async onModuleInit() {
-    // Migrate old links without overwriting a concurrent reset or token replacement.
-    const legacy = this.model
-      .find({ resetPasswordToken: /^[a-f0-9]{64}$/ })
-      .select('_id +resetPasswordToken')
-      .lean()
-      .cursor();
-    for await (const { _id, resetPasswordToken } of legacy) {
-      await this.model.updateOne(
-        { _id, resetPasswordToken },
-        { $set: { resetPasswordToken: hashResetToken(resetPasswordToken) } },
-        { runValidators: true }
-      );
-    }
-  }
-
-  override async create(createDto: CreateUserDto) {
+  async create(createDto: CreateUserDto) {
     const password = await hashPassword(createDto.password);
     return toUserDto(await this.model.create({ ...createDto, password }));
   }
 
-  override async update(id: string | Types.ObjectId, dto: UpdateUserDto) {
+  async update(id: string | Types.ObjectId, dto: UpdateUserDto) {
     const { name, email, city, role, isActive } = dto;
     const password = dto.password === undefined ? undefined : await hashPassword(dto.password);
     const updated = await this.model
@@ -121,7 +93,7 @@ export class UserService extends CrudService<User, UserDto, CreateUserDto, Updat
     return toUserDto(updated);
   }
 
-  override async delete(id: string | Types.ObjectId) {
+  async delete(id: string | Types.ObjectId) {
     const user = new Types.ObjectId(id);
     const deleted = await this.writes.remove(this.model, user, async (session) => {
       await this.sessions.deleteMany({ user }, { session }).exec();

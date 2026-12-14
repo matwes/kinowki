@@ -1,15 +1,16 @@
-import type { z } from 'zod';
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import type { z } from 'zod';
 
 import type { UserDto } from '@kinowki/shared';
 
-import { IpLimit, IpLimitGuard, RateLimitService } from './rate-limit.service';
+import { EnvironmentService } from '../config/environment.service';
 import { BodySchema } from '../validation/request-validation';
 import { authBodies } from '../validation/schemas';
 import { AuthService } from './auth.service';
 import { clientIp } from './client-ip';
 import { CurrentUser } from './current-user';
+import { IpLimit, IpLimitGuard, RateLimitService } from './rate-limit.service';
 import { SessionBrowser } from './session-browser';
 import { SkipSession } from './session.guard';
 import { SessionService } from './session.service';
@@ -17,6 +18,7 @@ import { SessionService } from './session.service';
 @Controller('auth')
 export class AuthController {
   constructor(
+    private readonly environment: EnvironmentService,
     private readonly limits: RateLimitService,
     private readonly authService: AuthService,
     private readonly sessions: SessionService,
@@ -39,8 +41,11 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response
   ) {
-    const { user, session } = await this.limits.login(clientIp(req), body.email, res, () =>
-      this.authService.login(body.email, body.password)
+    const { user, session } = await this.limits.login(
+      clientIp(req, this.environment.config.trustRailwayIp),
+      body.email,
+      res,
+      () => this.authService.login(body.email, body.password)
     );
     const previous = this.browser.read(req);
     if (previous) await this.sessions.revoke(previous);

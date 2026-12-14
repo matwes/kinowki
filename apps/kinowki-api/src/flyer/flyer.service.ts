@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type FilterQuery, Model, type PipelineStage, Types } from 'mongoose';
+import type { z } from 'zod';
 
 import type {
   CreateFlyerDto,
@@ -11,15 +12,16 @@ import type {
   UpdateFlyerDto,
 } from '@kinowki/shared';
 
-import { requireReferences } from '../catalog-write/reference-ids';
-import { Tag } from '../tag/tag.schema';
 import { CatalogWrites, type WriteSession } from '../catalog-write/catalog-writes';
 import { FlyerMetadataService } from '../catalog-write/flyer-metadata.service';
+import { requireReferences } from '../catalog-write/reference-ids';
 import { DistributorStatsService } from '../distributor/distributor-stats.service';
 import { releaseLink } from '../release/release-link';
-import { UserFlyer } from '../user-flyer/user-flyer.schema';
+import { Tag } from '../tag/tag.schema';
 import { flyerStatuses } from '../user-flyer/flyer-statuses';
-import { CrudService } from '../utils';
+import { UserFlyer } from '../user-flyer/user-flyer.schema';
+import { getRegex } from '../utils/regex';
+import type { flyerQuery } from '../validation/schemas';
 import { Flyer } from './flyer.schema';
 
 // Preserve the editor's ordering of references, including the first release used on the home page.
@@ -62,19 +64,22 @@ const releaseDetails = orderedLookup('releases', [
 const tags = orderedLookup('tags', [{ $project: { name: 1 } }]);
 
 @Injectable()
-export class FlyerService extends CrudService<Flyer, StoredFlyerDto, CreateFlyerDto, UpdateFlyerDto> {
-  name = 'flyer';
-  sortKey = '_id';
-
+export class FlyerService {
   constructor(
-    @InjectModel(Flyer.name) model: Model<Flyer>,
+    @InjectModel(Flyer.name) private readonly model: Model<Flyer>,
     @InjectModel(UserFlyer.name) private readonly statuses: Model<UserFlyer>,
     @InjectModel(Tag.name) private readonly tags: Model<Tag>,
     private readonly stats: DistributorStatsService,
     private readonly metadata: FlyerMetadataService,
     private readonly writes: CatalogWrites
-  ) {
-    super(model);
+  ) {}
+
+  get(id: string) {
+    return this.model
+      .findById(id)
+      .lean<StoredFlyerDto>()
+      .orFail(() => new NotFoundException())
+      .exec();
   }
 
   private checkTags(ids: string[] | undefined, session: WriteSession) {
@@ -86,7 +91,7 @@ export class FlyerService extends CrudService<Flyer, StoredFlyerDto, CreateFlyer
     );
   }
 
-  override create(input: CreateFlyerDto) {
+  create(input: CreateFlyerDto) {
     return this.writes.run(async (session) => {
       await this.checkTags(input.tags, session);
       const metadata = await this.metadata.forNewFlyer(input, session);
@@ -96,7 +101,7 @@ export class FlyerService extends CrudService<Flyer, StoredFlyerDto, CreateFlyer
     });
   }
 
-  override update(id: string | Types.ObjectId, input: UpdateFlyerDto) {
+  update(id: string | Types.ObjectId, input: Omit<UpdateFlyerDto, '_id'>) {
     return this.writes.run(async (session) => {
       await this.checkTags(input.tags, session);
       const attributes = { ...input };
@@ -117,7 +122,7 @@ export class FlyerService extends CrudService<Flyer, StoredFlyerDto, CreateFlyer
     });
   }
 
-  override delete(id: string | Types.ObjectId) {
+  delete(id: string | Types.ObjectId) {
     return this.writes.run(async (session) => {
       const deleted = await this.model.findByIdAndDelete(id, { session }).lean<StoredFlyerDto>().exec();
       if (!deleted) throw new NotFoundException('Nie znaleziono ulotki.');
@@ -138,10 +143,34 @@ export class FlyerService extends CrudService<Flyer, StoredFlyerDto, CreateFlyer
       .exec();
   }
 
-  getAllWithReleases(
+  async getPage(
+    { sort: flyerSort, filterName, flyerKind, flyerType, flyerSize, flyerTags, ...params }: z.infer<typeof flyerQuery>,
+    userId?: string
+  ) {
+    const filters: FilterQuery<Flyer> = {
+      ...(filterName ? { filterName: { $regex: getRegex(filterName) } } : {}),
+      ...(flyerKind !== undefined ? { kind: flyerKind } : {}),
+      ...(flyerType !== undefined ? { type: flyerType } : {}),
+      ...(flyerSize !== undefined ? { size: flyerSize } : {}),
+      ...(flyerTags ? { tags: flyerTags } : {}),
+    };
+    const sort: Record<string, 1 | -1> =
+      flyerSort === 2
+        ? { sortDate: -1, sortName: 1 }
+        : flyerSort === 3
+        ? { sortName: 1, sortDate: -1 }
+        : { createdAt: -1 };
+    const [data, totalRecords] = await Promise.all([
+      this.getAllWithReleases(params, filters, sort, userId),
+      this.model.countDocuments(filters).exec(),
+    ]);
+    return { data, totalRecords };
+  }
+
+  private getAllWithReleases(
     { first, rows }: PageParams,
     filters: FilterQuery<Flyer>,
-    sort: Record<string, 1 | -1> | undefined,
+    sort: Record<string, 1 | -1>,
     userId?: string
   ) {
     // Mongoose does not cast IDs in aggregation stages.
@@ -149,7 +178,7 @@ export class FlyerService extends CrudService<Flyer, StoredFlyerDto, CreateFlyer
     return this.model
       .aggregate<FlyerWithStatusesDto>([
         { $match: match },
-        { $sort: { ...(sort ?? { createdAt: -1 }), _id: 1 } },
+        { $sort: { ...sort, _id: 1 } },
         { $skip: first },
         { $limit: rows },
         ...tags,
