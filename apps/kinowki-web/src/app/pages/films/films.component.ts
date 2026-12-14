@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -79,6 +79,7 @@ export class FilmsComponent implements OnInit {
   private readonly filmService = inject(FilmService);
   private readonly distributorService = inject(DistributorService);
   private readonly filmGroupService = inject(FilmGroupService);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -158,6 +159,7 @@ export class FilmsComponent implements OnInit {
 
         this.table.first = first;
         this.lazyLoad({ first, rows: 20 });
+        this.changeDetector.markForCheck();
       });
   }
 

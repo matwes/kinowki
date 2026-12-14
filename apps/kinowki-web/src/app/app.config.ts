@@ -1,5 +1,5 @@
 import { DatePipe, registerLocaleData } from '@angular/common';
-import { HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import localePl from '@angular/common/locales/pl';
 import { ApplicationConfig, inject, LOCALE_ID, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
@@ -16,6 +16,7 @@ registerLocaleData(localePl);
 export const appConfig: ApplicationConfig = {
   providers: [
     provideHttpClient(
+      withXhr(),
       withInterceptors([
         (req, next) => {
           if (!req.url.startsWith(environment.apiUrl + '/')) return next(req);

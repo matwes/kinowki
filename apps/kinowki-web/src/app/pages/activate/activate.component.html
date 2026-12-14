@@ -1,9 +1,14 @@
 <div class="flex w-full h-full align-items-center justify-content-center text-4xl">
-  @if (loading) {
-  <p>⏳ Aktywowanie konta...</p>
-  }@if (success) {
-  <p class="text-green-600">✅ Konto zostało aktywowane!</p>
-  } @if (error) {
-  <p class="text-red-600">❌ {{ error }}</p>
+  @let activation = state();
+  @switch (activation.status) {
+    @case ('loading') {
+      <p>⏳ Aktywowanie konta...</p>
+    }
+    @case ('success') {
+      <p class="text-green-600">✅ Konto zostało aktywowane!</p>
+    }
+    @case ('error') {
+      <p class="text-red-600">❌ {{ activation.message }}</p>
+    }
   }
 </div>

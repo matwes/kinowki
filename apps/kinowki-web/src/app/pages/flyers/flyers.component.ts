@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -89,6 +89,7 @@ export class FlyersComponent implements OnInit {
   private readonly dialogService = inject(DialogService);
   private readonly flyerService = inject(FlyerService);
   private readonly tagService = inject(TagService);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -231,6 +232,7 @@ export class FlyersComponent implements OnInit {
         this.flyersView.first = first;
         this.event = { first, rows: 10 };
         this.lazyEvent.next(this.event);
+        this.changeDetector.markForCheck();
       });
   }
 

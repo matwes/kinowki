@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -68,6 +68,7 @@ export class DistributorsComponent implements OnInit {
   private readonly dialogService = inject(DialogService);
   private readonly distributorService = inject(DistributorService);
   private readonly releaseService = inject(ReleaseService);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -154,6 +155,7 @@ export class DistributorsComponent implements OnInit {
 
         this.distributorsTable.first = first;
         this.lazyLoad({ first, rows: 10 });
+        this.changeDetector.markForCheck();
       });
   }
 

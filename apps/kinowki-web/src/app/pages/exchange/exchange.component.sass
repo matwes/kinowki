@@ -1,27 +1,14 @@
 :host ::ng-deep
-  .p-dataview
-    height: 100%
+  .p-dataview-content
+    position: relative
+
+  .p-dataview-empty-message
     display: flex
-    flex-direction: column
-
-    .p-dataview-content
-      flex: auto
-      overflow-y: auto
-      position: relative
-
-      .p-dataview-emptymessage
-        display: flex
-        align-items: center
-        justify-content: center
-        padding: 2rem
-        position: absolute
-        bottom: 0
-        top: 0
-        left: 0
-        right: 0
-
-    .p-paginator-bottom
-      flex: none
+    align-items: center
+    justify-content: center
+    padding: 2rem
+    position: absolute
+    inset: 0
 
   .p-togglebutton-content
     min-width: 3.25rem

@@ -90,10 +90,34 @@ a, a:visited, a:hover, a:active
   &.hover:hover
     background-color: var(--p-surface-900) !important
 
+.card > p-dataview
+  display: flex
+  flex-direction: column
+  height: 100%
+
+  > .p-dataview-header,
+  > .p-dataview-paginator-bottom
+    flex: none
+    border: none
+
+  @media (max-width: 480px)
+    > .p-dataview-paginator-bottom
+      padding-inline: 0
+      gap: 0.125rem
+
+      .p-paginator-pages
+        gap: 0.125rem
+
+      .p-paginator-current
+        flex-basis: 100%
+        text-align: center
+
+  > .p-dataview-content
+    flex: auto
+    min-height: 0
+    overflow-y: auto
+
 .p-dataview-header,
 .p-dataview-content,
 .p-paginator
   background: transparent !important
-
-.p-dataview-header
-  border: none !important

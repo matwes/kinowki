@@ -5,13 +5,10 @@
   "implicitDependencies": ["kinowki-api"],
   "targets": {
     "e2e": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{e2eProjectRoot}"],
+      "dependsOn": ["^build"],
       "options": {
-        "jestConfig": "apps/kinowki-api-e2e/jest.config.ts",
         "passWithNoTests": true
-      },
-      "dependsOn": ["kinowki-api:build"]
+      }
     }
   }
 }

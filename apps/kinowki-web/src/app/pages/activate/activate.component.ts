@@ -1,39 +1,42 @@
-import { HttpClient } from '@angular/common/http';
-import { Component, inject, OnInit } from '@angular/core';
+import { HttpClient, type HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { switchMap, tap, timer } from 'rxjs';
+
 import { environment } from '../../../environments/environment';
+
+type ActivationState = { status: 'loading' } | { status: 'success' } | { status: 'error'; message: string };
 
 @Component({
   selector: 'app-activate',
   templateUrl: './activate.component.html',
 })
-export class ActivateComponent implements OnInit {
-  private readonly route = inject(ActivatedRoute);
-  private readonly http = inject(HttpClient);
-  private readonly router = inject(Router);
+export class ActivateComponent {
+  readonly state = signal<ActivationState>({ status: 'loading' });
 
-  loading = true;
-  success = false;
-  error = '';
-
-  ngOnInit() {
-    const token = this.route.snapshot.queryParamMap.get('token');
+  constructor() {
+    const token = inject(ActivatedRoute).snapshot.queryParamMap.get('token');
     if (!token) {
-      this.error = 'Brakuje tokena do aktywacji.';
-      this.loading = false;
+      this.state.set({ status: 'error', message: 'Brakuje tokena do aktywacji.' });
       return;
     }
 
-    this.http.post(`${environment.apiUrl}/auth/activate`, { token }).subscribe({
-      next: () => {
-        this.success = true;
-        this.loading = false;
-        setTimeout(() => this.router.navigate(['/ulotki']), 3000);
-      },
-      error: (err) => {
-        this.error = err.error?.message || 'Link aktywacyjny jest błędny lub stracił ważność.';
-        this.loading = false;
-      },
-    });
+    const router = inject(Router);
+    inject(HttpClient)
+      .post(`${environment.apiUrl}/auth/activate`, { token })
+      .pipe(
+        tap(() => this.state.set({ status: 'success' })),
+        switchMap(() => timer(3000)),
+        takeUntilDestroyed()
+      )
+      .subscribe({
+        next: () => router.navigate(['/ulotki']),
+        error: (err: HttpErrorResponse) =>
+          this.state.set({
+            status: 'error',
+            message: err.error?.message || 'Link aktywacyjny jest błędny lub stracił ważność.',
+          }),
+      });
   }
 }
