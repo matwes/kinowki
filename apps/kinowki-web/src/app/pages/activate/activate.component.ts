@@ -6,7 +6,6 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-activate',
   templateUrl: './activate.component.html',
-  styleUrl: './activate.component.sass',
 })
 export class ActivateComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);

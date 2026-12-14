@@ -13,7 +13,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 @Component({
   selector: 'app-forgot-password-dialog',
   templateUrl: './forgot-password-dialog.component.html',
-  styleUrl: './forgot-password-dialog.component.sass',
   imports: [ReactiveFormsModule, IftaLabelModule, ButtonModule, InputTextModule, LogoComponent, PasswordModule],
 })
 export class ForgotPasswordDialogComponent {

@@ -15,7 +15,6 @@ import { FilmGroupDto } from '@kinowki/shared';
 @Component({
   selector: 'app-film-group-dialog',
   templateUrl: './film-group-dialog.component.html',
-  styleUrl: './film-group-dialog.component.sass',
   imports: [
     ButtonModule,
     CommonModule,

@@ -13,7 +13,6 @@ import { LogoComponent } from '../logo';
 @Component({
   selector: 'app-login-dialog',
   templateUrl: './login-dialog.component.html',
-  styleUrl: './login-dialog.component.sass',
   imports: [ReactiveFormsModule, IftaLabelModule, ButtonModule, InputTextModule, LogoComponent, PasswordModule],
 })
 export class LoginDialogComponent {

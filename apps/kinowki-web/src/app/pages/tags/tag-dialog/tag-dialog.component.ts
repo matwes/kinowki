@@ -15,7 +15,6 @@ import { TagDto } from '@kinowki/shared';
 @Component({
   selector: 'app-tag-dialog',
   templateUrl: './tag-dialog.component.html',
-  styleUrl: './tag-dialog.component.sass',
   imports: [
     ButtonModule,
     CommonModule,

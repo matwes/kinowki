@@ -14,7 +14,6 @@ import { passwordsMatchValidator } from '../../utils';
 @Component({
   selector: 'app-register-dialog',
   templateUrl: './register-dialog.component.html',
-  styleUrl: './register-dialog.component.sass',
   imports: [ReactiveFormsModule, IftaLabelModule, ButtonModule, InputTextModule, LogoComponent, PasswordModule],
 })
 export class RegisterDialogComponent {

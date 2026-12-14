@@ -15,7 +15,6 @@ import { DistributorDto } from '@kinowki/shared';
 @Component({
   selector: 'app-distributor-dialog',
   templateUrl: './distributor-dialog.component.html',
-  styleUrl: './distributor-dialog.component.sass',
   imports: [
     ButtonModule,
     CommonModule,
