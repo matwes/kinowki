@@ -39,9 +39,9 @@ export class UnmarkedFlyersController {
 
     if (toInsert.length > 0) {
       await this.userFlyerService.insertMany(toInsert);
+      await this.userFlyerService.refreshUserStats(userId);
     }
 
-    this.userFlyerService.refreshUserStatsAndOffers(userId);
     return { message: 'All unmarked flyers marked as WANT', data: toInsert.length };
   }
 }

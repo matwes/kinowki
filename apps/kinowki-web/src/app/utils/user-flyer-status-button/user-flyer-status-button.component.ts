@@ -20,7 +20,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { TextareaModule } from 'primeng/textarea';
 import { TooltipModule } from 'primeng/tooltip';
 
-import { FlyerDto, UserFlyerDto, UserFlyerStatus } from '@kinowki/shared';
+import { type FlyerDto, type UserFlyerDto, UserFlyerStatus } from '@kinowki/shared';
 import { UserFlyerService } from '../../services';
 import { getClassForStatus } from '../user-status-color';
 
@@ -39,21 +39,19 @@ export class UserFlyerStatusButtonComponent implements AfterViewInit {
 
   @ViewChild('popover', { static: true }) popover?: Popover;
 
-  flyer = input.required<FlyerDto>();
-  small = input(false);
-  statusChanged = output<UserFlyerDto>();
+  readonly flyer = input.required<FlyerDto>();
+  readonly small = input(false);
+  readonly statusChanged = output<UserFlyerDto>();
 
-  form = this.fb.group({
-    _id: '',
-    flyer: '',
+  readonly form = this.fb.group({
     status: null as null | UserFlyerStatus,
     note: '',
   });
 
-  buttonIcon = signal(PrimeIcons.PLUS);
-  buttonClass = signal('');
+  readonly buttonIcon = signal(PrimeIcons.PLUS);
+  readonly buttonClass = signal('');
 
-  userFlyerStatuses = [
+  readonly userFlyerStatuses = [
     {
       icon: this.getIconForStatus(UserFlyerStatus.HAVE),
       value: UserFlyerStatus.HAVE,
@@ -106,45 +104,34 @@ export class UserFlyerStatusButtonComponent implements AfterViewInit {
   }
 
   save() {
-    const flyerDto = this.flyer();
-    const status = this.form.controls.status.value;
-
-    if (flyerDto && status !== null) {
-      const _id = this.form.controls._id.value;
-      const flyer = this.form.controls.flyer.value;
-      const flyerName = `${flyerDto.sortDate} ${flyerDto.sortName}`;
-      const note = this.form.controls.note.value.trim();
-
-      if (status !== undefined) {
-        (_id
-          ? this.userFlyerService.update(_id, { status, note })
-          : this.userFlyerService.create({ flyer, flyerName, status, note })
-        )
-          .pipe(untilDestroyed(this))
-          .subscribe((res) => {
-            this.statusChanged.emit(res.data);
-            this.updateButton(res.data.status);
-            this.popover?.hide();
-          });
-      }
-    } else {
+    const flyer = this.flyer();
+    const previous = flyer.userFlyer;
+    const { status, note: input } = this.form.getRawValue();
+    const note = input.trim();
+    if (status === null || (previous?.status === status && (previous.note ?? '') === note)) {
       this.popover?.hide();
+      return;
     }
+
+    const request = previous
+      ? this.userFlyerService.update(previous._id, previous.status === status ? { note } : { status, note })
+      : this.userFlyerService.create({
+          flyer: flyer._id,
+          flyerName: flyer.sortDate + ' ' + flyer.sortName,
+          status,
+          note,
+        });
+
+    request.pipe(untilDestroyed(this)).subscribe(({ data }) => {
+      this.statusChanged.emit(data);
+      this.updateButton(data.status);
+      this.popover?.hide();
+    });
   }
 
-  private fillForm(flyer: FlyerDto) {
-    this.form.controls.flyer.setValue(flyer._id);
-    if (flyer.userFlyer) {
-      this.form.controls._id.setValue(flyer.userFlyer._id);
-      this.form.controls.status.setValue(flyer.userFlyer.status);
-      this.form.controls.note.setValue(flyer.userFlyer.note ?? '');
-    } else {
-      this.form.controls._id.setValue('');
-      this.form.controls.status.setValue(null);
-      this.form.controls.note.setValue('');
-    }
-
-    this.updateButton(flyer.userFlyer?.status);
+  private fillForm({ userFlyer }: FlyerDto) {
+    this.form.reset({ status: userFlyer?.status ?? null, note: userFlyer?.note ?? '' });
+    this.updateButton(userFlyer?.status);
   }
 
   private updateButton(status?: UserFlyerStatus) {

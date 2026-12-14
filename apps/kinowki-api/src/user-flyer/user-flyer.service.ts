@@ -1,6 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { type FilterQuery, type Model, Types } from 'mongoose';
+import { type Model, type PipelineStage, Types } from 'mongoose';
 
 import {
   type CreateUserFlyerDto,
@@ -14,18 +14,21 @@ import {
 import { CrudService } from '../utils';
 import { UserFlyer } from './user-flyer.schema';
 import { UserService } from '../user/user.service';
-import { UserOfferService } from '../user-offer/user-offer.service';
+import { matchedStatuses } from '../user-offer/offer-pipeline';
+import { flyerPage } from './flyer-page';
+
+type Totals = { haveTotal: number; tradeTotal: number; wantTotal: number };
+const emptyTotals: Totals = { haveTotal: 0, tradeTotal: 0, wantTotal: 0 };
 
 @Injectable()
-export class UserFlyerService extends CrudService<UserFlyer, UserFlyerDto, CreateUserFlyerDto, UpdateUserFlyerDto> {
+export class UserFlyerService
+  extends CrudService<UserFlyer, UserFlyerDto, CreateUserFlyerDto, UpdateUserFlyerDto>
+  implements OnModuleInit
+{
   name = 'user flyer';
   sortKey = 'flyer';
 
-  constructor(
-    @InjectModel(UserFlyer.name) model: Model<UserFlyer>,
-    private readonly userService: UserService,
-    private readonly userOfferService: UserOfferService
-  ) {
+  constructor(@InjectModel(UserFlyer.name) model: Model<UserFlyer>, private readonly userService: UserService) {
     super(model);
   }
 
@@ -73,249 +76,103 @@ export class UserFlyerService extends CrudService<UserFlyer, UserFlyerDto, Creat
   async getAllWithReleases(
     state: UserFlyerFilter,
     userId: string,
-    loggedUserId?: string,
-    params?: { first: number; rows: number }
+    activeUser: string | undefined,
+    { first, rows }: { first: number; rows: number }
   ) {
-    if ((state === UserFlyerFilter.TRADE_MATCH || state === UserFlyerFilter.WANT_MATCH) && loggedUserId) {
-      const userTradeId = new Types.ObjectId(state === UserFlyerFilter.TRADE_MATCH ? userId : loggedUserId);
-      const userWantId = new Types.ObjectId(state === UserFlyerFilter.TRADE_MATCH ? loggedUserId : userId);
-
-      const [totalRecords, userTrade, userWant] = await Promise.all([
-        this.userOfferService.getOfferCount(userTradeId, userWantId),
-        this.userService.get(userTradeId),
-        this.userService.get(userWantId),
-      ]);
-
-      if (!totalRecords) {
-        return {
-          data: [],
-          totalRecords: 0,
-        };
-      }
-
-      const [matchUser1, matchStatus1, matchUser2, matchStatus2] =
-        userTrade.tradeTotal < userWant.wantTotal
-          ? [userTradeId, UserFlyerStatus.TRADE, userWantId, UserFlyerStatus.WANT]
-          : [userWantId, UserFlyerStatus.WANT, userTradeId, UserFlyerStatus.TRADE];
-
-      const result: UserFlyerDto[] = await this.model
-        .aggregate([
-          { $match: { user: matchUser1, status: matchStatus1 } },
-          {
-            $lookup: {
-              from: 'userflyers',
-              let: { flyerId: '$flyer' },
-              pipeline: [
-                {
-                  $match: {
-                    $expr: {
-                      $and: [
-                        { $eq: ['$flyer', '$$flyerId'] },
-                        { $eq: ['$user', matchUser2] },
-                        { $eq: ['$status', matchStatus2] },
-                      ],
-                    },
-                  },
-                },
-                { $limit: 1 },
-                { $project: { _id: 1 } },
-              ],
-              as: 'match',
-            },
-          },
-          { $match: { match: { $ne: [] } } },
-          { $unset: 'match' },
-          { $sort: { flyerName: -1, _id: 1 } },
-          ...(params ? [{ $skip: params.first }, { $limit: params.rows }] : []),
-          {
-            $lookup: {
-              from: 'flyers',
-              localField: 'flyer',
-              foreignField: '_id',
-              as: 'flyer',
-            },
-          },
-          { $unwind: '$flyer' },
-          {
-            $lookup: {
-              from: 'tags',
-              localField: 'flyer.tags',
-              foreignField: '_id',
-              as: 'flyer.tags',
-            },
-          },
-          {
-            $lookup: {
-              from: 'releases',
-              let: { releaseIds: '$flyer.releases' },
-              pipeline: [
-                { $match: { $expr: { $in: ['$_id', '$$releaseIds'] } } },
-                {
-                  $lookup: {
-                    from: 'films',
-                    localField: 'film',
-                    foreignField: '_id',
-                    as: 'film',
-                  },
-                },
-                { $unwind: { path: '$film', preserveNullAndEmptyArrays: true } },
-              ],
-              as: 'flyer.releases',
-            },
-          },
-        ])
-        .collation({ locale: 'pl', strength: 1 });
-
-      return {
-        data: result,
-        totalRecords,
-      };
+    const user = new Types.ObjectId(userId);
+    let source: PipelineStage[];
+    if (state === UserFlyerFilter.TRADE_MATCH || state === UserFlyerFilter.WANT_MATCH) {
+      if (!activeUser || user.equals(activeUser)) return { data: [], totalRecords: 0 };
+      source = matchedStatuses(state, new Types.ObjectId(activeUser), user);
     } else {
-      const filters: FilterQuery<UserFlyer> = { user: new Types.ObjectId(userId) };
-
-      if (state === UserFlyerFilter.HAVE) {
-        filters.status = { $lt: UserFlyerStatus.WANT };
-      } else if (state === UserFlyerFilter.TRADE) {
-        filters.status = UserFlyerStatus.TRADE;
-      } else {
-        filters.status = UserFlyerStatus.WANT;
-      }
-
-      let query = this.model
-        .find(filters)
-        .populate({
-          path: 'flyer',
-          populate: [{ path: 'tags' }, { path: 'releases', populate: [{ path: 'film' }] }],
-        })
-        .sort({ flyerName: -1, _id: 1 });
-
-      if (params) {
-        query = query.limit(params.rows).skip(params.first);
-      }
-
-      const [data, totalRecords] = await Promise.all([
-        query.collation({ locale: 'pl', strength: 1 }).lean<UserFlyerDto[]>().exec(),
-        this.count(filters),
-      ]);
-      if (!data) {
-        throw new NotFoundException(`${this.name} data not found!`);
-      }
-
-      return {
-        data,
-        totalRecords,
+      const statuses = {
+        [UserFlyerFilter.HAVE]: { $in: [UserFlyerStatus.HAVE, UserFlyerStatus.TRADE] },
+        [UserFlyerFilter.TRADE]: UserFlyerStatus.TRADE,
+        [UserFlyerFilter.WANT]: UserFlyerStatus.WANT,
       };
+      source = [{ $match: { user, status: statuses[state] } }, { $project: { flyer: 1, flyerName: 1 } }];
     }
+    const [page] = await this.model
+      .aggregate<{ data: FlyerDto[]; totalRecords: number }>([...source, ...flyerPage(first, rows)])
+      .collation({ locale: 'pl', strength: 1 })
+      .exec();
+    if (page.data.length) await this.addUserStatus(activeUser, page.data);
+    return page;
   }
 
   async addUserStatus(userId: string | undefined, flyers: FlyerDto[]) {
-    const userFlyers = await this.getAll(undefined, { flyer: { $in: flyers.map((flyer) => flyer._id) } });
-
-    const stats: Record<string, Partial<FlyerDto>> = {};
-    for (const userFlyer of userFlyers) {
-      const id = userFlyer.flyer.toString();
-      if (!stats[id]) {
-        stats[id] = { have: [], trade: [], want: [], userFlyer: undefined };
-      }
-
-      if (userFlyer.status === UserFlyerStatus.HAVE) {
-        stats[id].have?.push(userFlyer.user.toString());
-      } else if (userFlyer.status === UserFlyerStatus.TRADE) {
-        stats[id].trade?.push(userFlyer.user.toString());
-      } else if (userFlyer.status === UserFlyerStatus.WANT) {
-        stats[id].want?.push(userFlyer.user.toString());
-      }
-
-      if (userId && userFlyer.user.toString() === userId) {
-        stats[id].userFlyer = userFlyer;
-      }
+    const byId = new Map(flyers.map((flyer) => [flyer._id.toString(), flyer]));
+    for (const flyer of flyers) {
+      flyer.have = [];
+      flyer.trade = [];
+      flyer.want = [];
+      flyer.userFlyer = undefined;
     }
-
-    flyers.forEach((flyer) => {
-      const id = flyer._id.toString();
-      const flyerStats = stats[id];
-
-      flyer.have = flyerStats?.have ?? [];
-      flyer.trade = flyerStats?.trade ?? [];
-      flyer.want = flyerStats?.want ?? [];
-      flyer.userFlyer = flyerStats?.userFlyer;
-    });
+    const statuses = await this.model
+      .find({ flyer: { $in: [...byId.keys()] } })
+      .lean<UserFlyerDto[]>()
+      .exec();
+    for (const status of statuses) {
+      const flyer = byId.get(status.flyer.toString());
+      if (!flyer) continue;
+      const owner = status.user.toString();
+      if (status.status === UserFlyerStatus.HAVE) flyer.have.push(owner);
+      if (status.status === UserFlyerStatus.TRADE) flyer.trade.push(owner);
+      if (status.status === UserFlyerStatus.WANT) flyer.want.push(owner);
+      if (owner === userId) flyer.userFlyer = status;
+    }
   }
 
-  refreshUserStatsAndOffers(userId: string) {
-    this.getUserFlyerStats(userId)
-      .then((stats) => this.userService.update(userId, stats))
-      .catch((err) => console.error('Updating user stats failed:', err));
-    this.updateUserOffers(userId).catch((err) => console.error('Updating user offers failed:', err));
+  onModuleInit() {
+    return this.syncCollectionTotals();
   }
 
-  async getUserFlyerStats(userId: string) {
-    const result = await this.model.aggregate([
-      { $match: { user: new Types.ObjectId(userId) } },
-      { $group: { _id: '$status', count: { $sum: 1 } } },
+  async removeForFlyer(flyer: string) {
+    const owners = await this.model.distinct('user', { flyer }).exec();
+    const result = await this.deleteMany({ flyer });
+    if (owners.length) await this.syncCollectionTotals(owners);
+    return result;
+  }
+
+  private async syncCollectionTotals(ids?: Types.ObjectId[]) {
+    const [users, totals] = await Promise.all([
+      this.userService.getAll(undefined, ids ? { _id: { $in: ids } } : undefined),
+      this.collectionTotals(ids),
     ]);
-
-    let tradeTotal = 0;
-    let wantTotal = 0;
-    let haveTotal = 0;
-
-    for (const item of result) {
-      switch (item._id) {
-        case UserFlyerStatus.HAVE:
-          haveTotal += item.count;
-          break;
-        case UserFlyerStatus.TRADE:
-          tradeTotal = item.count;
-          haveTotal += item.count;
-          break;
-        case UserFlyerStatus.WANT:
-          wantTotal = item.count;
-          break;
+    const byUser = new Map(totals.map(({ _id, ...counts }) => [_id.toString(), counts]));
+    for (const user of users) {
+      const current = byUser.get(user._id.toString()) ?? emptyTotals;
+      if (
+        current.haveTotal !== user.haveTotal ||
+        current.tradeTotal !== user.tradeTotal ||
+        current.wantTotal !== user.wantTotal
+      ) {
+        await this.userService.update(user._id, current);
       }
     }
-
-    return { tradeTotal, wantTotal, haveTotal };
   }
 
-  async updateUserOffer(userTrade: Types.ObjectId | string, userWant: Types.ObjectId | string) {
-    const result = await this.model.aggregate([
-      { $match: { user: new Types.ObjectId(userTrade), status: UserFlyerStatus.TRADE } },
-      {
-        $lookup: {
-          from: 'userflyers',
-          let: { flyer: '$flyer' },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [
-                    { $eq: ['$flyer', '$$flyer'] },
-                    { $eq: ['$user', new Types.ObjectId(userWant)] },
-                    { $eq: ['$status', UserFlyerStatus.WANT] },
-                  ],
-                },
-              },
-            },
-          ],
-          as: 'wanted',
+  async refreshUserStats(userId: string) {
+    const [row] = await this.collectionTotals([new Types.ObjectId(userId)]);
+    const { haveTotal, tradeTotal, wantTotal } = row ?? emptyTotals;
+    await this.userService.update(userId, { haveTotal, tradeTotal, wantTotal });
+  }
+
+  private collectionTotals(ids?: Types.ObjectId[]) {
+    const { HAVE, TRADE, WANT } = UserFlyerStatus;
+    return this.model
+      .aggregate<Totals & { _id: Types.ObjectId }>([
+        { $match: { ...(ids ? { user: { $in: ids } } : {}), status: { $in: [HAVE, TRADE, WANT] } } },
+        {
+          $group: {
+            _id: '$user',
+            haveTotal: { $sum: { $cond: [{ $in: ['$status', [HAVE, TRADE]] }, 1, 0] } },
+            tradeTotal: { $sum: { $cond: [{ $eq: ['$status', TRADE] }, 1, 0] } },
+            wantTotal: { $sum: { $cond: [{ $eq: ['$status', WANT] }, 1, 0] } },
+          },
         },
-      },
-      { $match: { wanted: { $ne: [] } } },
-      { $count: 'count' },
-    ]);
-
-    return this.userOfferService.createOrUpdate(userTrade, userWant, result[0]?.count ?? 0);
-  }
-
-  async updateUserOffers(user: Types.ObjectId | string) {
-    const users = await this.userService.getAll();
-
-    for (const otherUser of users) {
-      if (otherUser._id.toString() !== user.toString()) {
-        await this.updateUserOffer(user, otherUser._id);
-        await this.updateUserOffer(otherUser._id, user);
-      }
-    }
+      ])
+      .exec();
   }
 
   async migrateUserFlyersFlyerName() {
@@ -338,57 +195,5 @@ export class UserFlyerService extends CrudService<UserFlyer, UserFlyerDto, Creat
       updated += result.modifiedCount;
     }
     console.log('Migration finished. Updated records', updated);
-  }
-
-  async migrateRemoveOrphanUserFlyers() {
-    console.log('Starting migration: removing orphan UserFlyers...');
-
-    const orphanIds = await this.model.aggregate([
-      {
-        $lookup: {
-          from: 'flyers',
-          localField: 'flyer',
-          foreignField: '_id',
-          as: 'flyerDoc',
-        },
-      },
-      {
-        $match: {
-          flyerDoc: { $size: 0 },
-        },
-      },
-      {
-        $project: { _id: 1 },
-      },
-    ]);
-
-    console.log(`Found ${orphanIds.length} orphan UserFlyers.`);
-
-    if (orphanIds.length === 0) {
-      console.log('✅ Nothing to delete.');
-      return;
-    }
-
-    const result = await this.model.deleteMany({
-      _id: { $in: orphanIds.map((d) => d._id) },
-    });
-
-    console.log(`✅ Migration finished. Deleted ${result.deletedCount} records.`);
-  }
-
-  async migrateCreateInitialUserOffers() {
-    console.log('Starting migration: creating user offers...');
-
-    const users = await this.userService.getAll();
-
-    for (const userTrade of users) {
-      for (const userWant of users) {
-        if (userTrade._id.toString() !== userWant._id.toString()) {
-          await this.updateUserOffer(userTrade._id, userWant._id);
-        }
-      }
-    }
-
-    console.log('✅ Migration finished. Created/updated user offers.');
   }
 }

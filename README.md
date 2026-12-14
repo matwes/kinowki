@@ -1,5 +1,18 @@
 # Kinowki
 
+## Live exchange
+
+`GET /user-offer` reads `userflyers` for the signed-in collector. The `trade` map counts flyers they offer that another collector wants. The `want` map counts the opposite direction. Both maps include zeros for other active collectors. The legacy `useroffers` collection is unused and stays intact.
+
+For `GET /user-flyer`, `trade-match` selects the other collector’s offers that I want, and `want-match` selects their requests that I can fulfil. Each page and its total come from the same aggregation. Personal matches require a signed-in collector. Public collection totals still include flyers available for trade.
+
+Run the following checks after `npm ci`. The integration suite uses a separate, randomly named database and removes it afterwards. Without `KINOWKI_TEST_MONGO_URL` the MongoDB suite is skipped.
+
+```sh
+npx jest --config apps/kinowki-web/jest.logic.config.ts --runInBand
+KINOWKI_TEST_MONGO_URL=mongodb://127.0.0.1:27017 npx jest --config apps/kinowki-api/jest.config.ts --runInBand
+```
+
 ## Browser sessions
 
 Deploy the API and web client together. Run `npm ci` after updating the dependencies. Existing bearer tokens stop working on rollout. Users sign in once to create a new browser session.

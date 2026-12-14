@@ -4,12 +4,15 @@
     [style.width.%]="40"
     dataKey="_id"
     stateStorage="local"
-    [value]="(value$ | async) ?? []"
+    [value]="collectors()"
     scrollHeight="flex"
     [scrollable]="true"
-    [rowHover]="true"
-    [lazy]="true"
-    (onLazyLoad)="lazyLoad($event)">
+    [rowHover]="true">
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="5">{{ usersError() ? 'Nie udało się pobrać użytkowników.' : 'Brak użytkowników' }}</td>
+      </tr>
+    </ng-template>
     <ng-template #header>
       <tr>
         <th [style.width.rem]="1"></th>
@@ -22,13 +25,13 @@
     <ng-template #body let-user>
       <tr class="table-row" [pSelectableRow]="user">
         <td class="pr-0">
-          @if(!user.isActive) {
+          @if(!user.isCurrent) {
           <a href="mailto:{{ user.email }}" class="mail-link" [pTooltip]="user.email">
             <i class="pi pi-envelope"></i>
           </a>
           }
         </td>
-        <td [class.font-bold]="user.isActive" class="py-0">
+        <td [class.font-bold]="user.isCurrent" class="py-0">
           <div class="user-name">{{ user.name }}</div>
           @if (user.city) {
           <div class="user-city">{{ user.city }}</div>
@@ -52,25 +55,26 @@
   </p-table>
   <div class="flex-none" [style.width.%]="2"></div>
   <p-dataview
-    #flyersView
     class="flex-auto overflow-hidden"
     dataKey="_id"
-    emptyMessage="Nie znaleziono pasujących ulotek"
-    [value]="(flyers$ | async) ?? []"
-    [totalRecords]="(flyersTotalRecords$ | async) ?? 0"
-    [rows]="20"
+    [emptyMessage]="pageError() ? 'Nie udało się pobrać ulotek.' : 'Nie znaleziono pasujących ulotek'"
+    [value]="flyers().data"
+    [totalRecords]="flyers().totalRecords"
+    [rows]="rows"
+    [first]="page().first"
+    [lazyLoadOnInit]="false"
     scrollHeight="flex"
     [paginator]="true"
     [lazy]="true"
     currentPageReportTemplate="{first}-{last} z {totalRecords}"
     [showCurrentPageReport]="true"
-    (onLazyLoad)="lazyLoadFlyers($event)">
+    (onLazyLoad)="changePage($event.first)">
     <ng-template #header>
       <div class="w-full text-center font-bold">{{ flyersTitle() }}</div>
     </ng-template>
     <ng-template #list let-flyers>
       <div class="flyers-grid">
-        @for(flyer of flyers; track $index) {
+        @for(flyer of flyers; track flyer._id) {
         <div class="flyer-wrapper">
           <div class="film-title">
             <div class="title">
@@ -80,9 +84,9 @@
               <span> • </span>
               } }
             </div>
-            <div class="date">{{ flyer.releases[0].date }}</div>
+            <div class="date">{{ flyer.releases[0]?.date }}</div>
           </div>
-          <app-flyer [flyer]="flyer" (statusChanged)="lazyLoadFlyers()" />
+          <app-flyer [flyer]="flyer" (statusChanged)="saved(flyer, $event)" />
         </div>
         }
       </div>

@@ -12,7 +12,6 @@ import { FlyerModule } from './flyer/flyer.module';
 import { TagModule } from './tag/tag.module';
 import { UserModule } from './user/user.module';
 import { UserFlyerModule } from './user-flyer/user-flyer.module';
-import { UserOfferModule } from './user-offer/user-offer.module';
 import { UnmarkedFlyersModule } from './unmarked-flyers/unmarked-flyers.module';
 import { FilmGroupModule } from './film-group/film-group.module';
 
@@ -30,7 +29,6 @@ import { FilmGroupModule } from './film-group/film-group.module';
     UnmarkedFlyersModule,
     UserFlyerModule,
     UserModule,
-    UserOfferModule,
   ],
   controllers: [],
   providers: [{ provide: APP_INTERCEPTOR, useClass: RequestValidation }],

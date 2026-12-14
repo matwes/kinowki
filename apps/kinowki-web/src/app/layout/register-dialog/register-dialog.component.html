@@ -9,8 +9,8 @@
     </div>
     @if (name.touched && name.invalid) {
     <div class="field col-12 text-center text-red-500">
-      @if(name.errors?.['required']) { Nazwa użytkownika jest wymagana } @if(name.errors?.['maxlength']) { Nazwa
-      użytkownika może mieć najwyżej 50 znaków }
+      @if(name.errors?.['required']) { Nazwa użytkownika jest wymagana }
+      @if(name.errors?.['maxlength']) { Nazwa użytkownika może mieć najwyżej 50 znaków }
     </div>
     }
     <div class="field col-12">

@@ -4,7 +4,6 @@ import { Test } from '@nestjs/testing';
 import { model, Types } from 'mongoose';
 
 import { UserFlyerStatus } from '@kinowki/shared';
-import { UserOfferService } from '../user-offer/user-offer.service';
 import { UserService } from '../user/user.service';
 import { UserFlyer, UserFlyerSchema } from './user-flyer.schema';
 import { UserFlyerService } from './user-flyer.service';
@@ -19,7 +18,6 @@ describe('User flyer update', () => {
         UserFlyerService,
         { provide: getModelToken(UserFlyer.name), useValue: flyers },
         { provide: UserService, useValue: {} },
-        { provide: UserOfferService, useValue: {} },
       ],
     }).compile();
     service = moduleRef.get(UserFlyerService);

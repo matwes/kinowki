@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
-import { CreateUserDto, UpdateUserDto, UserDto } from '@kinowki/shared';
-import { map, Observable, of } from 'rxjs';
+import { finalize, map, type Observable, of, shareReplay, tap } from 'rxjs';
+
+import type { CreateUserDto, UpdateUserDto, UserDto } from '@kinowki/shared';
+
 import { CrudService } from './crud.service';
 
 interface UserSettings {
@@ -15,26 +17,25 @@ interface UserSettings {
 export class UserService extends CrudService<UserDto, CreateUserDto, UpdateUserDto> {
   name = 'user';
 
-  private userNameMap: Map<string, string> | null = null;
-  private loadingPromise: Observable<Map<string, string>> | null = null;
+  private names?: Map<string, string>;
+  private pending?: Observable<{ users: UserDto[]; names: Map<string, string> }>;
+
+  // The table and every visible flyer popover can request the directory together.
+  private directory() {
+    return (this.pending ??= this.getAll().pipe(
+      map(({ data: users }) => ({ users, names: new Map(users.map((user) => [user._id, user.name])) })),
+      tap(({ names }) => (this.names = names)),
+      finalize(() => (this.pending = undefined)),
+      shareReplay({ bufferSize: 1, refCount: true })
+    ));
+  }
+
+  getCollectors() {
+    return this.directory().pipe(map(({ users }) => users));
+  }
 
   getUserMap() {
-    if (this.userNameMap) {
-      return of(this.userNameMap);
-    }
-
-    if (!this.loadingPromise) {
-      this.loadingPromise = this.getAll().pipe(
-        map((res) => {
-          const map = new Map<string, string>();
-          res.data.forEach((u) => map.set(u._id, u.name));
-          this.userNameMap = map;
-          return map;
-        })
-      );
-    }
-
-    return this.loadingPromise;
+    return this.names ? of(this.names) : this.directory().pipe(map(({ names }) => names));
   }
 
   getMe() {

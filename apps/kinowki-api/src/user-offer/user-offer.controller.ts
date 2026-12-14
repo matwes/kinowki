@@ -10,22 +10,9 @@ export class UserOfferController {
 
   @Get()
   async get(@CurrentUser() user: UserDto) {
-    const userId = user._id;
-    const userOffers = await this.userOfferService.getAll(undefined, {
-      $or: [{ userTrade: userId }, { userWant: userId }],
-    });
-    const trade: Record<string, number> = {};
-    const want: Record<string, number> = {};
-    for (const offer of userOffers) {
-      if (offer.userTrade.toString() === userId) {
-        trade[offer.userWant.toString()] = offer.count;
-      } else {
-        want[offer.userTrade.toString()] = offer.count;
-      }
-    }
     return {
       message: 'user offer found successfully',
-      data: { activeUser: userId, offers: { trade, want } },
+      data: await this.userOfferService.getOffers(user._id),
     };
   }
 }

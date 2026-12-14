@@ -122,7 +122,7 @@ export class FlyerController extends CrudController<Flyer, FlyerDto, CreateFlyer
   async delete(@Res() res: Response, @Param('id') id: string) {
     try {
       const deletedItem = await this.flyerService.delete(id);
-      const deleteUserFlyers = await this.userFlyerService.deleteMany({ flyer: id });
+      const deleteUserFlyers = await this.userFlyerService.removeForFlyer(id);
 
       console.log(`Flyer ${id} and ${deleteUserFlyers.deletedCount} user statuses deleted`);
 
