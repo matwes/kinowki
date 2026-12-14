@@ -5,7 +5,7 @@
   </div>
   <form [formGroup]="form" (ngSubmit)="save()">
     <p-card>
-      <ng-template pTemplate="title">Dane użytkownika</ng-template>
+      <ng-template #title>Dane użytkownika</ng-template>
       <div class="form-grid">
         <div class="field">
           <p-iftalabel>
@@ -31,7 +31,7 @@
       </div>
     </p-card>
     <p-card>
-      <ng-template pTemplate="title">Nieoznaczone ulotki</ng-template>
+      <ng-template #title>Nieoznaczone ulotki</ng-template>
       <div class="bulk-section">
         <div class="bulk-count">
           Pozostało: <strong>{{ unmarkedFlyersTotal() }}</strong>

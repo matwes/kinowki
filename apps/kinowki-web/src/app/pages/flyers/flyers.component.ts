@@ -231,7 +231,8 @@ export class FlyersComponent implements OnInit {
         this.filters$.next(filters);
 
         this.flyersView.first = first;
-        this.lazyLoad({ first, rows: 10 });
+        this.event = { first, rows: 10 };
+        this.lazyEvent.next(this.event);
       });
   }
 
@@ -318,7 +319,7 @@ export class FlyersComponent implements OnInit {
           '640px': '90vw',
         },
       })
-      .onClose.pipe(
+      ?.onClose.pipe(
         untilDestroyed(this),
         filter(notEmpty),
         tap(() => this.lazyLoad())

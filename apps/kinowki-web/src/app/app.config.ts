@@ -2,9 +2,8 @@ import { DatePipe, registerLocaleData } from '@angular/common';
 import { HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import localePl from '@angular/common/locales/pl';
 import { ApplicationConfig, inject, LOCALE_ID, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
-import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideRouter } from '@angular/router';
-import Aura from '@primeng/themes/aura';
+import Aura from '@primeuix/themes/aura';
 import { providePrimeNG } from 'primeng/config';
 import { catchError, throwError } from 'rxjs';
 
@@ -36,7 +35,6 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(appRoutes),
     provideAppInitializer(() => inject(AuthService).restoreSession()),
-    provideAnimationsAsync(),
     providePrimeNG({ theme: { preset: Aura, options: { darkModeSelector: '.darkmode' } } }),
     { provide: LOCALE_ID, useValue: 'pl' },
     DatePipe,

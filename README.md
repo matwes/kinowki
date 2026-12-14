@@ -1,5 +1,17 @@
 # Kinowki
 
+## Local build
+
+Use Node.js 24 and run `npm ci` at the workspace root. The web client uses Angular 21, PrimeNG 21 with the Aura theme and Zone.js. Both applications share Nx and TypeScript.
+
+```bash
+npm run build:web
+npm run build:api
+npx nx run-many -t lint
+```
+
+The client loads individual routes on demand. Serve all files from `dist/apps/kinowki-web/browser` and use `index.html` as the fallback for application routes.
+
 ## API startup and migrations
 
 The API validates configuration once before connecting to MongoDB. Set `MONGO_URL`, `FRONTEND_URL`, `JWT_ACTIVATION_SECRET`, `RESEND_API_KEY` and `RESEND_FROM`. Use HTTPS for the frontend outside localhost. `PORT` defaults to 3000 and accepts integers from 1 to 65535. Invalid settings stop startup and the error names the affected variables.

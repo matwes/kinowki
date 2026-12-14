@@ -21,7 +21,7 @@
         <i [class]="item.icon" [pTooltip]="item.tooltip" [showDelay]="400"></i>
       </ng-template>
     </p-selectButton>
-    <textarea pInputTextarea [autoResize]="true" formControlName="note" placeholder="Notatka..."></textarea>
+    <textarea pTextarea [autoResize]="true" formControlName="note" placeholder="Notatka..."></textarea>
     <p-button class="ml-auto" label="Zapisz" icon="pi pi-save" size="small" severity="contrast" type="submit" />
   </form>
 </p-popover>

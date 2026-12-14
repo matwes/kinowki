@@ -238,7 +238,7 @@ export class DistributorsComponent implements OnInit {
         closeOnEscape: false,
         modal: true,
       })
-      .onClose.pipe(
+      ?.onClose.pipe(
         untilDestroyed(this),
         filter(notEmpty),
         switchMap((data: CreateDistributorDto) =>

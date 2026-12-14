@@ -59,7 +59,7 @@ export class TagsComponent {
         closeOnEscape: false,
         modal: true,
       })
-      .onClose.pipe(
+      ?.onClose.pipe(
         untilDestroyed(this),
         filter(notEmpty),
         switchMap((data) => (item ? this.tagService.update(item._id, data) : this.tagService.create(data))),

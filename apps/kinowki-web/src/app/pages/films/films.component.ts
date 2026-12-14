@@ -16,6 +16,7 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import {
   BehaviorSubject,
+  EMPTY,
   Observable,
   Subject,
   combineLatest,
@@ -245,7 +246,7 @@ export class FilmsComponent implements OnInit {
               width: '90%',
               closeOnEscape: false,
               modal: true,
-            }).onClose
+            })?.onClose ?? EMPTY
         ),
         filter(notEmpty),
         tap(() => this.lazyLoad())

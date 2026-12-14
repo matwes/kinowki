@@ -59,7 +59,7 @@ export class FilmGroupsComponent {
         closeOnEscape: false,
         modal: true,
       })
-      .onClose.pipe(
+      ?.onClose.pipe(
         untilDestroyed(this),
         filter(notEmpty),
         switchMap((data) => (item ? this.filmGroupService.update(item._id, data) : this.filmGroupService.create(data))),

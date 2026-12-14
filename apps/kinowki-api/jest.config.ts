@@ -1,4 +1,4 @@
-export default {
+module.exports = {
   displayName: 'kinowki-api',
   preset: '../../jest.preset.js',
   testEnvironment: 'node',

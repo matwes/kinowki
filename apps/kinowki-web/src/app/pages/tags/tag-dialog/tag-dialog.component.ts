@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -17,7 +16,6 @@ import { TagDto } from '@kinowki/shared';
   templateUrl: './tag-dialog.component.html',
   imports: [
     ButtonModule,
-    CommonModule,
     DatePickerModule,
     IftaLabelModule,
     InputNumberModule,

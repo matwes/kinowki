@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -42,7 +41,6 @@ type ReleaseForm = FormGroup<{
   imports: [
     ButtonModule,
     CheckboxModule,
-    CommonModule,
     DatePickerModule,
     IftaLabelModule,
     InputNumberModule,

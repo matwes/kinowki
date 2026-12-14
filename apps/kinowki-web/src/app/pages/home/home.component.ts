@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -21,11 +21,11 @@ interface Flyer {
   imports: [FormsModule, RouterModule, ReleaseDatePipe],
 })
 export class HomeComponent {
+  private readonly router = inject(Router);
+  private readonly flyerService = inject(FlyerService);
   private readonly CDN_URL = environment.cdnUrl;
 
   searchQuery = '';
-
-  constructor(private router: Router, private flyerService: FlyerService) {}
 
   search(): void {
     const query = this.searchQuery.trim();

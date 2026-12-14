@@ -8,7 +8,7 @@ import { MenuItem, MessageService, PrimeIcons } from 'primeng/api';
 import { DialogService, DynamicDialogConfig } from 'primeng/dynamicdialog';
 import { MenuModule } from 'primeng/menu';
 import { ToastModule } from 'primeng/toast';
-import { of, switchMap } from 'rxjs';
+import { EMPTY, switchMap } from 'rxjs';
 
 import { AuthService } from '../../services';
 import { LoginDialogComponent } from '../login-dialog';
@@ -79,15 +79,15 @@ export class SidebarComponent {
 
     this.dialogService
       .open(LoginDialogComponent, dialogOptions)
-      .onClose.pipe(
+      ?.onClose.pipe(
         untilDestroyed(this),
         switchMap((data) => {
           if (data?.register) {
-            return this.dialogService.open(RegisterDialogComponent, dialogOptions).onClose;
+            return this.dialogService.open(RegisterDialogComponent, dialogOptions)?.onClose ?? EMPTY;
           } else if (data?.forgotPassword) {
-            return this.dialogService.open(ForgotPasswordDialogComponent, dialogOptions).onClose;
+            return this.dialogService.open(ForgotPasswordDialogComponent, dialogOptions)?.onClose ?? EMPTY;
           } else {
-            return of(null);
+            return EMPTY;
           }
         })
       )
