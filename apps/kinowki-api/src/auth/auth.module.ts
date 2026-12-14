@@ -3,6 +3,8 @@ import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { MongooseModule } from '@nestjs/mongoose';
 
+import { RateLimit, RateLimitSchema } from './rate-limit.schema';
+import { RateLimitService } from './rate-limit.service';
 import { UserModule } from '../user/user.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -15,7 +17,10 @@ import { SessionService } from './session.service';
 @Module({
   imports: [
     UserModule,
-    MongooseModule.forFeature([{ name: Session.name, schema: SessionSchema }]),
+    MongooseModule.forFeature([
+      { name: Session.name, schema: SessionSchema },
+      { name: RateLimit.name, schema: RateLimitSchema },
+    ]),
     JwtModule.registerAsync({
       useFactory: () => {
         const secret = process.env.JWT_ACTIVATION_SECRET;
@@ -24,7 +29,14 @@ import { SessionService } from './session.service';
       },
     }),
   ],
-  providers: [AuthService, MailService, SessionBrowser, SessionService, { provide: APP_GUARD, useClass: SessionGuard }],
+  providers: [
+    RateLimitService,
+    AuthService,
+    MailService,
+    SessionBrowser,
+    SessionService,
+    { provide: APP_GUARD, useClass: SessionGuard },
+  ],
   controllers: [AuthController],
 })
 export class AuthModule {}

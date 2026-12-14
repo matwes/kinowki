@@ -10,6 +10,7 @@ import {
   UserFlyerFilter,
   UserFlyerStatus,
 } from '@kinowki/shared';
+
 import { CrudService } from '../utils';
 import { UserFlyer } from './user-flyer.schema';
 import { UserService } from '../user/user.service';
@@ -40,6 +41,7 @@ export class UserFlyerService extends CrudService<UserFlyer, UserFlyerDto, Creat
           upsert: true,
           new: true,
           setDefaultsOnInsert: true,
+          runValidators: true,
         }
       )
     ).toObject<UserFlyerDto>();
@@ -65,7 +67,7 @@ export class UserFlyerService extends CrudService<UserFlyer, UserFlyerDto, Creat
   }
 
   updateFlyerName(flyer: string | Types.ObjectId, flyerName: string) {
-    return this.model.updateMany({ flyer }, { $set: { flyerName } });
+    return this.model.updateMany({ flyer }, { $set: { flyerName } }, { runValidators: true });
   }
 
   async getAllWithReleases(
@@ -123,7 +125,7 @@ export class UserFlyerService extends CrudService<UserFlyer, UserFlyerDto, Creat
           },
           { $match: { match: { $ne: [] } } },
           { $unset: 'match' },
-          { $sort: { flyerName: -1 } },
+          { $sort: { flyerName: -1, _id: 1 } },
           ...(params ? [{ $skip: params.first }, { $limit: params.rows }] : []),
           {
             $lookup: {
@@ -185,7 +187,7 @@ export class UserFlyerService extends CrudService<UserFlyer, UserFlyerDto, Creat
           path: 'flyer',
           populate: [{ path: 'tags' }, { path: 'releases', populate: [{ path: 'film' }] }],
         })
-        .sort({ flyerName: -1 });
+        .sort({ flyerName: -1, _id: 1 });
 
       if (params) {
         query = query.limit(params.rows).skip(params.first);
@@ -321,33 +323,21 @@ export class UserFlyerService extends CrudService<UserFlyer, UserFlyerDto, Creat
 
     const userFlyers = await this.model
       .find({}, { flyer: 1 })
-      .populate({ path: 'flyer', select: { sortDate: 1, sortName: 1 } })
+      .populate<{ flyer: Pick<FlyerDto, 'sortDate' | 'sortName'> | null }>({
+        path: 'flyer',
+        select: { sortDate: 1, sortName: 1 },
+      })
       .lean();
     console.log(`Found ${userFlyers.length} UserFlyers to update.`);
 
-    const ops = userFlyers
-      .filter(
-        (userFlyer) =>
-          (userFlyer.flyer as unknown as FlyerDto)?.sortDate && (userFlyer.flyer as unknown as FlyerDto)?.sortName
-      )
-      .map((userFlyer) => ({
-        updateOne: {
-          filter: { _id: userFlyer._id },
-          update: {
-            $set: {
-              flyerName: `${(userFlyer.flyer as unknown as FlyerDto).sortDate} ${
-                (userFlyer.flyer as unknown as FlyerDto).sortName
-              }`,
-            },
-          },
-        },
-      }));
-
-    if (ops.length) {
-      await this.model.bulkWrite(ops);
+    let updated = 0;
+    for (const { _id, flyer: item } of userFlyers) {
+      if (!item?.sortDate || !item.sortName) continue;
+      const flyerName = item.sortDate + ' ' + item.sortName;
+      const result = await this.model.updateOne({ _id }, { $set: { flyerName } }, { runValidators: true });
+      updated += result.modifiedCount;
     }
-
-    console.log(`✅ Migration finished. Updated ${ops.length} records.`);
+    console.log('Migration finished. Updated records', updated);
   }
 
   async migrateRemoveOrphanUserFlyers() {

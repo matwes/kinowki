@@ -2,6 +2,9 @@ import { Controller, Get, HttpStatus, Param, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 
 import type { CreateFilmGroupDto, FilmGroupDto, UpdateFilmGroupDto } from '@kinowki/shared';
+
+import { CrudBodies } from '../validation/request-validation';
+import { namedBodies } from '../validation/schemas';
 import { CrudController, errorHandler, sortFlyers } from '../utils';
 import { FilmGroup } from './film-group.schema';
 import { FilmGroupService } from './film-group.service';
@@ -11,6 +14,7 @@ import { ReleaseService } from '../release/release.service';
 import { FlyerService } from '../flyer/flyer.service';
 import { UserFlyerService } from '../user-flyer/user-flyer.service';
 
+@CrudBodies(namedBodies)
 @Controller('film-group')
 export class FilmGroupController extends CrudController<
   FilmGroup,

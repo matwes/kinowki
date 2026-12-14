@@ -43,8 +43,9 @@ export class LoginDialogComponent {
         this.ref.close({ loggedIn: true });
       },
       error: (err: HttpErrorResponse) => {
-        console.error(err);
-        if (err.status === 401) {
+        if (err.status === 429) {
+          this.error.set('Za dużo prób. Spróbuj ponownie później.');
+        } else if (err.status === 401) {
           this.error.set('Niepoprawny e-mail lub hasło');
         } else if (err.status === 403) {
           this.error.set('Konto nie zostało aktywowane. Sprawdź swoją skrzynkę mailową');

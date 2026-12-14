@@ -1,18 +1,9 @@
-import {
-  Body,
-  Delete,
-  Get,
-  HttpStatus,
-  Param,
-  ParseIntPipe,
-  Post,
-  Put,
-  Query,
-  Req,
-  Res,
-  UseGuards,
-} from '@nestjs/common';
+import type { z } from 'zod';
+import { Body, Delete, Get, HttpStatus, Param, Post, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { Response } from 'express';
+
+import { QuerySchema } from '../validation/request-validation';
+import { pageQuery } from '../validation/schemas';
 import { AdminGuard } from './admin.guard';
 import { CrudService } from './crud.service';
 import { errorHandler } from './error-handler';
@@ -51,14 +42,9 @@ export abstract class CrudController<Schema, BaseDto, CreateDto, UpdateDto> {
   }
 
   @Get()
-  async getAll(
-    @Req() req,
-    @Res() res: Response,
-    @Query('first', new ParseIntPipe({ optional: true })) first?: number,
-    @Query('rows', new ParseIntPipe({ optional: true })) rows?: number
-  ) {
+  @QuerySchema(pageQuery)
+  async getAll(@Req() req, @Res() res: Response, @Query() params: z.infer<typeof pageQuery>) {
     try {
-      const params = rows ? { first: first || 0, rows } : undefined;
       const [data, totalRecords] = await Promise.all([this.crudService.getAll(params), this.crudService.count()]);
       res.status(HttpStatus.OK).json({
         message: `All ${this.name} data found successfully`,

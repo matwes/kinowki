@@ -15,6 +15,23 @@ Deploy the API and web client together. Run `npm ci` after updating the dependen
 | User | 30 days | 180 days |
 | Administrator | 7 days | 30 days |
 
+## API validation and request limits
+
+Run `npm ci` and deploy both applications together. The API rejects invalid IDs, unknown fields, unsupported filters and invalid pagination with HTTP 400. Paginated lists default to 100 records. Use `first` from 0 to 1,000,000 and `rows` from 1 to 100. The web client loads further pages for selectors and calendar views.
+
+The API stores rolling counters in MongoDB with a TTL index. HTTP 429 includes `Retry-After` in seconds. Email keys ignore case and surrounding whitespace.
+
+| Operation | Limit | Window |
+| --- | --- | --- |
+| Failed login | 5 per email and 20 per IP | 15 minutes |
+| Registration | 5 per IP | 1 hour |
+| Password reset email | 3 per email | 1 hour |
+| New password submission | 5 per IP | 15 minutes |
+
+For direct connections leave `TRUSTED_PROXY_CIDRS` unset. Behind a reverse proxy, set it to the comma-separated IP addresses or CIDR ranges of the trusted proxies. Ensure the proxy supplies the actual client IP in `X-Forwarded-For`. Otherwise all clients behind the same proxy share an IP limit.
+
+Password reset links remain valid for 15 minutes and can be used once. At startup the API replaces legacy plaintext tokens with SHA-256 digests without changing their expiry. Retire old API instances during rollout so that they cannot write plaintext tokens again.
+
 Run `npx nx test kinowki-api --runInBand` for unit tests. Run `npx nx e2e kinowki-api-e2e` with a local test API already running on `HOST` and `PORT` (defaults are `localhost` and `3000`).
 
 <a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>

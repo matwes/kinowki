@@ -14,7 +14,10 @@ export abstract class CrudService<Schema, BaseDto, CreateDto, UpdateDto> {
   }
 
   async update(id: string | Types.ObjectId, updateDto: UpdateDto) {
-    const existingItem = await this.model.findByIdAndUpdate(id, updateDto, { new: true }).lean<BaseDto>().exec();
+    const existingItem = await this.model
+      .findByIdAndUpdate(id, { $set: updateDto }, { new: true, runValidators: true })
+      .lean<BaseDto>()
+      .exec();
     if (!existingItem) {
       throw new NotFoundException(`${this.name} #${id} not found`);
     }
@@ -29,7 +32,7 @@ export abstract class CrudService<Schema, BaseDto, CreateDto, UpdateDto> {
     }
 
     const itemData = await query
-      .sort({ [this.sortKey]: this.sortOrder })
+      .sort({ [this.sortKey]: this.sortOrder, _id: 1 })
       .collation({ locale: 'pl', strength: 1 })
       .lean<BaseDto[]>()
       .exec();

@@ -10,6 +10,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 
+import { hashResetToken } from '../user/reset-token';
 import { toUserDto, UserService } from '../user/user.service';
 import { MailService } from './mail.service';
 import { SessionService } from './session.service';
@@ -88,15 +89,14 @@ export class AuthService {
     if (user) {
       try {
         const token = crypto.randomBytes(32).toString('hex');
-        user.resetPasswordToken = token;
+        user.resetPasswordToken = hashResetToken(token);
         user.resetPasswordExpires = new Date(Date.now() + 1000 * 60 * 15);
         await user.save();
 
         const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
         await this.mailService.sendResetPassword(user.email, resetUrl);
-      } catch (err) {
-        this.logger.error(`Error while requesting resetting user password`, err);
-        throw new BadRequestException('Error while requesting resetting user password');
+      } catch {
+        this.logger.error('Password reset delivery failed');
       }
     }
 

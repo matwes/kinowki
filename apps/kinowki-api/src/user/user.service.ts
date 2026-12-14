@@ -1,9 +1,11 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcrypt';
 import type { FilterQuery, Model, Types } from 'mongoose';
 
 import type { CreateUserDto, UpdateUserDto, UserDto } from '@kinowki/shared';
+
+import { hashResetToken } from './reset-token';
 import { CrudService } from '../utils';
 import { User, type UserDocument } from './user.schema';
 
@@ -31,12 +33,28 @@ export function toUserDto(user: UserDocument): UserDto {
 }
 
 @Injectable()
-export class UserService extends CrudService<User, UserDto, CreateUserDto, UpdateUserDto> {
+export class UserService extends CrudService<User, UserDto, CreateUserDto, UpdateUserDto> implements OnModuleInit {
   name = 'user';
   sortKey = 'name';
 
   constructor(@InjectModel(User.name) model: Model<User>) {
     super(model);
+  }
+
+  async onModuleInit() {
+    // Migrate old links without overwriting a concurrent reset or token replacement.
+    const legacy = this.model
+      .find({ resetPasswordToken: /^[a-f0-9]{64}$/ })
+      .select('_id +resetPasswordToken')
+      .lean()
+      .cursor();
+    for await (const { _id, resetPasswordToken } of legacy) {
+      await this.model.updateOne(
+        { _id, resetPasswordToken },
+        { $set: { resetPasswordToken: hashResetToken(resetPasswordToken) } },
+        { runValidators: true }
+      );
+    }
   }
 
   override async create(createDto: CreateUserDto) {
@@ -70,7 +88,7 @@ export class UserService extends CrudService<User, UserDto, CreateUserDto, Updat
     }
 
     const itemData = await query
-      .sort({ [this.sortKey]: this.sortOrder })
+      .sort({ [this.sortKey]: this.sortOrder, _id: 1 })
       .collation({ locale: 'pl', strength: 1 })
       .select(publicFields)
       .lean<UserDto[]>()
@@ -102,17 +120,19 @@ export class UserService extends CrudService<User, UserDto, CreateUserDto, Updat
   }
 
   async resetPassword(token: string, newPassword: string) {
+    const resetPasswordToken = hashResetToken(token);
+    if (!(await this.model.exists({ resetPasswordToken, resetPasswordExpires: { $gt: new Date() } }))) return null;
     const password = await hashPassword(newPassword);
     // Consume the token and invalidate all earlier sessions in the same write.
     return this.model
       .findOneAndUpdate(
-        { resetPasswordToken: token, resetPasswordExpires: { $gt: new Date() } },
+        { resetPasswordToken, resetPasswordExpires: { $gt: new Date() } },
         {
           $set: { password },
           $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 },
           $inc: { sessionVersion: 1 },
         },
-        { new: true }
+        { new: true, runValidators: true }
       )
       .select('_id sessionVersion')
       .exec();

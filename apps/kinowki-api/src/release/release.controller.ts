@@ -1,8 +1,12 @@
-import { Controller, Get, HttpStatus, ParseIntPipe, Query, Req, Res } from '@nestjs/common';
+import type { z } from 'zod';
+import { Controller, Get, HttpStatus, Query, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { type FilterQuery, Types } from 'mongoose';
 
 import type { CreateReleaseDto, ReleaseDto, UpdateReleaseDto } from '@kinowki/shared';
+
+import { CrudBodies, QuerySchema } from '../validation/request-validation';
+import { releaseBodies, releaseQuery } from '../validation/schemas';
 import { FlyerService } from '../flyer/flyer.service';
 import { CrudController, errorHandler, getRegex, sortFlyers } from '../utils';
 import { Release } from './release.schema';
@@ -10,6 +14,7 @@ import { ReleaseService } from './release.service';
 import type { SessionRequest } from '../auth/current-user';
 import { UserFlyerService } from '../user-flyer/user-flyer.service';
 
+@CrudBodies(releaseBodies)
 @Controller('release')
 export class ReleaseController extends CrudController<Release, ReleaseDto, CreateReleaseDto, UpdateReleaseDto> {
   name = 'release';
@@ -23,18 +28,13 @@ export class ReleaseController extends CrudController<Release, ReleaseDto, Creat
   }
 
   @Get()
+  @QuerySchema(releaseQuery)
   override async getAll(
     @Req() req: SessionRequest,
     @Res() res: Response,
-    @Query('first', new ParseIntPipe({ optional: true })) first?: number,
-    @Query('rows', new ParseIntPipe({ optional: true })) rows?: number,
-    @Query('year', new ParseIntPipe({ optional: true })) year?: number,
-    @Query('month', new ParseIntPipe({ optional: true })) month?: number,
-    @Query('film') film?: string,
-    @Query('distributor') distributor?: string
+    @Query() { year, month, film, distributor, ...params }: z.infer<typeof releaseQuery>
   ) {
     try {
-      const params = rows ? { first: first || 0, rows } : undefined;
       const filters: FilterQuery<Release> = {};
       let revertDateSort = false;
 
@@ -57,10 +57,7 @@ export class ReleaseController extends CrudController<Release, ReleaseDto, Creat
         revertDateSort = true;
       }
 
-      const [data, totalRecords] = await Promise.all([
-        this.releaseService.getAllWithFilms(params, filters, revertDateSort),
-        this.crudService.count(filters),
-      ]);
+      const { data, totalRecords } = await this.releaseService.getAllWithFilms(params, filters, revertDateSort);
 
       const extendedData = await Promise.all(
         data.map(async (release) => {

@@ -1,8 +1,12 @@
-import { Controller, Get, HttpStatus, ParseIntPipe, Query, Req, Res } from '@nestjs/common';
+import type { z } from 'zod';
+import { Controller, Get, HttpStatus, Query, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import type { FilterQuery } from 'mongoose';
 
 import type { CreateFilmDto, FilmDto, UpdateFilmDto } from '@kinowki/shared';
+
+import { CrudBodies, QuerySchema } from '../validation/request-validation';
+import { filmBodies, filmQuery } from '../validation/schemas';
 import type { SessionRequest } from '../auth/current-user';
 import { FlyerService } from '../flyer/flyer.service';
 import { ReleaseService } from '../release/release.service';
@@ -11,6 +15,7 @@ import { CrudController, errorHandler, getRegex, sortFlyers } from '../utils';
 import { Film } from './film.schema';
 import { FilmService } from './film.service';
 
+@CrudBodies(filmBodies)
 @Controller('film')
 export class FilmController extends CrudController<Film, FilmDto, CreateFilmDto, UpdateFilmDto> {
   name = 'film';
@@ -25,23 +30,19 @@ export class FilmController extends CrudController<Film, FilmDto, CreateFilmDto,
   }
 
   @Get()
+  @QuerySchema(filmQuery)
   override async getAll(
     @Req() req: SessionRequest,
     @Res() res: Response,
-    @Query('first', new ParseIntPipe({ optional: true })) first?: number,
-    @Query('rows', new ParseIntPipe({ optional: true })) rows?: number,
-    @Query('title') title?: string,
-    @Query('genres') genres?: string,
-    @Query('letter') letter?: string
+    @Query() { title, genres, letter, ...params }: z.infer<typeof filmQuery>
   ) {
     try {
-      const params = rows ? { first: first || 0, rows } : undefined;
       const filters: FilterQuery<Film> = {
         ...(letter ? { firstLetter: letter.toUpperCase() } : {}),
         ...(title
           ? { $or: [{ title: { $regex: getRegex(title) } }, { originalTitle: { $regex: getRegex(title) } }] }
           : {}),
-        ...(genres ? { genres: { $all: genres.split(',').map((g) => Number(g)) } } : {}),
+        ...(genres ? { genres: { $all: genres } } : {}),
       };
 
       const [data, totalRecords] = await Promise.all([

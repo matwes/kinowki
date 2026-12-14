@@ -30,15 +30,7 @@ import {
   tap,
 } from 'rxjs';
 
-import {
-  CreateReleaseDto,
-  DistributorDto,
-  FilmDto,
-  FilmGroupDto,
-  UpdateDistributorDto,
-  UpdateReleaseDto,
-  genres,
-} from '@kinowki/shared';
+import { CreateReleaseDto, DistributorDto, FilmDto, FilmGroupDto, genres } from '@kinowki/shared';
 import { CrudService, DistributorService, FilmGroupService, FilmService, ReleaseService } from '../../services';
 import {
   DistributorBadgeComponent,
@@ -252,19 +244,17 @@ export class FilmsComponent implements OnInit {
             }).onClose
         ),
         filter(notEmpty),
-        switchMap((data) =>
-          (item ? this.filmService.update(item._id, data) : this.filmService.create(data)).pipe(
-            switchMap((res) =>
-              forkJoin(
-                (data.releases as (CreateReleaseDto | UpdateReleaseDto)[])
-                  .map((release) => ({ ...release, film: res.data._id }))
-                  .map((release) =>
-                    this.isCreateDto(release)
-                      ? this.releaseService.create({ ...release })
-                      : this.releaseService.update(release._id, release)
-                  )
-              )
-            )
+        switchMap(({ releases, ...film }) =>
+          (item ? this.filmService.update(item._id, film) : this.filmService.create(film)).pipe(
+            switchMap(({ data }) => {
+              const requests = (releases as (Omit<CreateReleaseDto, 'film'> & { _id?: string })[]).map(
+                ({ _id, ...release }) => {
+                  const dto = { ...release, film: data._id };
+                  return _id ? this.releaseService.update(_id, { ...dto, _id }) : this.releaseService.create(dto);
+                }
+              );
+              return requests.length ? forkJoin(requests) : of([]);
+            })
           )
         ),
         tap(() => this.lazyLoad())
@@ -294,10 +284,6 @@ export class FilmsComponent implements OnInit {
           });
       },
     });
-  }
-
-  private isCreateDto(dto: CreateReleaseDto | UpdateReleaseDto): dto is CreateReleaseDto {
-    return !(dto as UpdateDistributorDto)._id;
   }
 
   private getCachedList<A, B, C>(

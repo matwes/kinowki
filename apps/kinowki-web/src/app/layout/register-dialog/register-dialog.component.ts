@@ -24,7 +24,7 @@ export class RegisterDialogComponent {
 
   form = this.fb.group(
     {
-      name: ['', Validators.required],
+      name: ['', [Validators.required, Validators.maxLength(50)]],
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(8), Validators.pattern(/\d/)]],
       confirmPassword: ['', Validators.required],
@@ -59,8 +59,9 @@ export class RegisterDialogComponent {
         this.ref.close({ registered: true });
       },
       error: (err: HttpErrorResponse) => {
-        console.error(err);
-        if (err.status === 409) {
+        if (err.status === 429) {
+          this.error.set('Za dużo prób. Spróbuj ponownie później.');
+        } else if (err.status === 409) {
           this.error.set('Użytkownik o podanym adresie e-mail już istnieje');
         } else {
           this.error.set('Wystąpił błąd podczas rejestracji');

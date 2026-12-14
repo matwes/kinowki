@@ -1,6 +1,7 @@
+import { EMPTY, expand, reduce } from 'rxjs';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { TableLazyLoadEvent } from 'primeng/table';
-import { notEmpty } from '../utils';
+import { notEmpty } from '../utils/not-empty';
 import { environment } from '../../environments/environment';
 import { inject } from '@angular/core';
 
@@ -22,11 +23,22 @@ export abstract class CrudService<Model, CreateDto, UpdateDto> {
   }
 
   getAll(params?: TableLazyLoadEvent) {
-    return this.httpClient.get<{
-      message: string;
-      data: Model[];
-      totalRecords: number;
-    }>(this.url, { params: this.buildQueryParams(params) });
+    const pageSize = params?.rows || 100;
+    const query = this.buildQueryParams({ ...params, rows: pageSize });
+    const page = (first: number) =>
+      this.httpClient.get<{ message: string; data: Model[]; totalRecords: number }>(this.url, {
+        params: query.set('first', first),
+      });
+    const start = params?.first ?? 0;
+    if (params?.rows) return page(start);
+    // Selectors and calendar views require all matches, even when the API caps a page.
+    return page(start).pipe(
+      expand((result, index) => {
+        const next = start + (index + 1) * pageSize;
+        return result.data.length && next < result.totalRecords ? page(next) : EMPTY;
+      }),
+      reduce((all, result) => ({ ...result, data: all.data.concat(result.data) }))
+    );
   }
 
   get(id: string) {
@@ -47,7 +59,7 @@ export abstract class CrudService<Model, CreateDto, UpdateDto> {
     if (params.first != null) {
       httpParams = httpParams.set('first', params.first.toString());
     }
-    if (params.rows != null) {
+    if (params.rows) {
       httpParams = httpParams.set('rows', params.rows.toString());
     }
     if (params.filters) {

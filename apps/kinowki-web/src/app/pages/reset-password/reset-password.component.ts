@@ -1,3 +1,4 @@
+import type { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -67,11 +68,14 @@ export class ResetPasswordComponent implements OnInit {
           });
           setTimeout(() => this.router.navigate(['/ulotki']), 3000);
         },
-        error: () => {
+        error: (err: HttpErrorResponse) => {
           this.messageService.add({
             severity: 'error',
             summary: 'Błąd',
-            detail: 'Wystąpił problem podczas resetowania hasła.',
+            detail:
+              err.status === 429
+                ? 'Za dużo prób. Spróbuj ponownie później.'
+                : 'Wystąpił problem podczas resetowania hasła.',
             life: 3000,
           });
           this.disableButton.set(false);

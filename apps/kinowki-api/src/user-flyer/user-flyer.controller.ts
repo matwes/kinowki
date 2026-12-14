@@ -1,20 +1,18 @@
-import { Body, Controller, Get, HttpStatus, Param, ParseIntPipe, Post, Put, Query, Req, Res } from '@nestjs/common';
+import type { z } from 'zod';
+import { Body, Controller, Get, HttpStatus, Param, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 
-import type {
-  CreateUserFlyerDto,
-  FlyerDto,
-  UpdateUserFlyerDto,
-  UserDto,
-  UserFlyerDto,
-  UserFlyerFilter,
-} from '@kinowki/shared';
+import type { CreateUserFlyerDto, FlyerDto, UpdateUserFlyerDto, UserDto, UserFlyerDto } from '@kinowki/shared';
+
+import { CrudBodies, QuerySchema } from '../validation/request-validation';
+import { userFlyerBodies, userFlyerQuery } from '../validation/schemas';
 import { CrudController, errorHandler } from '../utils';
 import type { UserFlyer } from './user-flyer.schema';
 import { UserFlyerService } from './user-flyer.service';
 import { CurrentUser, type SessionRequest } from '../auth/current-user';
 import { UserService } from '../user/user.service';
 
+@CrudBodies(userFlyerBodies)
 @Controller('user-flyer')
 export class UserFlyerController extends CrudController<
   UserFlyer,
@@ -30,37 +28,28 @@ export class UserFlyerController extends CrudController<
   }
 
   @Get()
+  @QuerySchema(userFlyerQuery)
   override async getAll(
     @Req() req: SessionRequest,
     @Res() res: Response,
-    @Query('first', new ParseIntPipe({ optional: true })) first?: number,
-    @Query('rows', new ParseIntPipe({ optional: true })) rows?: number,
-    @Query('user') userId?: string,
-    @Query('state') state?: UserFlyerFilter
+    @Query() { user: userId, state, ...params }: z.infer<typeof userFlyerQuery>
   ) {
-    if (!state || !userId) {
-      console.error('Getting user flyers', 'No state (', state, ') or user id (', userId, ') in request');
-      res.status(404).json({ message: 'Brak statusu lub od użytkownika!' });
-    } else {
-      try {
-        const params = rows ? { first: first || 0, rows } : undefined;
+    try {
+      const result = await this.userFlyerService.getAllWithReleases(state, userId, req.user?._id, params);
 
-        const result = await this.userFlyerService.getAllWithReleases(state, userId, req.user?._id, params);
+      const flyers = result.data.map((userFlyer) => userFlyer.flyer as unknown as FlyerDto);
 
-        const flyers = result.data.map((userFlyer) => userFlyer.flyer as unknown as FlyerDto);
-
-        if (result.data.length) {
-          await this.userFlyerService.addUserStatus(req.user?._id, flyers);
-        }
-
-        res.status(HttpStatus.OK).json({
-          message: `All ${this.name} data found successfully`,
-          data: flyers,
-          totalRecords: result.totalRecords,
-        });
-      } catch (err) {
-        errorHandler(res, err, 'Getting user flyers');
+      if (result.data.length) {
+        await this.userFlyerService.addUserStatus(req.user?._id, flyers);
       }
+
+      res.status(HttpStatus.OK).json({
+        message: `All ${this.name} data found successfully`,
+        data: flyers,
+        totalRecords: result.totalRecords,
+      });
+    } catch (err) {
+      errorHandler(res, err, 'Getting user flyers');
     }
   }
 

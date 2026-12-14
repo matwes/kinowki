@@ -9,7 +9,8 @@
     </div>
     @if (name.touched && name.invalid) {
     <div class="field col-12 text-center text-red-500">
-      @if(name.errors?.['required']) { Nazwa użytkownika jest wymagane }
+      @if(name.errors?.['required']) { Nazwa użytkownika jest wymagana } @if(name.errors?.['maxlength']) { Nazwa
+      użytkownika może mieć najwyżej 50 znaków }
     </div>
     }
     <div class="field col-12">
@@ -20,7 +21,7 @@
     </div>
     @if (email.touched && email.invalid) {
     <div class="field col-12 text-center text-red-500">
-      @if(email.errors?.['required']) { E-mail jest wymagany } @if(password.errors?.['pattern']) {Niepoprawny e-mail}
+      @if(email.errors?.['required']) { E-mail jest wymagany } @if(email.errors?.['email']) {Niepoprawny e-mail}
     </div>
     }
     <div class="field col-12">

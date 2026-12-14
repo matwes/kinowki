@@ -78,7 +78,8 @@ export class SessionService {
     // Only the first of several concurrent requests renews the cookie.
     const result = await this.sessions.updateOne(
       { _id: session._id, lastActivityAt: session.lastActivityAt },
-      { $set: { lastActivityAt: now, expiresAt, absoluteExpiresAt: new Date(deadline) } }
+      { $set: { lastActivityAt: now, expiresAt, absoluteExpiresAt: new Date(deadline) } },
+      { runValidators: true }
     );
     return { user, renewedUntil: result.modifiedCount ? expiresAt : undefined };
   }

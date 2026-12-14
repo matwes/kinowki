@@ -24,3 +24,20 @@ describe('Session authentication', () => {
     expect(Array.isArray(response.data.data)).toBe(true);
   });
 });
+
+describe('Catalogue request validation', () => {
+  it.each([
+    '/tag?rows=0',
+    '/tag?rows=101',
+    '/tag?rows=1&rows=2',
+    '/user?first=-1',
+    '/film?genres=unknown',
+    '/flyer?sort=4',
+    '/film-group/film/invalid',
+    '/release?year=2026&month=13',
+    '/distributor?unknown=1',
+    '/user-flyer?state=have',
+  ])('returns 400 for %s', async (path) => {
+    await expect(axios.get(path)).rejects.toMatchObject({ response: { status: 400 } });
+  });
+});

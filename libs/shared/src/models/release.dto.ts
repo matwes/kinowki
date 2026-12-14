@@ -5,7 +5,7 @@ import { FlyerDto } from './flyer.dto';
 export interface CreateReleaseDto {
   film: string;
   date: string;
-  distributors: number[];
+  distributors: string[];
   releaseType: number;
   note?: string;
 }

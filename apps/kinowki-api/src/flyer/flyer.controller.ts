@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import {
   Body,
   Controller,
@@ -6,7 +7,6 @@ import {
   HttpStatus,
   Logger,
   Param,
-  ParseIntPipe,
   Put,
   Query,
   Req,
@@ -17,12 +17,16 @@ import type { Response } from 'express';
 import type { FilterQuery } from 'mongoose';
 
 import type { CreateFlyerDto, FlyerDto, UpdateFlyerDto } from '@kinowki/shared';
+
+import { CrudBodies, QuerySchema } from '../validation/request-validation';
+import { flyerBodies, flyerQuery } from '../validation/schemas';
 import type { SessionRequest } from '../auth/current-user';
 import { UserFlyerService } from '../user-flyer/user-flyer.service';
 import { AdminGuard, CrudController, errorHandler, getRegex } from '../utils';
 import { Flyer } from './flyer.schema';
 import { FlyerService } from './flyer.service';
 
+@CrudBodies(flyerBodies)
 @Controller('flyer')
 export class FlyerController extends CrudController<Flyer, FlyerDto, CreateFlyerDto, UpdateFlyerDto> {
   private readonly logger = new Logger(FlyerController.name);
@@ -70,25 +74,19 @@ export class FlyerController extends CrudController<Flyer, FlyerDto, CreateFlyer
   }
 
   @Get()
+  @QuerySchema(flyerQuery)
   override async getAll(
     @Req() req: SessionRequest,
     @Res() res: Response,
-    @Query('first', new ParseIntPipe({ optional: true })) first?: number,
-    @Query('rows', new ParseIntPipe({ optional: true })) rows?: number,
-    @Query('sort', new ParseIntPipe({ optional: true })) flyerSort?: 1 | 2 | 3,
-    @Query('filterName') filterName?: string,
-    @Query('flyerKind') flyerKind?: string,
-    @Query('flyerType') flyerType?: string,
-    @Query('flyerSize') flyerSize?: string,
-    @Query('flyerTags') flyerTags?: string
+    @Query()
+    { sort: flyerSort, filterName, flyerKind, flyerType, flyerSize, flyerTags, ...params }: z.infer<typeof flyerQuery>
   ) {
     try {
-      const params = rows ? { first: first || 0, rows } : undefined;
       const filters: FilterQuery<Flyer> = {
         ...(filterName ? { filterName: { $regex: getRegex(filterName) } } : {}),
-        ...(flyerKind ? { kind: flyerKind } : {}),
-        ...(flyerType ? { type: flyerType } : {}),
-        ...(flyerSize ? { size: flyerSize } : {}),
+        ...(flyerKind !== undefined ? { kind: flyerKind } : {}),
+        ...(flyerType !== undefined ? { type: flyerType } : {}),
+        ...(flyerSize !== undefined ? { size: flyerSize } : {}),
         ...(flyerTags ? { tags: flyerTags } : {}),
       };
       const sort: Record<string, 1 | -1> | undefined =

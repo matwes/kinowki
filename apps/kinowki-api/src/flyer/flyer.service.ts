@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model } from 'mongoose';
 
 import { CreateFlyerDto, FlyerDto, UpdateFlyerDto } from '@kinowki/shared';
+
 import { CrudService } from '../utils';
 import { Flyer } from './flyer.schema';
 
@@ -49,7 +50,7 @@ export class FlyerService extends CrudService<Flyer, FlyerDto, CreateFlyerDto, U
     }
 
     const itemData = await query
-      .sort(sort ?? { createdAt: -1 })
+      .sort({ ...(sort ?? { createdAt: -1 }), _id: 1 })
       .collation({ locale: 'pl', strength: 1 })
       .lean<FlyerDto[]>()
       .exec();

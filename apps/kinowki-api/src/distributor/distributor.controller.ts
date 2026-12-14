@@ -1,12 +1,17 @@
-import { Controller, Get, HttpStatus, ParseIntPipe, Query, Req, Res } from '@nestjs/common';
+import type { z } from 'zod';
+import { Controller, Get, HttpStatus, Query, Req, Res } from '@nestjs/common';
 import { Response } from 'express';
 import { FilterQuery } from 'mongoose';
 
 import { CreateDistributorDto, DistributorDto, UpdateDistributorDto } from '@kinowki/shared';
+
+import { CrudBodies, QuerySchema } from '../validation/request-validation';
+import { namedBodies, distributorQuery } from '../validation/schemas';
 import { CrudController, errorHandler, getRegex } from '../utils';
 import { Distributor } from './distributor.schema';
 import { DistributorService } from './distributor.service';
 
+@CrudBodies(namedBodies)
 @Controller('distributor')
 export class DistributorController extends CrudController<
   Distributor,
@@ -21,15 +26,13 @@ export class DistributorController extends CrudController<
   }
 
   @Get()
+  @QuerySchema(distributorQuery)
   override async getAll(
     @Req() req,
     @Res() res: Response,
-    @Query('first', new ParseIntPipe({ optional: true })) first?: number,
-    @Query('rows', new ParseIntPipe({ optional: true })) rows?: number,
-    @Query('name') name?: string
+    @Query() { name, ...params }: z.infer<typeof distributorQuery>
   ) {
     try {
-      const params = rows ? { first: Number(first) || 0, rows: Number(rows) } : undefined;
       const filters: FilterQuery<Distributor> = {
         ...(name ? { name: { $regex: getRegex(name) } } : {}),
       };
@@ -44,7 +47,7 @@ export class DistributorController extends CrudController<
         totalRecords,
       });
     } catch (err) {
-      errorHandler(res, err, "Getting distributors");
+      errorHandler(res, err, 'Getting distributors');
     }
   }
 }

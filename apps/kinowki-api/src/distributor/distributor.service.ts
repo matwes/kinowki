@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model } from 'mongoose';
 
 import { CreateDistributorDto, DistributorDto, UpdateDistributorDto } from '@kinowki/shared';
+
 import { CrudService } from '../utils';
 import { Distributor } from './distributor.schema';
 
@@ -30,7 +31,7 @@ export class DistributorService extends CrudService<
     }
 
     const itemData = await query
-      .sort({ releasesCount: -1, name: 1 })
+      .sort({ releasesCount: -1, name: 1, _id: 1 })
       .collation({ locale: 'pl', strength: 1 })
       .lean<DistributorDto[]>()
       .exec();

@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, Types } from 'mongoose';
 
 import { CreateReleaseDto, ReleaseDto, UpdateReleaseDto } from '@kinowki/shared';
+
 import { CrudService } from '../utils';
 import { Release } from './release.schema';
 
@@ -30,50 +31,35 @@ export class ReleaseService extends CrudService<Release, ReleaseDto, CreateRelea
   }
 
   async getAllWithFilms(
-    params?: { first: number; rows: number },
-    filters?: FilterQuery<Release>,
+    params: { first: number; rows: number },
+    filters: FilterQuery<Release>,
     revertDateSort = false
   ) {
-    const filmFilter = filters?.['film.title'] ? { ['film.title']: filters?.['film.title'] } : undefined;
-    delete filters?.['film.title'];
-
-    const itemData = await this.model
-      .aggregate<ReleaseDto>([
-        ...(filters && Object.keys(filters).length > 0 ? [{ $match: filters }] : []),
-        {
-          $lookup: {
-            from: 'films',
-            localField: 'film',
-            foreignField: '_id',
-            as: 'film',
-          },
-        },
+    const { 'film.title': title, ...releaseFilters } = filters;
+    const [page] = await this.model
+      .aggregate<{ data: ReleaseDto[]; totalRecords: number }>([
+        { $match: releaseFilters },
+        { $lookup: { from: 'films', localField: 'film', foreignField: '_id', as: 'film' } },
         { $unwind: { path: '$film', preserveNullAndEmptyArrays: true } },
-        ...(filmFilter && Object.keys(filmFilter).length > 0 ? [{ $match: filmFilter }] : []),
+        ...(title ? [{ $match: { 'film.title': title } }] : []),
         {
-          $lookup: {
-            from: 'distributors',
-            localField: 'distributors',
-            foreignField: '_id',
-            as: 'distributors',
+          $facet: {
+            count: [{ $count: 'total' }],
+            data: [
+              { $sort: { date: revertDateSort ? -1 : 1, 'film.title': 1, _id: 1 } },
+              { $skip: params.first },
+              { $limit: params.rows },
+              {
+                $lookup: { from: 'distributors', localField: 'distributors', foreignField: '_id', as: 'distributors' },
+              },
+            ],
           },
         },
-        {
-          $sort: {
-            date: revertDateSort ? -1 : 1,
-            'film.title': 1,
-          },
-        },
-        ...(params ? [{ $skip: params.first }, { $limit: params.rows }] : []),
+        { $project: { data: 1, totalRecords: { $ifNull: [{ $arrayElemAt: ['$count.total', 0] }, 0] } } },
       ])
       .collation({ locale: 'pl', strength: 1 })
       .exec();
-
-    if (!itemData) {
-      throw new NotFoundException(`${this.name} data not found!`);
-    }
-
-    return itemData;
+    return page;
   }
 
   async getDistributorsStats(distributorId: Types.ObjectId) {

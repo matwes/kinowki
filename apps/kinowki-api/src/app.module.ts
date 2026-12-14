@@ -1,7 +1,9 @@
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ScheduleModule } from '@nestjs/schedule';
 
+import { RequestValidation } from './validation/request-validation';
 import { AuthModule } from './auth/auth.module';
 import { FilmModule } from './film/film.module';
 import { ReleaseModule } from './release/release.module';
@@ -31,6 +33,6 @@ import { FilmGroupModule } from './film-group/film-group.module';
     UserOfferModule,
   ],
   controllers: [],
-  providers: [],
+  providers: [{ provide: APP_INTERCEPTOR, useClass: RequestValidation }],
 })
 export class AppModule {}

@@ -38,8 +38,11 @@ export class ForgotPasswordDialogComponent {
         this.ref.close({ requestedResetPassword: true });
       },
       error: (err: HttpErrorResponse) => {
-        console.error(err);
-        this.error.set('Wystąpił błąd podczas resetowania hasła');
+        if (err.status === 429) {
+          this.error.set('Za dużo prób. Spróbuj ponownie później.');
+        } else {
+          this.error.set('Wystąpił błąd podczas resetowania hasła');
+        }
         this.disableButton.set(false);
       },
     });

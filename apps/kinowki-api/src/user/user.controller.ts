@@ -1,12 +1,17 @@
-import { Body, Controller, Get, HttpStatus, Param, ParseIntPipe, Put, Query, Req, Res } from '@nestjs/common';
+import type { z } from 'zod';
+import { Body, Controller, Get, HttpStatus, Param, Put, Query, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 
 import type { CreateUserDto, UpdateUserDto, UserDto } from '@kinowki/shared';
+
+import { CrudBodies, QuerySchema, BodySchema } from '../validation/request-validation';
+import { userBodies, pageQuery, profileBody } from '../validation/schemas';
 import { CurrentUser } from '../auth/current-user';
 import { CrudController, errorHandler } from '../utils';
 import type { User } from './user.schema';
 import { UserService } from './user.service';
 
+@CrudBodies(userBodies)
 @Controller('user')
 export class UserController extends CrudController<User, UserDto, CreateUserDto, UpdateUserDto> {
   name = 'user';
@@ -16,14 +21,9 @@ export class UserController extends CrudController<User, UserDto, CreateUserDto,
   }
 
   @Get()
-  async getAll(
-    @Req() req,
-    @Res() res: Response,
-    @Query('first', new ParseIntPipe({ optional: true })) first?: number,
-    @Query('rows', new ParseIntPipe({ optional: true })) rows?: number
-  ) {
+  @QuerySchema(pageQuery)
+  async getAll(@Req() req, @Res() res: Response, @Query() params: z.infer<typeof pageQuery>) {
     try {
-      const params = rows ? { first: first || 0, rows } : undefined;
       const [data, totalRecords] = await Promise.all([
         this.crudService.getAll(params, { isActive: true }),
         this.crudService.count({ isActive: true }),
@@ -51,11 +51,9 @@ export class UserController extends CrudController<User, UserDto, CreateUserDto,
   }
 
   @Put('me')
-  async updateCurrentUser(@CurrentUser() user: UserDto, @Body() updateDto: UpdateUserDto) {
-    await this.userService.update(user._id, {
-      ...(updateDto.name !== undefined && { name: updateDto.name }),
-      ...(updateDto.city !== undefined && { city: updateDto.city }),
-    });
+  @BodySchema(profileBody)
+  async updateCurrentUser(@CurrentUser() user: UserDto, @Body() updateDto: z.infer<typeof profileBody>) {
+    await this.userService.update(user._id, { name: updateDto.name, city: updateDto.city });
     return { message: 'user has been successfully updated' };
   }
 }
