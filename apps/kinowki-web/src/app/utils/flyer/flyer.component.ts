@@ -11,7 +11,7 @@ import {
   ViewChildren,
 } from '@angular/core';
 import type { FlyerDisplayDto, SavedFlyerStatusDto } from '@kinowki/shared';
-import { Image, ImageModule } from 'primeng/image';
+import { Image, ImageModule } from '@openng/optimus-ui/image';
 
 import { environment } from '../../../environments/environment';
 import { FlyerNotePipe } from '../flyer-note';

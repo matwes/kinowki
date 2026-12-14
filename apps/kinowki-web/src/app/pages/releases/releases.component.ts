@@ -3,17 +3,17 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
-import { ConfirmationService, FilterMetadata, MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { DialogService } from 'primeng/dynamicdialog';
-import { InputTextModule } from 'primeng/inputtext';
-import { MultiSelectModule } from 'primeng/multiselect';
-import { SelectModule } from 'primeng/select';
-import { SelectButtonModule } from 'primeng/selectbutton';
-import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
-import { ToastModule } from 'primeng/toast';
-import { ToolbarModule } from 'primeng/toolbar';
+import { ConfirmationService, type FilterMetadata, MessageService } from '@openng/optimus-ui/api';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
+import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { MultiSelectModule } from '@openng/optimus-ui/multiselect';
+import { SelectModule } from '@openng/optimus-ui/select';
+import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
+import { Table, type TableLazyLoadEvent, TableModule } from '@openng/optimus-ui/table';
+import { ToastModule } from '@openng/optimus-ui/toast';
+import { ToolbarModule } from '@openng/optimus-ui/toolbar';
 import {
   BehaviorSubject,
   Subject,
@@ -103,17 +103,15 @@ export class ReleasesComponent implements OnInit {
     switchMap((event) => this.releaseService.getAll(event)),
     map((res) => ({
       ...res,
-      data: res.data.map(
-        (release): ReleaseRow => ({
-          ...release,
-          info: [
-            ...release.distributors.map((distributor) => distributor.name),
-            release.note || releaseLabels[release.releaseType],
-          ]
-            .filter(Boolean)
-            .join(' • '),
-        })
-      ),
+      data: res.data.map((release): ReleaseRow => ({
+        ...release,
+        info: [
+          ...release.distributors.map((distributor) => distributor.name),
+          release.note || releaseLabels[release.releaseType],
+        ]
+          .filter(Boolean)
+          .join(' • '),
+      })),
     })),
     withFlyerUpdates<ReleaseRow>(this.saved, updateRelease),
     shareReplay({ bufferSize: 1, refCount: true })

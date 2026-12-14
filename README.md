@@ -2,7 +2,7 @@
 
 ## Local build
 
-Use Node.js 24 and run `npm ci` at the workspace root. The web client uses Angular 21, PrimeNG 21 with the Aura theme and Zone.js. Both applications share Nx and TypeScript.
+Use Node.js 24 and run `npm ci` at the workspace root. The web client uses Angular 21, Optimus UI 1 with the Aura theme, OpenNG Icons, PrimeFlex and Zone.js. Both applications share Nx and TypeScript.
 
 ```bash
 npm run build:web

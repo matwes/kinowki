@@ -12,13 +12,13 @@ import {
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
-import { PrimeIcons } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { ConnectedOverlayScrollHandler } from 'primeng/dom';
-import { Popover, PopoverModule } from 'primeng/popover';
-import { SelectButtonModule } from 'primeng/selectbutton';
-import { TextareaModule } from 'primeng/textarea';
-import { TooltipModule } from 'primeng/tooltip';
+import { OpenngIcons } from '@openng/optimus-ui/api';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { ConnectedOverlayScrollHandler } from '@openng/optimus-ui/dom';
+import { Popover, PopoverModule } from '@openng/optimus-ui/popover';
+import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
+import { TextareaModule } from '@openng/optimus-ui/textarea';
+import { TooltipModule } from '@openng/optimus-ui/tooltip';
 
 import { type FlyerDisplayDto, type SavedFlyerStatusDto, UserFlyerStatus } from '@kinowki/shared';
 import { UserFlyerService } from '../../services';
@@ -48,7 +48,7 @@ export class UserFlyerStatusButtonComponent implements AfterViewInit {
     note: '',
   });
 
-  readonly buttonIcon = signal(PrimeIcons.PLUS);
+  readonly buttonIcon = signal(OpenngIcons.PLUS);
   readonly buttonClass = signal('');
 
   readonly userFlyerStatuses = [
@@ -141,15 +141,15 @@ export class UserFlyerStatusButtonComponent implements AfterViewInit {
   private getIconForStatus(status?: UserFlyerStatus) {
     switch (status) {
       case UserFlyerStatus.HAVE:
-        return PrimeIcons.CHECK;
+        return OpenngIcons.CHECK;
       case UserFlyerStatus.TRADE:
-        return PrimeIcons.ARROW_RIGHT_ARROW_LEFT;
+        return OpenngIcons.ARROW_RIGHT_ARROW_LEFT;
       case UserFlyerStatus.WANT:
-        return PrimeIcons.SEARCH;
+        return OpenngIcons.SEARCH;
       case UserFlyerStatus.UNWANTED:
-        return PrimeIcons.BAN;
+        return OpenngIcons.BAN;
       default:
-        return PrimeIcons.PLUS;
+        return OpenngIcons.PLUS;
     }
   }
 }

@@ -1,15 +1,14 @@
-import { NgClass } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
-import { DistributorSummaryDto } from '@kinowki/shared';
-import { PrimeIcons } from 'primeng/api';
-import { TagModule } from 'primeng/tag';
-import { TooltipModule } from 'primeng/tooltip';
+import type { DistributorSummaryDto } from '@kinowki/shared';
+import { TooltipModule } from '@openng/optimus-ui/tooltip';
+
+import { ReleaseTypeIconPipe } from '../release-type-icon';
 
 @Component({
   selector: 'app-distributor-badge',
   templateUrl: './distributor-badge.component.html',
   styleUrl: './distributor-badge.component.sass',
-  imports: [NgClass, TagModule, TooltipModule],
+  imports: [ReleaseTypeIconPipe, TooltipModule],
 })
 export class DistributorBadgeComponent {
   distributors = input.required<DistributorSummaryDto[]>();
@@ -75,23 +74,5 @@ export class DistributorBadgeComponent {
     } else {
       return null;
     }
-  });
-
-  releaseTypeIcon = computed(() => {
-    const releaseType = this.releaseType();
-    if (releaseType === 1) {
-      return PrimeIcons.VIDEO;
-    } else if (releaseType === 2) {
-      return PrimeIcons.STAR;
-    } else if (releaseType === 3) {
-      return PrimeIcons.PLAY_CIRCLE;
-    } else if (releaseType === 4) {
-      return PrimeIcons.UNDO;
-    } else if (releaseType === 5) {
-      return PrimeIcons.MAP_MARKER;
-    } else if (releaseType === 6) {
-      return PrimeIcons.TIMES;
-    }
-    return null;
   });
 }

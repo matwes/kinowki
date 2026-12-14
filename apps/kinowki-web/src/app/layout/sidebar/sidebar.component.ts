@@ -2,12 +2,12 @@ import { Component, computed, ElementRef, inject, ViewChild } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
-import { ButtonModule } from 'primeng/button';
-import { DrawerModule } from 'primeng/drawer';
-import { MenuItem, MessageService, PrimeIcons } from 'primeng/api';
-import { DialogService, DynamicDialogConfig } from 'primeng/dynamicdialog';
-import { MenuModule } from 'primeng/menu';
-import { ToastModule } from 'primeng/toast';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { DrawerModule } from '@openng/optimus-ui/drawer';
+import { type MenuItem, MessageService, OpenngIcons } from '@openng/optimus-ui/api';
+import { DialogService, type DynamicDialogConfig } from '@openng/optimus-ui/dynamicdialog';
+import { MenuModule } from '@openng/optimus-ui/menu';
+import { ToastModule } from '@openng/optimus-ui/toast';
 import { EMPTY, switchMap } from 'rxjs';
 
 import { AuthService } from '../../services';
@@ -33,29 +33,29 @@ export class SidebarComponent {
   @ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
 
   pages = computed(() => [
-    { label: 'Ulotki', url: '/ulotki', icon: PrimeIcons.TH_LARGE },
-    { label: 'Filmy', url: '/filmy', icon: PrimeIcons.VIDEO },
-    { label: 'Premiery', url: '/premiery', icon: PrimeIcons.CALENDAR },
-    { label: 'Dystrybutorzy', url: '/dystrybutorzy', icon: PrimeIcons.GLOBE },
-    { label: 'Wymiana', url: '/wymiana', icon: PrimeIcons.ARROW_RIGHT_ARROW_LEFT },
+    { label: 'Ulotki', url: '/ulotki', icon: OpenngIcons.TH_LARGE },
+    { label: 'Filmy', url: '/filmy', icon: OpenngIcons.VIDEO },
+    { label: 'Premiery', url: '/premiery', icon: OpenngIcons.CALENDAR },
+    { label: 'Dystrybutorzy', url: '/dystrybutorzy', icon: OpenngIcons.GLOBE },
+    { label: 'Wymiana', url: '/wymiana', icon: OpenngIcons.ARROW_RIGHT_ARROW_LEFT },
     ...(this.authService.isAdmin()
       ? [
-          { label: 'Grupy', url: '/grupy', icon: PrimeIcons.DATABASE },
-          { label: 'Tagi', url: '/tagi', icon: PrimeIcons.TAG },
+          { label: 'Grupy', url: '/grupy', icon: OpenngIcons.DATABASE },
+          { label: 'Tagi', url: '/tagi', icon: OpenngIcons.TAG },
         ]
       : []),
-    { label: 'Kontakt', url: '/kontakt', icon: PrimeIcons.INFO_CIRCLE },
+    { label: 'Kontakt', url: '/kontakt', icon: OpenngIcons.INFO_CIRCLE },
   ]);
 
   readonly items: MenuItem[] = [
     {
       label: 'Ustawienia',
-      icon: PrimeIcons.COG,
+      icon: OpenngIcons.COG,
       command: () => this.router.navigate(['/ustawienia']),
     },
     {
       label: 'Wyloguj',
-      icon: PrimeIcons.SIGN_OUT,
+      icon: OpenngIcons.SIGN_OUT,
       command: () => this.logout(),
     },
   ];

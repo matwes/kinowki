@@ -12,8 +12,8 @@ import {
   signal,
 } from '@angular/core';
 import { type SavedFlyerStatusDto, FlyerDisplayDto, flyerKindMap } from '@kinowki/shared';
-import { Image, ImageModule } from 'primeng/image';
-import { TooltipModule } from 'primeng/tooltip';
+import { Image, ImageModule } from '@openng/optimus-ui/image';
+import { TooltipModule } from '@openng/optimus-ui/tooltip';
 
 import { environment } from '../../../environments/environment';
 import { FlyerSizeNamePipe } from '../flyer-size-name';

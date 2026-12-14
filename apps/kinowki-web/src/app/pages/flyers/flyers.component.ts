@@ -3,20 +3,20 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
-import { ConfirmationService, FilterMetadata, MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { DataViewModule, DataView } from 'primeng/dataview';
-import { DialogService } from 'primeng/dynamicdialog';
-import { ImageModule } from 'primeng/image';
-import { InputTextModule } from 'primeng/inputtext';
-import { PopoverModule } from 'primeng/popover';
-import { SelectModule } from 'primeng/select';
-import { SelectButtonModule } from 'primeng/selectbutton';
-import { TableLazyLoadEvent, TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
-import { ToastModule } from 'primeng/toast';
-import { TooltipModule } from 'primeng/tooltip';
+import { ConfirmationService, type FilterMetadata, MessageService } from '@openng/optimus-ui/api';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
+import { DataViewModule, DataView } from '@openng/optimus-ui/dataview';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
+import { ImageModule } from '@openng/optimus-ui/image';
+import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { PopoverModule } from '@openng/optimus-ui/popover';
+import { SelectModule } from '@openng/optimus-ui/select';
+import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
+import { type TableLazyLoadEvent, TableModule } from '@openng/optimus-ui/table';
+import { TagModule } from '@openng/optimus-ui/tag';
+import { ToastModule } from '@openng/optimus-ui/toast';
+import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import {
   BehaviorSubject,
   Subject,
@@ -117,15 +117,13 @@ export class FlyersComponent implements OnInit {
     switchMap((event) => this.flyerService.getAll(event)),
     map((res) => ({
       ...res,
-      data: res.data.map(
-        (flyer): FlyerRow => ({
-          ...flyer,
-          releases: flyer.releases.map((release) => ({
-            ...release,
-            distributorsLabel: [...new Set(release.distributors.map((d) => d.name))].join(' • '),
-          })),
-        })
-      ),
+      data: res.data.map((flyer): FlyerRow => ({
+        ...flyer,
+        releases: flyer.releases.map((release) => ({
+          ...release,
+          distributorsLabel: [...new Set(release.distributors.map((d) => d.name))].join(' • '),
+        })),
+      })),
     })),
     withFlyerUpdates<FlyerRow>(this.saved, updateFlyer),
     shareReplay({ bufferSize: 1, refCount: true })

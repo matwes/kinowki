@@ -18,17 +18,17 @@
           (onFilter)="searchReleases($event.filter)"
           appendTo="body">
           <ng-template #item let-release>
-            <span class="font-bold">{{ release.date | date : 'dd-MM-YYYY' }}</span>
+            <span class="font-bold">{{ release.date | date: 'dd-MM-YYYY' }}</span>
             <span>{{ release.film?.title }}</span>
             @if (moreAfter() === release._id) {
-            <span (appNextReleasePage)="loadMore()" class="w-1rem h-1rem"></span>
+              <span (appNextReleasePage)="loadMore()" class="w-1rem h-1rem"></span>
             }
           </ng-template>
           <ng-template #footer>
             @if (failed()) {
-            <button type="button" (click)="loadMore()">Ponów pobieranie premier</button>
+              <button type="button" (click)="loadMore()">Ponów pobieranie premier</button>
             } @else if (loading()) {
-            <span class="p-2">Ładowanie premier…</span>
+              <span class="p-2">Ładowanie premier…</span>
             }
           </ng-template>
         </p-multiSelect>
@@ -126,26 +126,26 @@
       <h4>Skany</h4>
       <p-button icon="pi pi-plus" severity="success" rounded variant="outlined" (onClick)="addImage()" />
     </div>
-    @for(image of images.controls; track $index) {
-    <div class="field col-6">
-      <p-iftalabel>
-        <input pInputText fluid id="image-original-{{ $index }}" [formControl]="image.controls.original" />
-        <label for="image-original-{{ $index }}">Oryginał</label>
-      </p-iftalabel>
-    </div>
-    <div class="field col-5">
-      <p-iftalabel>
-        <input pInputText fluid id="image-thumbnail-{{ $index }}" [formControl]="image.controls.thumbnail" />
-        <label for="image-thumbnail-{{ $index }}">Thumbnail</label>
-      </p-iftalabel>
-    </div>
-    <div class="field col-1 flex align-items-center justify-content-center">
-      <p-button icon="pi pi-trash" severity="danger" rounded variant="outlined" (onClick)="deleteImage($index)" />
-    </div>
+    @for (image of images.controls; track $index) {
+      <div class="field col-6">
+        <p-iftalabel>
+          <input pInputText fluid id="image-original-{{ $index }}" [formControl]="image.controls.original" />
+          <label for="image-original-{{ $index }}">Oryginał</label>
+        </p-iftalabel>
+      </div>
+      <div class="field col-5">
+        <p-iftalabel>
+          <input pInputText fluid id="image-thumbnail-{{ $index }}" [formControl]="image.controls.thumbnail" />
+          <label for="image-thumbnail-{{ $index }}">Thumbnail</label>
+        </p-iftalabel>
+      </div>
+      <div class="field col-1 flex align-items-center justify-content-center">
+        <p-button icon="pi pi-trash" severity="danger" rounded variant="outlined" (onClick)="deleteImage($index)" />
+      </div>
     }
   </div>
   @if (error()) {
-  <p role="alert" class="text-red-500">{{ error() }}</p>
+    <p role="alert" class="text-red-500">{{ error() }}</p>
   }
   <div class="flex flex-row-reverse gap-3">
     <p-button [loading]="saving()" label="Zapisz" severity="primary" type="submit" />

@@ -25,16 +25,16 @@
     <ng-template #body let-user>
       <tr class="table-row" [pSelectableRow]="user">
         <td class="pr-0">
-          @if(!user.isCurrent) {
-          <a href="mailto:{{ user.email }}" class="mail-link" [pTooltip]="user.email">
-            <i class="pi pi-envelope"></i>
-          </a>
+          @if (!user.isCurrent) {
+            <a href="mailto:{{ user.email }}" class="mail-link" [pTooltip]="user.email">
+              <i class="pi pi-envelope"></i>
+            </a>
           }
         </td>
         <td [class.font-bold]="user.isCurrent" class="py-0">
           <div class="user-name">{{ user.name }}</div>
           @if (user.city) {
-          <div class="user-city">{{ user.city }}</div>
+            <div class="user-city">{{ user.city }}</div>
           }
         </td>
         <td class="text-center">
@@ -74,22 +74,25 @@
     </ng-template>
     <ng-template #list let-flyers>
       <div class="flyers-grid">
-        @for(flyer of flyers; track flyer._id) {
-        <div class="flyer-wrapper">
-          <div class="film-title">
-            <div class="title">
-              @for(release of flyer.releases; track release._id) { @if (release.film; as film) {
-              <a class="film-link" [routerLink]="['/film', film._id]">{{ film.title }}</a>
-              } @else {
-              <span>Brak filmu</span>
-              } @if (!$last) {
-              <span> • </span>
-              } }
+        @for (flyer of flyers; track flyer._id) {
+          <div class="flyer-wrapper">
+            <div class="film-title">
+              <div class="title">
+                @for (release of flyer.releases; track release._id) {
+                  @if (release.film; as film) {
+                    <a class="film-link" [routerLink]="['/film', film._id]">{{ film.title }}</a>
+                  } @else {
+                    <span>Brak filmu</span>
+                  }
+                  @if (!$last) {
+                    <span> • </span>
+                  }
+                }
+              </div>
+              <div class="date">{{ flyer.releases[0]?.date }}</div>
             </div>
-            <div class="date">{{ flyer.releases[0]?.date }}</div>
+            <app-flyer [flyer]="flyer" (statusChanged)="saved(flyer, $event)" />
           </div>
-          <app-flyer [flyer]="flyer" (statusChanged)="saved(flyer, $event)" />
-        </div>
         }
       </div>
     </ng-template>

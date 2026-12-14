@@ -1,7 +1,7 @@
 import type { PageResponseDto } from '@kinowki/shared';
 import { EMPTY, expand, reduce } from 'rxjs';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { TableLazyLoadEvent } from 'primeng/table';
+import type { TableLazyLoadEvent } from '@openng/optimus-ui/table';
 import { notEmpty } from '../utils/not-empty';
 import { environment } from '../../environments/environment';
 import { inject } from '@angular/core';

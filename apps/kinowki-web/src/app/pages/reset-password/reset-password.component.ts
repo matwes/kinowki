@@ -2,11 +2,11 @@ import type { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { IftaLabelModule } from 'primeng/iftalabel';
-import { PasswordModule } from 'primeng/password';
-import { ToastModule } from 'primeng/toast';
+import { MessageService } from '@openng/optimus-ui/api';
+import { ButtonModule } from '@openng/optimus-ui/button';
+import { IftaLabelModule } from '@openng/optimus-ui/iftalabel';
+import { PasswordModule } from '@openng/optimus-ui/password';
+import { ToastModule } from '@openng/optimus-ui/toast';
 
 import { AuthService } from '../../services';
 import { passwordsMatchValidator } from '../../utils';

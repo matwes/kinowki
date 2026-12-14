@@ -1,7 +1,7 @@
 import { Component, ViewChild, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FlyerDisplayDto } from '@kinowki/shared';
-import { Popover, PopoverModule } from 'primeng/popover';
+import { Popover, PopoverModule } from '@openng/optimus-ui/popover';
 import { UserService } from '../../services';
 
 @Component({

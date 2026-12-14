@@ -46,18 +46,25 @@
                 distributor.pastReleasesWithFlyersPercent < 30
                   ? 'low-probability'
                   : distributor.pastReleasesWithFlyersPercent < 70
-                  ? 'medium-probability'
-                  : 'high-probability'
+                    ? 'medium-probability'
+                    : 'high-probability'
               ">
               <div>{{ distributor.pastReleasesWithFlyersPercent }}%</div>
             </div>
             <div class="flex-auto">
               <b>{{ distributor.name }}</b>
               <div class="last-10">
-                {{ distributor.releasesCount }} premier @let firstYear = distributor.firstYear ?? null; @let lastYear =
-                distributor.lastYear ?? null; @if (firstYear !== null && lastYear !== null) { • @if (lastYear <
-                currentYear) { {{ firstYear }} - {{ lastYear }} } @else { od {{ firstYear }}
-                } }
+                {{ distributor.releasesCount }} premier
+                @let firstYear = distributor.firstYear ?? null;
+                @let lastYear = distributor.lastYear ?? null;
+                @if (firstYear !== null && lastYear !== null) {
+                  •
+                  @if (lastYear < currentYear) {
+                    {{ firstYear }} - {{ lastYear }}
+                  } @else {
+                    od {{ firstYear }}
+                  }
+                }
               </div>
             </div>
           </div>
@@ -112,34 +119,40 @@
         <td class="text-center">
           <div class="badge">
             <i class="mr-2" [ngClass]="release.releaseType | releaseTypeIcon"></i>
-            <span class="badge-date">{{ release.date | releaseDate : 'short' }}</span>
+            <span class="badge-date">{{ release.date | releaseDate: 'short' }}</span>
           </div>
         </td>
         <td class="text-center">
-          @if(release.film?.imdb) {
-          <a [href]="release.film.imdb | imdb" target="_blank">
-            <img [style.width.rem]="2.5" src="imdb.svg" alt="logo" />
-          </a>
+          @if (release.film?.imdb) {
+            <a [href]="release.film.imdb | imdb" target="_blank">
+              <img [style.width.rem]="2.5" src="imdb.svg" alt="logo" />
+            </a>
           }
         </td>
         <td>
           <div class="flex gap-2">
             @if (release.film; as film) {
-            <a class="film-link" [routerLink]="['/film', film._id]">
-              <b>{{ film.title }} ({{ film.year }})</b>
-            </a>
+              <a class="film-link" [routerLink]="['/film', film._id]">
+                <b>{{ film.title }} ({{ film.year }})</b>
+              </a>
             } @else {
-            <span>Brak filmu</span>
+              <span>Brak filmu</span>
             }
           </div>
           <div [style.opacity]="0.75">{{ release.film?.originalTitle }}</div>
         </td>
         <td [style.padding]="'0.25rem 1rem'">
           <div class="flyers">
-            @for(flyer of release.flyers; track $index) {
-            <app-flyer [flyer]="flyer" (statusChanged)="saved.next($event)" />
+            @for (flyer of release.flyers; track $index) {
+              <app-flyer [flyer]="flyer" (statusChanged)="saved.next($event)" />
             } @empty {
-            <span class="ml-1"> @if (passed) { brak ulotki } @else { na razie brak ulotki }</span>
+              <span class="ml-1">
+                @if (passed) {
+                  brak ulotki
+                } @else {
+                  na razie brak ulotki
+                }
+              </span>
             }
           </div>
         </td>

@@ -1,22 +1,26 @@
-@if ( { name: name(), probabilityLabel: probabilityLabel(), date: date(), showReleaseDate: showReleaseDate(),
-showFlyerProbability: showFlyerProbability(), styleClass: styleClass(), releaseTypeIcon: releaseTypeIcon(), releaseNote:
-releaseNote()}; as data) {
+@let distributorName = name();
+@let showDate = showReleaseDate();
+
 <div class="badge">
-  <i class="mr-2" [ngClass]="data.releaseTypeIcon"></i>
-  @if (data.showReleaseDate) {
-  <span class="badge-date">{{ data.date }}</span>
-  @if (data.name) {
-  <span> | </span>
-  } } @if (data.name) {
-  <span class="badge-name">{{ data.name }}</span>
-  } @if (data.releaseNote) { @if (data.showReleaseDate || data.name) {
-  <span> | </span>
+  <i class="mr-2" [class]="releaseType() | releaseTypeIcon"></i>
+  @if (showDate) {
+    <span class="badge-date">{{ date() }}</span>
+    @if (distributorName) {
+      <span> | </span>
+    }
   }
-  <i class="badge-note">{{ data.releaseNote }}</i>
-  } @if (data.showFlyerProbability) {
-  <span class="badge-probability" [ngClass]="data.styleClass" pTooltip="Ostatnie 10 premier z ulotkami">{{
-    data.probabilityLabel
-  }}</span>
+  @if (distributorName) {
+    <span class="badge-name">{{ distributorName }}</span>
+  }
+  @if (releaseNote(); as note) {
+    @if (showDate || distributorName) {
+      <span> | </span>
+    }
+    <i class="badge-note">{{ note }}</i>
+  }
+  @if (showFlyerProbability()) {
+    <span class="badge-probability" [class]="styleClass()" pTooltip="Ostatnie 10 premier z ulotkami">
+      {{ probabilityLabel() }}
+    </span>
   }
 </div>
-}
