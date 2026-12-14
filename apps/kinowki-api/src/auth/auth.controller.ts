@@ -8,6 +8,7 @@ import { IpLimit, IpLimitGuard, RateLimitService } from './rate-limit.service';
 import { BodySchema } from '../validation/request-validation';
 import { authBodies } from '../validation/schemas';
 import { AuthService } from './auth.service';
+import { clientIp } from './client-ip';
 import { CurrentUser } from './current-user';
 import { SessionBrowser } from './session-browser';
 import { SkipSession } from './session.guard';
@@ -38,7 +39,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response
   ) {
-    const { user, session } = await this.limits.login(req.ip, body.email, res, () =>
+    const { user, session } = await this.limits.login(clientIp(req), body.email, res, () =>
       this.authService.login(body.email, body.password)
     );
     const previous = this.browser.read(req);

@@ -10,10 +10,6 @@ import { SessionBrowser } from './auth/session-browser';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.set('query parser', 'simple');
-  const proxies = process.env.TRUSTED_PROXY_CIDRS?.split(',')
-    .map((value) => value.trim())
-    .filter(Boolean);
-  if (proxies?.length) app.set('trust proxy', proxies);
   const connection = app.get<Connection>(getConnectionToken());
 
   for (const [name, model] of Object.entries(connection.models)) {

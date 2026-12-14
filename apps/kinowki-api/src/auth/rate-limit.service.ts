@@ -12,6 +12,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { Request, Response } from 'express';
 import { Types, type Model } from 'mongoose';
 
+import { clientIp } from './client-ip';
 import { RateLimit } from './rate-limit.schema';
 
 const minute = 60_000;
@@ -84,7 +85,7 @@ export class IpLimitGuard implements CanActivate {
   async canActivate(context: ExecutionContext) {
     const scope = this.reflector.get(IpLimit, context.getHandler());
     const http = context.switchToHttp();
-    await this.limits.reserve(scope, http.getRequest<Request>().ip, http.getResponse<Response>());
+    await this.limits.reserve(scope, clientIp(http.getRequest<Request>()), http.getResponse<Response>());
     return true;
   }
 }

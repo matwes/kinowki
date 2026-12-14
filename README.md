@@ -41,7 +41,9 @@ The API stores rolling counters in MongoDB with a TTL index. HTTP 429 includes `
 | Password reset email | 3 per email | 1 hour |
 | New password submission | 5 per IP | 15 minutes |
 
-For direct connections leave `TRUSTED_PROXY_CIDRS` unset. Behind a reverse proxy, set it to the comma-separated IP addresses or CIDR ranges of the trusted proxies. Ensure the proxy supplies the actual client IP in `X-Forwarded-For`. Otherwise all clients behind the same proxy share an IP limit.
+On Railway, expose the API through public HTTPS only. Keep TCP Proxy disabled and allow only trusted services in the same private environment. Private connections bypass Railway's HTTP proxy and can supply their own headers.
+
+No additional variable is required. The API detects Railway through `RAILWAY_DEPLOYMENT_ID` and uses a single valid IPv4 or IPv6 address from `X-Real-IP` for rate limits. Locally, when `RAILWAY_TCP_PROXY_DOMAIN` is set, or when the header is missing or invalid, the API uses the direct peer address. Clients behind the same proxy may then share a limit.
 
 Password reset links remain valid for 15 minutes and can be used once. At startup the API replaces legacy plaintext tokens with SHA-256 digests without changing their expiry. Retire old API instances during rollout so that they cannot write plaintext tokens again.
 
