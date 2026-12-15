@@ -6,7 +6,7 @@ import { SelectModule } from '@openng/optimus-ui/select';
 import { months } from '@kinowki/shared';
 import { OptimusFieldDirective } from '../../shared/directives/optimus-field.directive';
 import { years } from '../../shared/utils/calendar-years';
-import { categories, type CollectionQuery, type collectionStats, extraFilters, sorts } from './collection';
+import { categories, type CollectionQuery, type collectionStats, sorts } from './collection';
 
 @Component({
   selector: 'app-collection-header',
@@ -20,7 +20,6 @@ export class CollectionHeaderComponent {
   readonly count = input.required<number>();
   readonly busy = input.required<boolean>();
   readonly compact = model.required<boolean>();
-  readonly quick = model.required<boolean>();
   readonly changeQuery = output<Partial<CollectionQuery>>();
   readonly titleChanged = output<string>();
   readonly resetFilters = output<void>();
@@ -29,7 +28,6 @@ export class CollectionHeaderComponent {
   readonly months = [{ value: 0, label: 'Cały rok' }, ...months];
   readonly sorts = [...sorts];
   readonly categories = categories;
-  readonly extraFilters = extraFilters;
   readonly controls = form(linkedSignal(this.query));
   readonly filtered = computed(() => {
     const { month, title, status } = this.query();

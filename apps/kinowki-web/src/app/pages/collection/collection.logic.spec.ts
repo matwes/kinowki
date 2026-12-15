@@ -39,7 +39,6 @@ describe('Annual collection', () => {
       want: 1,
       unwanted: 1,
       unmarked: 1,
-      missing: 2,
       available: 1,
       percent: 40,
     });
@@ -48,7 +47,6 @@ describe('Annual collection', () => {
     expect(collectionStats(items.slice(0, 2)).percent).toBe(100);
     expect(titles({ status: 'have' })).toEqual(['Łódź', 'Mewa']);
     expect(titles({ status: 'trade' })).toEqual(['Łódź']);
-    expect(titles({ status: 'missing' })).toEqual(['Las', 'Zegar']);
     expect(titles({ status: 'available' })).toEqual(['Zegar']);
     expect(collectionStats([{ ...items[2], trade: ['me'] }]).available).toBe(0);
   });

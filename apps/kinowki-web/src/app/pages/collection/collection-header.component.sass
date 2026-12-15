@@ -47,7 +47,7 @@ button
   overflow: hidden
   font-size: .82rem
 
-.year, .categories, .completion, .segments, .view, .extras
+.year, .categories, .completion, .segments, .view
   display: flex
   align-items: center
   justify-content: center
@@ -110,7 +110,7 @@ button
   grid-template-columns: 1fr 10rem 16rem auto auto
   margin-top: .75rem
 
-.toolbar, .extras, .view
+.toolbar, .view
   gap: .5rem
 
 .search
@@ -122,39 +122,31 @@ button
     width: 100%
     min-width: 0
 
-.view button, .extras button
+.view button, .available
   background: var(--p-surface-900)
   font-size: .9rem
   height: 100%
   min-width: 2.5rem
 
 @media (max-width: 1300px)
-  .view span, .completion span
-    display: none
-
   .year, .completion
     padding-inline: .5rem
 
 @media (max-width: 1100px)
-  .toolbar
-    grid-template-columns: 1fr 1fr 1fr auto
-  .extras
-    grid-row: 2
-    grid-column: 1 / -1
   .categories button
     white-space: normal
     text-align: center
     padding: .25rem
 
 @media (max-width: 900px)
+  .toolbar
+    grid-template-columns: 1fr 9rem 13rem auto auto
   .summary
     grid-template-columns: 1fr auto
     padding-top: .5rem
   .categories
     grid-row: 2
     grid-column: 1 / -1
-  .completion span
-    display: inline
   .year
     justify-content: start
 
@@ -164,20 +156,16 @@ button
     margin-top: .5rem
   .search
     grid-column: 1 / -1
-  .extras
+  .available
     grid-row: 3
     grid-column: 1 / -1
-    justify-content: start
-    padding-right: 9rem
+    justify-self: start
   .view
     grid-row: 3
     grid-column: 2
     justify-self: end
-  .extras button, .view button
+  .available, .view button
     min-height: 32px
-  .extras button
-    white-space: normal
-    padding: .4rem
   .categories
     display: grid
     grid-template-columns: repeat(3, 1fr)
@@ -185,7 +173,3 @@ button
     font-size: .87rem
   .categories strong
     font-size: 1.15rem
-
-@media (max-width: 400px)
-  .completion span, .extras b
-    display: none

@@ -6,14 +6,9 @@ type StatusChange = { id: string; input: UpdateUserFlyerDto } | { input: CreateU
 export function statusChange(
   { _id, userFlyer }: StatusFlyer,
   status: UserFlyerStatus | null,
-  text?: string
+  text: string
 ): StatusChange | null {
   if (status === null) return null;
-  // A quick change leaves the note untouched, even if it changed in another tab.
-  if (text === undefined) {
-    if (!userFlyer) return { input: { flyer: _id, status } };
-    return userFlyer.status === status ? null : { id: userFlyer._id, input: { status } };
-  }
   const note = text.trim() || null;
   if (!userFlyer) return { input: { flyer: _id, status, note: note ?? undefined } };
   if (userFlyer.status !== status) return { id: userFlyer._id, input: { status, note } };

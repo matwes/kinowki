@@ -21,12 +21,7 @@ export const categories = [
   { key: 'unmarked', label: 'Nieoznaczone', icon: 'pi-question' },
 ] as const;
 
-export const extraFilters = [
-  { key: 'missing', label: 'Brakuje mi', description: 'Poszukiwane i nieoznaczone' },
-  { key: 'available', label: 'Mogę zdobyć', description: 'Szukam i ktoś ma na wymianę' },
-] as const;
-
-type Filter = (typeof categories)[number]['key'] | (typeof extraFilters)[number]['key'];
+type Filter = (typeof categories)[number]['key'] | 'available';
 type Sort = (typeof sorts)[number]['value'];
 
 export interface CollectionQuery {
@@ -44,11 +39,12 @@ function validSort(candidate: string | null) {
 export function readCollection(params: QueryParams, preferredSort: string | null = null): CollectionQuery {
   const year = Number(params.get('r'));
   const month = Number(params.get('m'));
+  const status = params.get('status');
   return {
     year: years.includes(year) ? year : new Date().getFullYear(),
     month: Number.isInteger(month) && month >= 1 && month <= 12 ? month : 0,
     title: searchText(params.get('tytul')) ?? '',
-    status: [...categories, ...extraFilters].find(({ key }) => key === params.get('status'))?.key ?? 'all',
+    status: status === 'available' ? status : (categories.find(({ key }) => key === status)?.key ?? 'all'),
     sort: validSort(params.get('sort')) ?? validSort(preferredSort) ?? 'az',
   };
 }
@@ -85,8 +81,6 @@ function matches(flyer: CollectionFlyerDto, status: Filter) {
       return true;
     case 'have':
       return state === 'have' || state === 'trade';
-    case 'missing':
-      return state === 'want' || state === 'unmarked';
     case 'available':
       return state === 'want' && flyer.trade.some((id) => id !== flyer.userFlyer?.user);
     default:
@@ -95,12 +89,11 @@ function matches(flyer: CollectionFlyerDto, status: Filter) {
 }
 
 export function collectionStats(items: CollectionFlyerDto[]) {
-  const counts = { all: items.length, have: 0, trade: 0, want: 0, unwanted: 0, unmarked: 0, missing: 0, available: 0 };
+  const counts = { all: items.length, have: 0, trade: 0, want: 0, unwanted: 0, unmarked: 0, available: 0 };
   for (const item of items) {
     counts[category(item)]++;
     if (matches(item, 'available')) counts.available++;
   }
-  counts.missing = counts.want + counts.unmarked;
   counts.have += counts.trade;
   const percent = counts.all ? Math.floor((100 * counts.have) / counts.all) : 0;
   return { ...counts, percent };

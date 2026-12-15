@@ -27,7 +27,7 @@ The web client lives in `apps/kinowki-web/src/app`.
 
 The admin-only page `/kolekcja?r=2025` uses `GET /flyer/collection?year=2025&first=0`. Both the route and the endpoint require an administrator. The API uses the indexed earliest release date (`sortDate`) to assign a flyer to one year. If several films share that date, the first title in Polish alphabetical order supplies the link. Dates ending in `-00` have an unknown day.
 
-Each request returns up to 500 records with the viewer's own status and public user IDs. The client follows subsequent pages automatically. Month (`m`), search (`tytul`), status and sort are URL parameters applied locally. Counts always cover the entire year. Owned includes trade, missing combines wanted and unmarked, and available means another user offers a wanted flyer. A saved status updates counts and the filtered grid without a refetch.
+Each request returns up to 500 records with the viewer's own status and public user IDs. The client follows subsequent pages automatically. Month (`m`), search (`tytul`), status and sort are URL parameters applied locally. Counts always cover the entire year. Owned includes trade. Available means another user offers a wanted flyer. A saved status updates counts and the filtered grid without a refetch.
 
 Cards render when they enter the viewport. They use existing CDN thumbnails where present and fall back to originals. Run `npm run test:browser -- e2e/year-collection.spec.ts --workers=1 --trace=off` after the production web build for local UI timings. The browser tests use simulated responses and images, so they exclude production API and CDN latency.
 

@@ -21,9 +21,10 @@
 
 .collection-grid
   --width: 166px
-  --base-height: 255px
-  --quick-height: 0px
-  --card-height: calc(var(--base-height) + var(--quick-height))
+  --card-inset: 7px
+  --scan-gap: 3px
+  --details-height: 62px
+  --actions-height: 30px
   display: grid
   grid-template-columns: repeat(auto-fill, minmax(var(--width), 1fr))
   gap: .75rem
@@ -31,18 +32,19 @@
 
   &.compact
     --width: 136px
-    --base-height: 216px
+    --details-height: 32px
     gap: .5rem
 
-  &.quick
-    --quick-height: 38px
-
+// Reserve the same space before and after the card enters the viewport.
+// Two A6 sides (105 × 148 mm) share the available width.
 .slot
   min-width: 0
-  height: var(--card-height)
+  container-type: inline-size
+  --scan-height: calc((100cqw - 2 * var(--card-inset) - var(--scan-gap)) * 148 / 210)
+  --card-height: calc(2 * var(--card-inset) + var(--scan-height) + var(--details-height) + var(--actions-height))
 
 .placeholder
-  height: 100%
+  height: var(--card-height)
   background-color: var(--p-surface-900)
   border-radius: .75rem
 

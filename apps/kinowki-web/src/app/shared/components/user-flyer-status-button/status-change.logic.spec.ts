@@ -15,12 +15,6 @@ describe('Editing a flyer status', () => {
     expect(statusChange(flyer, null, 'note')).toBeNull();
   });
 
-  it('sends only the selected status in quick mode and ignores a repeated selection', () => {
-    expect(statusChange(flyer, HAVE)).toEqual({ input: { flyer: 'flyer', status: HAVE } });
-    expect(statusChange(existing, WANT)).toEqual({ id: 'record', input: { status: WANT } });
-    expect(statusChange(existing, HAVE)).toBeNull();
-  });
-
   it('skips unchanged entries and sends only the note when clearing it', () => {
     expect(statusChange(existing, HAVE, ' old ')).toBeNull();
     expect(statusChange(existing, HAVE, ' ')).toEqual({ id: 'record', input: { note: null } });

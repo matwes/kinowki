@@ -4,7 +4,7 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 import { ConnectedOverlayScrollHandler } from '@openng/optimus-ui/dom';
 import { Popover } from '@openng/optimus-ui/popover';
 
-import type { SavedFlyerStatusDto, UserFlyerStatus } from '@kinowki/shared';
+import type { SavedFlyerStatusDto } from '@kinowki/shared';
 
 import { UserFlyerApiService } from '../../../core/api';
 import { getClassForStatus } from '../../utils/user-status-color';
@@ -57,15 +57,7 @@ export class UserFlyerStatusButtonComponent {
     this.current().error.set('');
   }
 
-  quickSave(status: UserFlyerStatus) {
-    if (!this.popover.visible()) this.submit(status);
-  }
-
   save({ status, note }: StatusDraft) {
-    this.submit(status, note);
-  }
-
-  private submit(status: UserFlyerStatus | null, note?: string) {
     if (this.current().saving()) return;
     const change = statusChange(this.flyer(), status, note);
     if (!change) {

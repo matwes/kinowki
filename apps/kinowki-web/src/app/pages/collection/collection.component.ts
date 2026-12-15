@@ -48,7 +48,6 @@ export class CollectionComponent {
   readonly stats = computed(() => collectionStats(this.collection.state().data));
   readonly results = computed(() => collectionView(this.collection.state().data, this.route.query()));
   readonly compact = signal(readPreference(densityKey) === 'compact');
-  readonly quick = signal(false);
   readonly collapsed = signal(false);
 
   constructor() {

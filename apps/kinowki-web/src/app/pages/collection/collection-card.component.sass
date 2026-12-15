@@ -5,7 +5,7 @@
   flex-direction: column
   height: var(--card-height)
   min-width: 0
-  padding: 6px
+  padding: calc(var(--card-inset) - 1px)
   background: var(--p-surface-900)
   border: 1px solid var(--p-surface-700)
   border-radius: 10px
@@ -32,7 +32,7 @@
   align-content: center
   text-align: center
   gap: 2px
-  height: 62px
+  height: var(--details-height)
 
 .film-link
   display: -webkit-box
@@ -59,7 +59,7 @@
   align-items: center
   justify-content: space-between
   font-variant-numeric: tabular-nums
-  height: 30px
+  height: var(--actions-height)
   padding-bottom: 3px
 
 app-user-flyer-status-button
@@ -96,11 +96,8 @@ button
   border-radius: 6px
   padding: 0
 
-  &:hover:not(:disabled)
+  &:hover
     background: var(--p-surface-700)
-
-  &:disabled
-    cursor: default
 
   .pi
     font-size: 12px
@@ -108,23 +105,6 @@ button
 .users
   min-width: 28px
   height: 28px
-
-.quick-statuses
-  box-sizing: border-box
-  display: grid
-  grid-template-columns: repeat(4, 1fr)
-  gap: 3px
-  height: 38px
-  padding-block: 4px
-
-  button
-    background: var(--p-surface-800)
-    border: 1px solid var(--p-surface-700)
-
-    &[aria-pressed='true']
-      color: white
-      opacity: 1
-      border-color: currentColor
 
 .save-error
   position: absolute
@@ -136,11 +116,8 @@ button
   color: var(--p-red-100)
 
 :host(.compact)
-  .details
-    height: 32px
-
-    .variant
-      display: none
+  .variant
+    display: none
 
   .film-link
     font-size: 12px

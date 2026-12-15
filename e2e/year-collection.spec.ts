@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { type CollectionFlyerDto, UserFlyerStatus } from '@kinowki/shared';
+import { type CollectionFlyerDto, FlyerOrientation, UserFlyerStatus } from '@kinowki/shared';
 import { partner, user } from './data';
 import { expect, test } from './fixtures';
 
@@ -156,7 +156,55 @@ test('the collection restores local filters and fetches new data only when the y
   ]);
 });
 
-test.describe('quick marking', () => {
+test('both densities size scans for two A6 sides and align a landscape pair at the middle', async ({ api, page }) => {
+  const data = album(3);
+  data[0].size = 500;
+  data[1].images = data[1].images.slice(0, 1);
+  data[2].orientation = FlyerOrientation.LANDSCAPE;
+  await page.route('**/*003-*.jpg', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="120"/>',
+    })
+  );
+  api.respond(endpoint, { json: { data, totalRecords: data.length } });
+  await page.goto('/kolekcja?r=2025');
+  const scans = page.locator('app-collection-card .scans');
+  await expect(scans).toHaveCount(3);
+  for (const compact of [false, true]) {
+    const view = compact ? 'Widok kompaktowy' : 'Widok standardowy';
+    const button = page.getByRole('button', { name: view });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('app-collection-card.compact')).toHaveCount(compact ? data.length : 0);
+    const [pair, postcard, bookmark] = await scans.evaluateAll((elements) =>
+      elements.map((el) => el.getBoundingClientRect().height)
+    );
+    const side = await scans
+      .first()
+      .locator('img')
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().width);
+    expect(side).toBeGreaterThan(0);
+    expect(Math.abs(pair - (side * 148) / 105)).toBeLessThan(1);
+    expect(postcard).toBeCloseTo(pair, 0);
+    expect(bookmark).toBeCloseTo(pair, 0);
+    const images = scans.last().locator('img');
+    await expect(images.first()).toHaveCSS('object-position', '50% 100%');
+    await expect(images.last()).toHaveCSS('object-position', '50% 0%');
+  }
+  await scans.nth(1).locator('.p-image-preview-mask').click();
+  await expect(page.locator('.p-image-original')).toBeInViewport();
+});
+
+async function selectStatus(page: Page, status: UserFlyerStatus) {
+  await page.getByRole('button', { name: 'Zmień status ulotki' }).click();
+  const draft = page.locator('.p-popover form');
+  await draft.locator('.p-togglebutton').nth(status).click();
+  return draft.locator('button[type="submit"]');
+}
+
+test.describe('editing a collection status', () => {
   const data = album(5);
   const target = data[0];
   const path = '/user-flyer/' + target._id;
@@ -178,19 +226,20 @@ test.describe('quick marking', () => {
     await card.getByRole('button', { name: 'Pokaż użytkowników według statusu' }).click();
     await expect(page.locator('.flyer-users')).toContainText(partner.name);
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Szybkie oznaczanie' }).click();
-    await card.getByRole('button', { name: 'Mam w kolekcji' }).click();
+    const save = await selectStatus(page, UserFlyerStatus.HAVE);
+    await expect(page.locator('.p-popover textarea')).toHaveValue('Moja notatka');
+    await save.click();
     await expect(card).toHaveCount(0);
     await expect(stat(page, 'have')).toContainText('3');
     await expect(stat(page, 'want')).toContainText('0');
     await expect(page.locator('.completion')).toContainText('60%');
     await stat(page, 'have').click();
     await expect(card).toHaveCount(3);
-    const quick = page.getByRole('button', { name: 'Szybkie oznaczanie' });
-    await quick.click();
     await card.first().getByRole('button', { name: 'Zmień status ulotki' }).click();
     await expect(page.locator('.p-popover textarea')).toHaveValue('Moja notatka');
-    expect(api.calls(update).map((request) => request.postDataJSON())).toEqual([{ status: UserFlyerStatus.HAVE }]);
+    expect(api.calls(update).map((request) => request.postDataJSON())).toEqual([
+      { status: UserFlyerStatus.HAVE, note: 'Moja notatka' },
+    ]);
     expect(api.calls(endpoint)).toHaveLength(1);
     expect(api.calls('GET /user/names')).toHaveLength(1);
   });
@@ -205,8 +254,7 @@ test.describe('quick marking', () => {
       await route.fallback();
     });
     await page.goto('/kolekcja?r=2025&status=want');
-    await page.getByRole('button', { name: 'Szybkie oznaczanie' }).click();
-    const mark = page.getByRole('button', { name: 'Mam w kolekcji' });
+    const mark = await selectStatus(page, UserFlyerStatus.HAVE);
     try {
       await mark.click();
       await expect(mark).toBeDisabled();
@@ -224,7 +272,7 @@ test.describe('quick marking', () => {
   });
 });
 
-test('mobile remembers density and lets the user retry a failed quick mark', async ({ api, page }) => {
+test('mobile remembers density and lets the user retry a failed status update', async ({ api, page }) => {
   await page.setViewportSize({ width: 375, height: 720 });
   const flyer = album(5)[4];
   const response = { json: { data: [flyer], totalRecords: 1 } };
@@ -246,14 +294,13 @@ test('mobile remembers density and lets the user retry a failed quick mark', asy
   await compact.click();
   await page.reload();
   await expect(compact).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Szybkie oznaczanie' }).click();
-  const trade = page.getByRole('button', { name: 'Mam na wymianę' });
-  await trade.click();
-  const error = page.locator('app-collection-card [role="alert"]');
+  const save = await selectStatus(page, UserFlyerStatus.TRADE);
+  await save.click();
+  const error = page.locator('.p-popover [role="alert"]');
   await expect(error).toBeVisible();
   await expect(stat(page, 'unmarked')).toContainText('1');
-  await trade.click();
-  await expect(trade).toHaveAttribute('aria-pressed', 'true');
+  await save.click();
+  await expect(page.locator('app-collection-card .stripe.status-trade')).toBeVisible();
   await expect(error).toBeHidden();
   await expect(stat(page, 'unmarked')).toContainText('0');
   await expect(stat(page, 'have')).toContainText('1');

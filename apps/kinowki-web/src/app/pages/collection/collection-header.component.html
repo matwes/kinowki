@@ -85,27 +85,16 @@
     [appOptimusField]="controls.sort"
     (onChange)="changeQuery.emit({ sort: $event.value })"
     appendTo="body" />
-  <div class="extras">
-    @for (option of extraFilters; track option.key) {
-      <button
-        type="button"
-        [attr.data-status]="option.key"
-        [title]="option.description"
-        [attr.aria-pressed]="query().status === option.key"
-        (click)="filter(option.key)">
-        {{ option.label }} <b>{{ busy() ? '–' : totals[option.key] }}</b>
-      </button>
-    }
-  </div>
+  <button
+    type="button"
+    class="available"
+    data-status="available"
+    title="Szukam i ktoś ma na wymianę"
+    [attr.aria-pressed]="query().status === 'available'"
+    (click)="filter('available')">
+    Mogę zdobyć <b>{{ busy() ? '–' : totals.available }}</b>
+  </button>
   <div class="view">
-    <button
-      type="button"
-      title="Szybkie oznaczanie"
-      aria-label="Szybkie oznaczanie"
-      [attr.aria-pressed]="quick()"
-      (click)="quick.set(!quick())">
-      <i class="pi pi-bolt"></i><span>Szybkie oznaczanie</span>
-    </button>
     <button
       type="button"
       title="Widok standardowy"
