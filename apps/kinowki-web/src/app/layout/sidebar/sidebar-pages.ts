@@ -7,12 +7,7 @@ export function sidebarPages(admin: boolean) {
     { label: 'Premiery', url: '/premiery', icon: OpenngIcons.CALENDAR },
     { label: 'Dystrybutorzy', url: '/dystrybutorzy', icon: OpenngIcons.GLOBE },
     { label: 'Wymiana', url: '/wymiana', icon: OpenngIcons.ARROW_RIGHT_ARROW_LEFT },
-    ...(admin
-      ? [
-          { label: 'Grupy', url: '/grupy', icon: OpenngIcons.DATABASE },
-          { label: 'Tagi', url: '/tagi', icon: OpenngIcons.TAG },
-        ]
-      : []),
+    ...(admin ? [{ label: 'Admin', url: '/admin', icon: OpenngIcons.SHIELD }] : []),
     { label: 'Kontakt', url: '/kontakt', icon: OpenngIcons.INFO_CIRCLE },
   ];
 }

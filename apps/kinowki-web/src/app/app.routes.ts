@@ -1,7 +1,13 @@
-import type { Route } from '@angular/router';
+import { inject } from '@angular/core';
+import { type RedirectFunction, type Route, Router } from '@angular/router';
 
 import { requireSession } from './core/auth/session.guard';
 import { HomeComponent } from './pages/home';
+
+function redirectToAdmin(section: 'grupy' | 'tagi'): RedirectFunction {
+  return ({ queryParams, fragment }) =>
+    inject(Router).createUrlTree(['/admin', section], { queryParams, fragment: fragment ?? undefined });
+}
 
 export const appRoutes: Route[] = [
   { path: '', component: HomeComponent },
@@ -12,14 +18,14 @@ export const appRoutes: Route[] = [
   { path: 'dystrybutorzy', loadComponent: () => import('./pages/distributors').then((m) => m.DistributorsComponent) },
   { path: 'wymiana', loadComponent: () => import('./pages/exchange').then((m) => m.ExchangeComponent) },
   {
-    path: 'grupy',
+    path: 'admin',
     ...requireSession('admin'),
-    loadComponent: () => import('./pages/film-groups').then((m) => m.FilmGroupsComponent),
-  },
-  {
-    path: 'tagi',
-    ...requireSession('admin'),
-    loadComponent: () => import('./pages/tags').then((m) => m.TagsComponent),
+    loadComponent: () => import('./pages/admin').then((m) => m.AdminComponent),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: redirectToAdmin('grupy') },
+      { path: 'grupy', loadComponent: () => import('./pages/film-groups').then((m) => m.FilmGroupsComponent) },
+      { path: 'tagi', loadComponent: () => import('./pages/tags').then((m) => m.TagsComponent) },
+    ],
   },
   { path: 'kontakt', loadComponent: () => import('./pages/contact').then((m) => m.ContactComponent) },
   {

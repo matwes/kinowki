@@ -27,7 +27,7 @@ import { ReleaseTypeIconPipe } from '../../shared/pipes/release-type-icon';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
 import { withFlyerUpdates, updateRelease } from '../../shared/utils/flyer-updates';
-import { DistributorDialogService } from './distributor-dialog';
+import { DistributorDialogService } from './distributor-dialog.service';
 import { readDistributorQuery, writeDistributorQuery } from './distributor-query';
 
 @Component({

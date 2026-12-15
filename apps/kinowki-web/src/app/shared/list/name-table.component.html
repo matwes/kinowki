@@ -2,6 +2,7 @@
   <p-table
     class="flex-auto overflow-hidden"
     dataKey="_id"
+    [tableStyle]="{ tableLayout: 'fixed' }"
     [value]="list.state().data"
     [totalRecords]="list.state().totalRecords"
     [rows]="route.query().rows"
@@ -16,12 +17,13 @@
     (onPage)="route.page($event.first)">
     <ng-template #header>
       <tr>
-        <th [style.width]="'90%'">
+        <th>
           <div class="flex align-items-center gap-3">
             Nazwa
             <input
               pInputText
-              styleClass="w-20rem"
+              class="w-20rem min-w-0"
+              aria-label="Szukaj po nazwie"
               type="text"
               placeholder="Szukaj..."
               maxlength="250"
@@ -29,8 +31,8 @@
               (ngModelChange)="route.search({ name: $event })" />
           </div>
         </th>
-        <th [style.width]="'10%'" class="text-right">
-          <p-button severity="primary" icon="pi pi-plus" (onClick)="edit.emit(undefined)" />
+        <th [style.width.rem]="8" class="text-right white-space-nowrap">
+          <p-button severity="primary" icon="pi pi-plus" ariaLabel="Dodaj" (onClick)="edit.emit(undefined)" />
         </th>
       </tr>
     </ng-template>
@@ -43,10 +45,11 @@
     </ng-template>
     <ng-template #body let-item>
       <tr class="table-row">
-        <td>{{ item.name }}</td>
-        <td class="text-right">
+        <td class="name">{{ item.name }}</td>
+        <td class="text-right white-space-nowrap">
           <p-button
             icon="pi pi-pencil"
+            ariaLabel="Edytuj {{ item.name }}"
             class="mr-2"
             size="small"
             [rounded]="true"
@@ -54,6 +57,7 @@
             (click)="edit.emit(item)" />
           <p-button
             icon="pi pi-trash"
+            ariaLabel="Usuń {{ item.name }}"
             severity="danger"
             size="small"
             [rounded]="true"

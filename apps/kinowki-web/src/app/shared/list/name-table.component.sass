@@ -1,6 +1,15 @@
-.table-row
-  &:hover p-button
-    visibility: visible
+.name
+  overflow-wrap: anywhere
 
-  p-button
-    visibility: hidden
+@media (hover: hover)
+  .table-row:not(:hover):not(:focus-within) p-button
+    opacity: 0
+
+.card
+  container-type: inline-size
+
+@container (max-width: 31rem)
+  p-table
+    --p-paginator-padding: 0.5rem 0
+    --p-paginator-gap: 0
+    --p-paginator-nav-button-width: 2rem

@@ -7,7 +7,7 @@ import type { TagDto, NamedQueryDto } from '@kinowki/shared';
 import { TagApiService } from '../../core/api';
 import { NameTableComponent } from '../../shared/list/name-table.component';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
-import { TagDialogService } from './tag-dialog';
+import { TagDialogService } from './tag-dialog.service';
 
 @Component({
   selector: 'app-tags',

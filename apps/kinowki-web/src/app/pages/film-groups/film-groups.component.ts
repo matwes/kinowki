@@ -7,7 +7,7 @@ import type { FilmGroupDto, NamedQueryDto } from '@kinowki/shared';
 import { FilmGroupApiService } from '../../core/api';
 import { NameTableComponent } from '../../shared/list/name-table.component';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
-import { FilmGroupDialogService } from './film-group-dialog';
+import { FilmGroupDialogService } from './film-group-dialog.service';
 
 @Component({
   selector: 'app-film-groups',

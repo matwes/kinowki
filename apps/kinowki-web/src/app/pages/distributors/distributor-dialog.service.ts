@@ -2,9 +2,9 @@ import { inject, Injectable } from '@angular/core';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 
 import type { DistributorDto } from '@kinowki/shared';
-import { DistributorApiService } from '../../../core/api';
-import { openCatalogDialog } from '../../../shared/dialogs/catalog-dialog';
-import { NameDialogComponent } from '../../../shared/dialogs/name-dialog.component';
+import { DistributorApiService } from '../../core/api';
+import { openCatalogDialog } from '../../shared/dialogs/catalog-dialog';
+import { NameDialogComponent } from '../../shared/dialogs/name-dialog.component';
 
 @Injectable()
 export class DistributorDialogService {
