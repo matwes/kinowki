@@ -4,11 +4,11 @@ import { fromEvent } from 'rxjs';
 
 import { FlyerApiService } from '../../core/api';
 import { SessionService } from '../../core/auth/session.service';
+import { FlyerTileComponent } from '../../shared/components/flyer-tile/flyer-tile.component';
 import { flyerStatusSubmissions } from '../../shared/components/user-flyer-status-button';
 import { ListErrorComponent, listState, queryRoute } from '../../shared/list';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
 import { type CollectionQuery, collectionStats, collectionView, readCollection, writeCollection } from './collection';
-import { CollectionCardComponent } from './collection-card.component';
 import { CollectionHeaderComponent } from './collection-header.component';
 
 const densityKey = 'collection-density';
@@ -33,7 +33,7 @@ function savePreference(key: string, value: string) {
   selector: 'app-collection',
   templateUrl: './collection.component.html',
   styleUrl: './collection.component.sass',
-  imports: [CollectionCardComponent, CollectionHeaderComponent, ListErrorComponent],
+  imports: [FlyerTileComponent, CollectionHeaderComponent, ListErrorComponent],
 })
 export class CollectionComponent {
   private readonly api = inject(FlyerApiService);

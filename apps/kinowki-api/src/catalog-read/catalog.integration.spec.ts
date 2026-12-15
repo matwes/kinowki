@@ -437,6 +437,10 @@ integration('Film catalogue (MongoDB)', () => {
         filterName: 'Łódź;Mewa;Aktor',
         kind: shared.kind,
         images: shared.images,
+        tags: [
+          { _id: String(id(114)), name: 'Y' },
+          { _id: String(id(113)), name: 'X' },
+        ],
         film: { _id: String(id(801)), title: 'Łódź' },
         have: [],
         trade: [String(me)],

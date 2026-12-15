@@ -23,7 +23,7 @@
       @for (flyer of results(); track flyer._id) {
         <div class="slot">
           @defer (on viewport) {
-            <app-collection-card [flyer]="flyer" [compact]="compact()" [submission]="statusFor(flyer._id)" />
+            <app-flyer-tile [flyer]="flyer" [compact]="compact()" [submission]="statusFor(flyer._id)" />
           } @placeholder {
             <div class="placeholder"></div>
           }

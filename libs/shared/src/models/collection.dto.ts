@@ -8,7 +8,7 @@ export interface CollectionQueryDto {
   first: number;
 }
 
-export interface CollectionFlyerDto extends Omit<FlyerDisplayDto, 'tags'> {
+export interface CollectionFlyerDto extends FlyerDisplayDto {
   film: Pick<FilmSummaryDto, '_id' | 'title'> | null;
   filterName: string;
 }

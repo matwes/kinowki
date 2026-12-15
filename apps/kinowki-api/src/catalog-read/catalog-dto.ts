@@ -99,7 +99,7 @@ export function displayFields(row: DisplayFieldsRow & StatusesRow): Omit<FlyerDi
   return { ...flyerFields(row), ...toStatuses(row) };
 }
 
-function byId<T extends Pick<StoredFlyerRow, '_id'>>(rows: T[]) {
+function byId<T extends { _id: StoredFlyerRow['_id'] | string }>(rows: T[]) {
   return new Map(rows.map((row) => [String(row._id), row]));
 }
 
@@ -107,6 +107,7 @@ export function toCollectionPage(page: CollectionPageRow): PageDto<CollectionFly
   const releases = byId(page.releases);
   const films = byId(page.films);
   const statuses = byId(page.statuses);
+  const tags = byId(page.tags.map(withStringId));
   const data = page.data.map((row) => {
     // Break ties here so MongoDB can use the existing binary sortDate index.
     const candidates = (row.releases ?? []).flatMap((id) => {
@@ -121,6 +122,7 @@ export function toCollectionPage(page: CollectionPageRow): PageDto<CollectionFly
       ...flyerFields(row),
       ...toStatuses(owners),
       filterName: row.filterName,
+      tags: (row.tags ?? []).flatMap((id) => tags.get(String(id)) ?? []),
       film: film ? withStringId(film) : null,
     };
   });

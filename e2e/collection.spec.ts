@@ -51,7 +51,7 @@ test('exchange sorts collectors, preserves matches in history and shares directo
   await expect(page.locator('app-collectors .user-name')).toHaveText([user.name, partner.name]);
   const trade = page.getByRole('button', { name: 'Ulotki na wymianę Olek, których szukam: 2' });
   await trade.click();
-  await expect(page.locator('app-flyer')).toBeVisible();
+  await expect(page.locator('app-flyer-tile')).toBeVisible();
   await expect(page).toHaveURL(/status=trade-match/);
   await expect(trade).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Ulotki poszukiwane przez Olek, które mam na wymianę: 1' }).click();
@@ -59,7 +59,7 @@ test('exchange sorts collectors, preserves matches in history and shares directo
   await expect.poll(() => api.calls('GET /user-flyer').length).toBe(2);
   await page.goBack();
   await expect(trade).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('app-user-flyer-user-statuses-button button').click();
+  await page.getByRole('button', { name: 'Pokaż użytkowników według statusu' }).click();
   await expect(page.locator('.flyer-users')).toContainText(partner.name);
   expect(api.calls('GET /user-flyer')).toHaveLength(3);
   expect(api.calls('GET /user')).toHaveLength(1);

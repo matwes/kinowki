@@ -1,0 +1,28 @@
+@mixin tiles
+  --card-inset: 7px
+  --scan-gap: 3px
+  display: grid
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--width)), 1fr))
+
+  // Reserve the final height before a deferred tile enters the viewport.
+  // Two A6 sides (105 × 148 mm) share the available width.
+  .slot
+    min-width: 0
+    container-type: inline-size
+    --scan-height: calc((100cqw - 2 * var(--card-inset) - var(--scan-gap)) * 148 / 210)
+    --card-height: calc(2 * var(--card-inset) + var(--scan-height) + var(--details-height) + var(--actions-height))
+
+@mixin compact
+  --width: 144px
+  --title-height: 40px
+  --note-height: 21px
+  --details-height: calc(var(--title-height) + var(--note-height))
+  --actions-height: 30px
+  --grid-line: color-mix(in srgb, currentColor 12%, transparent)
+  gap: 0
+
+  .slot
+    box-shadow: inset -1px -1px var(--grid-line)
+
+    &:hover, &:focus-within
+      z-index: 1

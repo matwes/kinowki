@@ -28,6 +28,7 @@ export class UserFlyerStatusButtonComponent {
 
   readonly flyer = input.required<StatusFlyer>();
   readonly small = input(false);
+  readonly plain = input(false);
   readonly statusChanged = output<SavedFlyerStatusDto>();
   readonly popover = flyerPopover(this.panel);
   readonly submission = input<FlyerStatusSubmission>();
@@ -37,7 +38,7 @@ export class UserFlyerStatusButtonComponent {
   readonly buttonIcon = computed(
     () => statusOptions.find(({ value }) => value === this.flyer().userFlyer?.status)?.icon ?? OpenngIcons.PLUS
   );
-  readonly buttonClass = computed(() => getClassForStatus(this.flyer().userFlyer?.status, true));
+  readonly buttonClass = computed(() => getClassForStatus(this.flyer().userFlyer?.status, !this.plain()));
 
   constructor() {
     this.destroyRef.onDestroy(() => this.scroll?.destroy());

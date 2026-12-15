@@ -25,6 +25,7 @@ function album(count: number): CollectionFlyerDto[] {
       sortName: title,
       sortDate: '2025-0' + ((i % 5) + 1) + '-01',
       kind: 1,
+      tags: [],
       images: ['front', 'back'].map((side) => ({
         original: '/' + id + '-' + side + '.jpg',
         thumbnail: '/thumb-' + id + '-' + side + '.jpg',
@@ -84,7 +85,7 @@ test('remembers the chosen sort per account without saving a sort from a link', 
   const response = { json: { data: album(5), totalRecords: 5 } };
   api.respond(endpoint, ...Array.from({ length: 6 }, () => response));
   const sort = page.locator('#collection-sort');
-  const firstTitle = page.locator('app-collection-card .film-link').first();
+  const firstTitle = page.locator('app-flyer-tile .film-link').first();
   await page.goto('/kolekcja');
   await sort.click();
   await page.getByRole('option', { name: 'Od najnowszej' }).click();
@@ -116,7 +117,7 @@ test('the collection restores local filters and fetches new data only when the y
   const data = album(5);
   api.respond(endpoint, { json: { data, totalRecords: data.length } }, { json: { data: [], totalRecords: 0 } });
   await page.goto('/kolekcja?r=2025&status=want&sort=oldest&m=1&tytul=Kino');
-  const titles = page.locator('app-collection-card .film-link');
+  const titles = page.locator('app-flyer-tile .film-link');
   await expect(titles).toHaveText(['Kino 001']);
   await expect(
     page.locator('.top-bar-menu a[href="/dystrybutorzy"] + a[href="/kolekcja"] + a[href="/wymiana"]')
@@ -169,14 +170,14 @@ test('both densities size scans for two A6 sides and align a landscape pair at t
   );
   api.respond(endpoint, { json: { data, totalRecords: data.length } });
   await page.goto('/kolekcja?r=2025');
-  const scans = page.locator('app-collection-card .scans');
+  const scans = page.locator('app-flyer-tile .scans');
   await expect(scans).toHaveCount(3);
   for (const compact of [false, true]) {
     const view = compact ? 'Widok kompaktowy' : 'Widok standardowy';
     const button = page.getByRole('button', { name: view });
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('app-collection-card.compact')).toHaveCount(compact ? data.length : 0);
+    await expect(page.locator('app-flyer-tile.compact')).toHaveCount(compact ? data.length : 0);
     const [pair, postcard, bookmark] = await scans.evaluateAll((elements) =>
       elements.map((el) => el.getBoundingClientRect().height)
     );
@@ -220,7 +221,7 @@ test.describe('editing a collection status', () => {
   });
   test('preserves notes, updates stats and re-applies the active filter without a reload', async ({ api, page }) => {
     await page.goto('/kolekcja?r=2025&status=want');
-    const card = page.locator('app-collection-card');
+    const card = page.locator('app-flyer-tile');
     await expect(card).toHaveCount(1);
     expect(api.calls('GET /user/names')).toHaveLength(0);
     await card.getByRole('button', { name: 'Pokaż użytkowników według statusu' }).click();
@@ -300,7 +301,7 @@ test('mobile remembers density and lets the user retry a failed status update', 
   await expect(error).toBeVisible();
   await expect(stat(page, 'unmarked')).toContainText('1');
   await save.click();
-  await expect(page.locator('app-collection-card .stripe.status-trade')).toBeVisible();
+  await expect(page.locator('app-flyer-tile app-user-flyer-status-button .pi-arrow-right-arrow-left')).toBeVisible();
   await expect(error).toBeHidden();
   await expect(stat(page, 'unmarked')).toContainText('0');
   await expect(stat(page, 'have')).toContainText('1');
@@ -316,7 +317,7 @@ test('a year spanning two pages includes the final flyer in filters and totals',
     }))
   );
   await page.goto('/kolekcja?r=2025&tytul=501');
-  await expect(page.locator('app-collection-card .film-link')).toHaveText(['Kino 501']);
+  await expect(page.locator('app-flyer-tile .film-link')).toHaveText(['Kino 501']);
   await expect(stat(page, 'all')).toContainText('501');
   expect(api.calls(endpoint).map((request) => new URL(request.url()).searchParams.get('first'))).toEqual(['0', '500']);
 });
@@ -336,7 +337,7 @@ async function rendered(page: Page, count: number, last = false) {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     return {
       ms: Math.round(performance.now()),
-      cards: document.querySelectorAll('app-collection-card').length,
+      cards: document.querySelectorAll('app-flyer-tile').length,
       scans: performance.getEntriesByType('resource').filter((entry) => entry.name.includes('/thumb-')).length,
     };
   });

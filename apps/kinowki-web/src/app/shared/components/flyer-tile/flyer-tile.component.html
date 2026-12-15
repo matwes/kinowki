@@ -1,0 +1,57 @@
+@let item = flyer();
+@let saved = item.userFlyer;
+@let note = item | flyerNote: compact();
+<div class="details">
+  <div class="title" [title]="title()">
+    @for (film of films(); track $index) {
+      @if (film) {
+        <a class="film-link" [routerLink]="['/film', film._id]">{{ film.title }}</a>
+      } @else {
+        <span>{{ fallback() }}</span>
+      }
+      @if (!$last) {
+        <span> • </span>
+      }
+    } @empty {
+      {{ fallback() }}
+    }
+  </div>
+  @if (!compact()) {
+    @let variant = note || (item.size | flyerSizeName);
+    <div class="variant" [title]="variant">{{ variant }}</div>
+  }
+</div>
+<div class="scans">
+  <app-flyer-scans [images]="item.images" [fit]="item.orientation === landscape ? 'landscape' : 'portrait'" />
+</div>
+@if (compact()) {
+  <div class="comment">
+    @if (note) {
+      <app-flyer-comment [text]="note" />
+    }
+  </div>
+}
+<div class="actions">
+  <ng-container *appVisibleTo="'member'">
+    <app-user-flyer-status-button
+      #editor
+      [flyer]="item"
+      [small]="true"
+      [plain]="compact()"
+      [class.has-note]="saved?.note"
+      [title]="saved?.note || 'Zmień status lub dodaj notatkę'"
+      [submission]="submission()"
+      (statusChanged)="statusChanged.emit($event)" />
+    @if (!editor.popover.visible() && editor.current().error(); as message) {
+      <div class="save-error" role="alert">{{ message }}</div>
+    }
+  </ng-container>
+  <time>{{ date() | releaseDate: 'short' }}</time>
+  <button type="button" class="users" aria-label="Pokaż użytkowników według statusu" (click)="users.toggle($event)">
+    <i class="pi pi-users"></i>{{ item.have.length + item.trade.length }}
+  </button>
+</div>
+<app-flyer-users-popover #users [flyer]="item" />
+@if (!compact()) {
+  <div class="stripe" [appUserFlyerStatusClass]="saved"></div>
+}

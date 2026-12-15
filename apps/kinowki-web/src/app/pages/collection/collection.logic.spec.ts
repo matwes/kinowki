@@ -9,6 +9,7 @@ function flyer(title: string, date: string, status?: UserFlyerStatus): Collectio
     sortName: title,
     filterName: title + ';Drugi tytuł',
     images: [],
+    tags: [],
     kind: 1,
     have: status === UserFlyerStatus.HAVE ? ['me'] : [],
     trade: status === UserFlyerStatus.TRADE ? ['me'] : [],

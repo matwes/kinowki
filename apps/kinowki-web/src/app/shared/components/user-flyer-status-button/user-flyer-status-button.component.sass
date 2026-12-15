@@ -1,6 +1,6 @@
 :host ::ng-deep
   p-button
-    .p-button
+    &:not(.plain) .p-button
       border-color: white !important
       color: white !important
 
@@ -12,3 +12,21 @@
 
         .p-button-icon
           font-size: var(--flyer-status-icon-size, 0.625rem)
+
+    &.plain
+      --icon-color: var(--p-text-muted-color)
+
+      &[data-status="status-have"]
+        --icon-color: #fb923c
+      &[data-status="status-trade"]
+        --icon-color: #4ade80
+      &[data-status="status-want"]
+        --icon-color: #fb7185
+
+      .p-button
+        background: transparent
+        border-color: transparent
+        color: var(--icon-color)
+
+        &:hover
+          background: color-mix(in srgb, currentColor 12%, transparent)

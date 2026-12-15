@@ -1,7 +1,9 @@
 <p-button
   [icon]="current().saving() ? 'pi pi-spin pi-spinner' : buttonIcon()"
   [disabled]="current().saving()"
-  [styleClass]="buttonClass()"
+  [styleClass]="plain() ? '' : buttonClass()"
+  [class.plain]="plain()"
+  [attr.data-status]="plain() ? buttonClass() : null"
   [class.small]="small()"
   ariaLabel="Zmień status ulotki"
   size="small"

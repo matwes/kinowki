@@ -3,7 +3,7 @@ import type { PipelineStage } from 'mongoose';
 import { collectionPageSize, type CollectionQueryDto } from '@kinowki/shared';
 
 import { groupedFlyerStatuses } from '../user-flyer/flyer-statuses';
-import { displayProjection } from './catalog-fields';
+import { catalogFields } from './catalog-fields';
 
 export function collectionPage({ year, first }: CollectionQueryDto, userId: string): PipelineStage[] {
   return [
@@ -16,7 +16,7 @@ export function collectionPage({ year, first }: CollectionQueryDto, userId: stri
           { $sort: { sortDate: 1, _id: 1 } },
           { $skip: first },
           { $limit: collectionPageSize },
-          { $project: { ...displayProjection, filterName: 1, releases: 1 } },
+          { $project: { ...catalogFields, filterName: 1 } },
         ],
       },
     },
@@ -38,6 +38,15 @@ export function collectionPage({ year, first }: CollectionQueryDto, userId: stri
         foreignField: '_id',
         pipeline: [{ $project: { title: 1 } }],
         as: 'films',
+      },
+    },
+    {
+      $lookup: {
+        from: 'tags',
+        localField: 'data.tags',
+        foreignField: '_id',
+        pipeline: [{ $project: { name: 1 } }],
+        as: 'tags',
       },
     },
     groupedFlyerStatuses('data._id', userId),

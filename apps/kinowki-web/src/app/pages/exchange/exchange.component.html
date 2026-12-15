@@ -28,26 +28,11 @@
         <app-list-error [message]="error" (retry)="flyers.reload()" />
       }
     </ng-template>
-    <ng-template #list let-flyers>
+    <ng-template #list>
       <div class="flyers-grid">
-        @for (flyer of flyers; track flyer._id) {
-          <div class="flyer-wrapper">
-            <div class="film-title">
-              <div class="title">
-                @for (release of flyer.releases; track release._id) {
-                  @if (release.film; as film) {
-                    <a class="film-link" [routerLink]="['/film', film._id]">{{ film.title }}</a>
-                  } @else {
-                    <span>Brak filmu</span>
-                  }
-                  @if (!$last) {
-                    <span> • </span>
-                  }
-                }
-              </div>
-              <div class="date">{{ flyer.releases[0]?.date }}</div>
-            </div>
-            <app-flyer [flyer]="flyer" (statusChanged)="saved(flyer, $event)" />
+        @for (flyer of flyers.state().data; track flyer._id) {
+          <div class="slot">
+            <app-flyer-tile [flyer]="flyer" [compact]="true" (statusChanged)="saved(flyer, $event)" />
           </div>
         }
       </div>

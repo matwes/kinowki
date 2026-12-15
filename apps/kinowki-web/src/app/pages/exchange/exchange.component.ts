@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { DataViewModule } from '@openng/optimus-ui/dataview';
 import { forkJoin, map, of, tap } from 'rxjs';
 
@@ -11,7 +11,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { UserDirectoryService } from '../../core/user-directory.service';
 import { apiErrorMessage } from '../../core/errors/api-error';
 import { ListErrorComponent, listState, validFirst } from '../../shared/list';
-import { FlyerComponent } from '../../shared/components/flyer';
+import { FlyerTileComponent } from '../../shared/components/flyer-tile/flyer-tile.component';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
 import { CollectorsComponent } from './collectors.component';
 import { isMatch, readExchangePage } from './exchange-query';
@@ -23,7 +23,7 @@ const emptyPage = { data: [] as ExchangeFlyerDto[], totalRecords: 0 };
   selector: 'app-exchange',
   templateUrl: './exchange.component.html',
   styleUrl: './exchange.component.sass',
-  imports: [CollectorsComponent, DataViewModule, FlyerComponent, ListErrorComponent, RouterLink],
+  imports: [CollectorsComponent, DataViewModule, FlyerTileComponent, ListErrorComponent],
 })
 export class ExchangeComponent {
   private readonly auth = inject(SessionService);

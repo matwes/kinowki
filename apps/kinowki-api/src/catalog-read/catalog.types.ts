@@ -41,10 +41,11 @@ export type FlyerDetailsRow = Omit<StoredFlyerRow, 'tags' | 'releases'> &
     tags: TagRow[];
     releases: ReleaseDetailsRow[];
   };
-type CollectionFlyerRow = DisplayFieldsRow & Pick<StoredFlyerRow, 'releases' | 'filterName'>;
+type CollectionFlyerRow = DisplayFieldsRow & Pick<StoredFlyerRow, 'releases' | 'filterName' | 'tags'>;
 export interface CollectionPageRow extends PageDto<CollectionFlyerRow> {
   releases: Pick<MongoDoc<Release>, '_id' | 'date' | 'film'>[];
   films: NonNullable<ReleaseLinkRow['film']>[];
+  tags: TagRow[];
   statuses: MongoDoc<StatusesRow>[];
 }
 export interface ExchangeFlyerRow extends DisplayFieldsRow, StatusesRow {
