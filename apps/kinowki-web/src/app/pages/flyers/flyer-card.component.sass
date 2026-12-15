@@ -1,0 +1,32 @@
+:host
+  display: flex
+  flex-direction: column
+  position: relative
+  width: 20rem
+  overflow: hidden
+  border-radius: 0.5rem
+  background: var(--p-surface-900)
+  justify-content: space-between
+
+  &:hover .flyer-actions > *
+    visibility: visible !important
+
+.flyer-cell-footer
+  background: var(--p-surface-700)
+  padding: 0.25rem 0.125rem
+  font-size: 0.75rem
+  position: relative
+
+  .flyer-actions
+    display: flex
+    gap: 0.5rem
+    align-items: center
+    position: absolute
+    bottom: 0
+    top: 0
+
+    &.right
+      right: 0.5rem
+
+    > *:not(.visible)
+      visibility: hidden

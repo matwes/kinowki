@@ -1,36 +1,22 @@
-<p-popover>
-  <div class="flyer-users">
-    @if (directory.error(); as error) {
-      <app-list-error [message]="error" (retry)="directory.loadNames()" />
-    } @else if (directory.users(); as usersMap) {
-      @for (
-        section of [
-          { title: 'Mają w kolekcji', users: flyer().have, empty: 'Nikt nie ma tylko w kolekcji' },
-          {
-            title: 'Mają na wymianę',
-            users: flyer().trade,
-            empty: 'Nikt nie ma na wymianę',
-          },
-          { title: 'Poszukują', users: flyer().want, empty: 'Nikt nie poszukuje' },
-        ];
-        track section.title
-      ) {
-        <section>
-          <div class="section-title">{{ section.title }}</div>
-
-          @if (section.users.length) {
-            @for (userId of section.users; track userId) {
-              <div class="user">
-                {{ usersMap.get(userId) ?? userId }}
-              </div>
+@if (popover.visible()) {
+  <p-popover (onHide)="popover.visible.set(false)">
+    <div class="flyer-users">
+      @if (directory.error(); as error) {
+        <app-list-error [message]="error" (retry)="directory.loadNames()" />
+      } @else if (directory.users(); as usersMap) {
+        @for (section of sections; track section.key) {
+          <section>
+            <div class="section-title">{{ section.title }}</div>
+            @for (userId of flyer()[section.key]; track userId) {
+              <div class="user">{{ usersMap.get(userId) ?? userId }}</div>
+            } @empty {
+              <div class="empty">{{ section.empty }}</div>
             }
-          } @else {
-            <div class="empty">{{ section.empty }}</div>
-          }
-        </section>
+          </section>
+        }
+      } @else {
+        Ładowanie…
       }
-    } @else {
-      Ładowanie…
-    }
-  </div>
-</p-popover>
+    </div>
+  </p-popover>
+}

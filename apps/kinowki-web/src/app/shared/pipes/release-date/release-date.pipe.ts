@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
-import { inject, Pipe, PipeTransform } from '@angular/core';
+import { inject, Pipe, type PipeTransform } from '@angular/core';
 
 @Pipe({ name: 'releaseDate' })
 export class ReleaseDatePipe implements PipeTransform {
-  readonly datePipe = inject(DatePipe);
+  private readonly datePipe = inject(DatePipe);
 
   transform(date: string | null | undefined, mode: 'long' | 'short' = 'long'): string {
     if (!date) return '';

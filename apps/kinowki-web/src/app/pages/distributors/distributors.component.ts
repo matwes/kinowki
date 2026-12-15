@@ -1,32 +1,18 @@
-import { formatDate } from '@angular/common';
 import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { ConfirmationService } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { TableModule } from '@openng/optimus-ui/table';
-import { of, Subject } from 'rxjs';
 
-import type {
-  DistributorDto,
-  NamedQueryDto,
-  ReleaseQueryDto,
-  ReleaseWithFlyersDto,
-  SavedFlyerStatusDto,
-} from '@kinowki/shared';
-import { DistributorApiService, ReleaseApiService } from '../../core/api';
-import { ListErrorComponent, listRoute, pagedList } from '../../shared/list';
-import { FlyerComponent } from '../../shared/components/flyer';
-import { ImdbPipe } from '../../shared/pipes/imdb';
-import { ReleaseDatePipe } from '../../shared/pipes/release-date';
-import { ReleaseTypeIconPipe } from '../../shared/pipes/release-type-icon';
+import type { DistributorDto, NamedQueryDto, ReleaseQueryDto } from '@kinowki/shared';
+import { DistributorApiService } from '../../core/api';
+import { trackById, ListErrorComponent, listRoute, pagedList } from '../../shared/list';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
-import { withFlyerUpdates, updateRelease } from '../../shared/utils/flyer-updates';
+import { DistributorReleasesComponent } from './distributor-releases.component';
 import { DistributorDialogService } from './distributor-dialog.service';
 import { readDistributorQuery, writeDistributorQuery } from './distributor-query';
 
@@ -37,14 +23,9 @@ import { readDistributorQuery, writeDistributorQuery } from './distributor-query
   imports: [
     ButtonModule,
     ConfirmDialogModule,
-    FlyerComponent,
-    FormsModule,
-    ImdbPipe,
     InputTextModule,
+    DistributorReleasesComponent,
     ListErrorComponent,
-    ReleaseDatePipe,
-    ReleaseTypeIconPipe,
-    RouterLink,
     VisibleToDirective,
     TableModule,
   ],
@@ -52,14 +33,12 @@ import { readDistributorQuery, writeDistributorQuery } from './distributor-query
 })
 export class DistributorsComponent {
   private readonly distributors = inject(DistributorApiService);
-  private readonly releases = inject(ReleaseApiService);
   private readonly deletion = inject(CatalogDeleteService);
   private readonly dialog = inject(DistributorDialogService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly today = formatDate(new Date(), 'yyyy-MM-dd', 'pl');
+  readonly trackById = trackById;
   readonly currentYear = new Date().getFullYear();
-  readonly saved = new Subject<SavedFlyerStatusDto>();
   readonly route = listRoute(readDistributorQuery, writeDistributorQuery);
   readonly selection = computed(() => {
     const id = this.route.query().distributor;
@@ -87,15 +66,6 @@ export class DistributorsComponent {
     },
     { equal: (a, b) => a.first === b.first && a.distributor === b.distributor }
   );
-  readonly releasePage = pagedList(
-    this.releaseQuery,
-    (query) =>
-      query.distributor
-        ? this.releases.getPage(query).pipe(withFlyerUpdates<ReleaseWithFlyersDto>(this.saved, updateRelease))
-        : of({ data: [], totalRecords: 0 }),
-    (first, replaceUrl) => this.route.change({ releaseFirst: first }, replaceUrl)
-  );
-
   select(distributor: DistributorDto | null) {
     this.route.change({ distributor: distributor?._id, releaseFirst: 0 });
   }

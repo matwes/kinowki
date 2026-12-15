@@ -1,88 +1,41 @@
-@let name = form.controls.name;
-@let email = form.controls.email;
-@let password = form.controls.password;
-@let confirmPassword = form.controls.confirmPassword;
-<form class="p-1" [formGroup]="form" (ngSubmit)="onSubmit()">
+@let name = form.name();
+@let email = form.email();
+<form class="p-1" [formRoot]="form">
   <app-logo class="block ml-3" />
   <div class="formgrid grid m-2">
     <div class="field col-12">
       <p-iftalabel>
-        <input pInputText fluid id="name" [formControl]="name" />
+        <input pInputText fluid id="name" [formField]="form.name" />
         <label for="name">Nazwa użytkownika</label>
       </p-iftalabel>
     </div>
-    @if (name.touched && name.invalid) {
+    @if (name.touched() && name.invalid()) {
       <div class="field col-12 text-center text-red-500">
-        @if (name.errors?.['required'] || name.errors?.['pattern']) {
+        @if (name.getError('required') || name.getError('pattern')) {
           Nazwa użytkownika jest wymagana
         }
-        @if (name.errors?.['maxlength']) {
+        @if (name.getError('maxLength')) {
           Nazwa użytkownika może mieć najwyżej 50 znaków
         }
       </div>
     }
     <div class="field col-12">
       <p-iftalabel>
-        <input pInputText fluid id="email" [formControl]="email" />
+        <input pInputText fluid id="email" [formField]="form.email" />
         <label for="email">E-mail</label>
       </p-iftalabel>
     </div>
-    @if (email.touched && email.invalid) {
+    @if (email.touched() && email.invalid()) {
       <div class="field col-12 text-center text-red-500">
-        @if (email.errors?.['required']) {
+        @if (email.getError('required')) {
           E-mail jest wymagany
         }
-        @if (email.errors?.['email']) {
+        @if (email.getError('email')) {
           Niepoprawny e-mail
         }
       </div>
     }
-    <div class="field col-12">
-      <p-iftalabel>
-        <p-password
-          fluid
-          autocomplete="new-password"
-          inputId="password"
-          [formControl]="password"
-          [toggleMask]="true"
-          promptLabel="Wprowadź hasło"
-          weakLabel="Słabe"
-          mediumLabel="Średnie"
-          strongLabel="Mocne" />
-        <label for="password">Hasło</label>
-      </p-iftalabel>
-    </div>
-    <div class="field col-12">
-      <p-iftalabel>
-        <p-password
-          fluid
-          autocomplete="new-password"
-          inputId="confirmPassword"
-          [formControl]="confirmPassword"
-          [feedback]="false"
-          [toggleMask]="true" />
-        <label for="confirmPassword">Powtórz hasło</label>
-      </p-iftalabel>
-    </div>
-    @if (password.touched && password.invalid) {
-      <div class="field col-12 text-center text-red-500">
-        @if (password.errors?.['required']) {
-          <div>Hasło jest wymagane</div>
-        }
-        @if (password.errors?.['minlength']) {
-          <div>Hasło musi mieć co najmniej 8 znaków</div>
-        }
-        @if (password.errors?.['maxlength']) {
-          <div>Hasło może mieć najwyżej 1024 znaki</div>
-        }
-        @if (password.errors?.['pattern']) {
-          <div>Hasło musi zawierać przynajmniej jedną cyfrę</div>
-        }
-      </div>
-    }
-    @if (form.errors?.['passwordsMismatch'] && password.touched && confirmPassword.touched) {
-      <div class="field col-12 text-center text-red-500">Hasła nie są identyczne</div>
-    }
+    <app-new-password-fields [fields]="form.credentials" />
     @if (dialog.error(); as error) {
       <div class="field col-12 text-center text-red-500">
         {{ error }}
@@ -90,7 +43,11 @@
     }
   </div>
   <div class="flex flex-row-reverse gap-3">
-    <p-button label="Zarejestruj się" severity="primary" type="submit" [disabled]="form.invalid || dialog.saving()" />
+    <p-button
+      label="Zarejestruj się"
+      severity="primary"
+      type="submit"
+      [disabled]="form().invalid() || dialog.saving()" />
     <p-button label="Anuluj" [disabled]="dialog.saving()" severity="secondary" (onClick)="dialog.close()" />
   </div>
 </form>

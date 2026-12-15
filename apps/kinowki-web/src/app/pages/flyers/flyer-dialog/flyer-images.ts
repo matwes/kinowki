@@ -1,4 +1,4 @@
-import type { ImageDto, ReleaseOptionDto } from '@kinowki/shared';
+import type { ReleaseOptionDto } from '@kinowki/shared';
 
 function normalizeTitle(title: string): string {
   return title
@@ -11,7 +11,7 @@ function normalizeTitle(title: string): string {
     .join('-');
 }
 
-export function flyerImages(releases: ReleaseOptionDto[]): ImageDto[] {
+export function flyerImages(releases: ReleaseOptionDto[]) {
   let link = '';
   if (releases.length) {
     const oldest = releases.reduce((a, b) => (a.date < b.date ? a : b));

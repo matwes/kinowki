@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 
 import type { FilmGroupDto } from '@kinowki/shared';
@@ -6,7 +6,7 @@ import { FilmGroupApiService } from '../../core/api';
 import { openCatalogDialog } from '../../shared/dialogs/catalog-dialog';
 import { NameDialogComponent } from '../../shared/dialogs/name-dialog.component';
 
-@Injectable()
+@Service({ autoProvided: false })
 export class FilmGroupDialogService {
   private readonly dialogs = inject(DialogService);
   private readonly api = inject(FilmGroupApiService);

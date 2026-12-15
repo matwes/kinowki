@@ -1,11 +1,11 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 
 import type { ApiResponseDto } from '@kinowki/shared';
 
 import { apiUrl } from './api-url';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class UnmarkedFlyersApiService {
   private readonly http = inject(HttpClient);
   private readonly url = apiUrl('unmarked-flyers');

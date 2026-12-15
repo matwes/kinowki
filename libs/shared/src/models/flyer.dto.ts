@@ -28,7 +28,7 @@ export interface CreateFlyerDto {
   highlight?: boolean;
 }
 
-export type UpdateFlyerDto = Partial<CreateFlyerDto>;
+export type UpdateFlyerDto = Partial<Omit<CreateFlyerDto, 'size'>> & { size?: number | null };
 
 export interface StoredFlyerDto extends CreateFlyerDto, FlyerMetadata {
   _id: string;

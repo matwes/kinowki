@@ -1,14 +1,14 @@
 import {
-  type CreateFlyerDto,
   type FlyerMetadata,
   FlyerOrientation,
   type ReleaseOptionDto,
+  type UpdateFlyerDto,
   flyerSizeMap,
   flyerTypeMap,
   releaseTypeMap,
 } from '@kinowki/shared';
 
-export type FlyerAttributes = Pick<CreateFlyerDto, 'kindNote' | 'note' | 'size' | 'orientation' | 'type'>;
+export type FlyerAttributes = Pick<UpdateFlyerDto, 'kindNote' | 'note' | 'size' | 'orientation' | 'type'>;
 
 export function generateFlyerMetadata(
   { kindNote, note, size, orientation, type }: FlyerAttributes,

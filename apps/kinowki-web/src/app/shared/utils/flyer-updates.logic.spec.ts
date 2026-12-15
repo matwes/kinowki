@@ -1,7 +1,6 @@
-import { Subject } from 'rxjs';
-import type { CatalogFlyerDto, FilmWithReleasesDto, PageDto, SavedFlyerStatusDto } from '@kinowki/shared';
+import type { CatalogFlyerDto, FilmWithReleasesDto, SavedFlyerStatusDto } from '@kinowki/shared';
 
-import { updateFilm, updateFlyer, withFlyerUpdates } from './flyer-updates';
+import { applyFlyerUpdate, updateFilm, updateFlyer } from './flyer-updates';
 
 const flyer: CatalogFlyerDto = {
   _id: 'shared',
@@ -50,22 +49,14 @@ describe('Local flyer updates', () => {
   });
 
   it('applies consecutive notes to the current page and starts again on navigation', () => {
-    const pages = new Subject<PageDto<CatalogFlyerDto>>();
-    const changes = new Subject<SavedFlyerStatusDto>();
-    const results: PageDto<CatalogFlyerDto>[] = [];
-    const subscription = pages
-      .pipe(withFlyerUpdates<CatalogFlyerDto>(changes, updateFlyer))
-      .subscribe((page) => results.push(page));
-    pages.next({ data: [flyer], totalRecords: 2 });
-    changes.next(saved);
-    changes.next({ ...saved, data: { ...saved.data, note: 'new' } });
-    expect(results[1].data[0].userFlyer?.note).toBe('mine');
-    expect(results[2].data[0].userFlyer?.note).toBe('new');
-    const next = { data: [{ ...flyer, _id: 'another' }], totalRecords: 2 };
-    pages.next(next);
-    changes.next(saved);
-    expect(results).toHaveLength(5);
-    expect(results[4]).toEqual(next);
-    subscription.unsubscribe();
+    const current = [flyer];
+    const first = applyFlyerUpdate(current, saved, updateFlyer);
+    const second = applyFlyerUpdate(first, { ...saved, data: { ...saved.data, note: 'new' } }, updateFlyer);
+    expect(current[0].userFlyer).toBeUndefined();
+    expect(first[0].userFlyer?.note).toBe('mine');
+    expect(second[0].userFlyer?.note).toBe('new');
+
+    const next = [{ ...flyer, _id: 'another' }];
+    expect(applyFlyerUpdate(next, saved, updateFlyer)).toBe(next);
   });
 });

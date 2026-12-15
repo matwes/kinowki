@@ -1,5 +1,5 @@
-import { Pipe, PipeTransform } from '@angular/core';
-import { FlyerDisplayDto, flyerSizeMap, flyerTypeMap } from '@kinowki/shared';
+import { Pipe, type PipeTransform } from '@angular/core';
+import { type FlyerDisplayDto, flyerSizeMap, flyerTypeMap } from '@kinowki/shared';
 
 @Pipe({ name: 'flyerNote' })
 export class FlyerNotePipe implements PipeTransform {

@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, inject } from '@angular/core';
+import { DestroyRef, inject, Service } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ConfirmationService, MessageService } from '@openng/optimus-ui/api';
 import { finalize, type Observable } from 'rxjs';
@@ -13,7 +13,7 @@ interface DeleteAction {
   onDeleted: () => void;
 }
 
-@Injectable()
+@Service({ autoProvided: false })
 export class CatalogDeleteService {
   private readonly confirmation = inject(ConfirmationService);
   private readonly messages = inject(MessageService);

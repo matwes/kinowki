@@ -1,7 +1,6 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, computed, DestroyRef, inject, linkedSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { disabled, form } from '@angular/forms/signals';
 import { ConfirmationService } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
@@ -9,56 +8,31 @@ import { DataViewModule } from '@openng/optimus-ui/dataview';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
-import { Subject, map } from 'rxjs';
 
-import {
-  type FlyerDto,
-  type FlyerWithStatusesDto,
-  type ReleaseDto,
-  type SavedFlyerStatusDto,
-  flyerKinds,
-  flyerSizes,
-  flyerTypes,
-} from '@kinowki/shared';
+import { type FlyerDto, type FlyerQueryDto, flyerKinds, flyerSizes, flyerTypes } from '@kinowki/shared';
 import { FlyerApiService, TagApiService } from '../../core/api';
 import { ListErrorComponent, listRoute, listState, pagedList } from '../../shared/list';
-import { BigFlyerComponent } from '../../shared/components/big-flyer';
-import { ReleaseDatePipe } from '../../shared/pipes/release-date';
+import { OptimusFieldDirective } from '../../shared/directives/optimus-field.directive';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
-import { UserFlyerStatusClassDirective } from '../../shared/directives/user-flyer-status-color';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
-import { withFlyerUpdates, updateFlyer } from '../../shared/utils/flyer-updates';
+import { updateFlyer } from '../../shared/utils/flyer-updates';
+import { FlyerCardComponent } from './flyer-card.component';
 import { FlyerDialogService } from './flyer-dialog';
 import { flyerSorts, readFlyerQuery, writeFlyerQuery } from './flyer-query';
-
-type FlyerRow = FlyerWithStatusesDto<ReleaseDto & { distributorsLabel: string }>;
-
-function flyerRow(flyer: FlyerWithStatusesDto): FlyerRow {
-  return {
-    ...flyer,
-    releases: flyer.releases.map((release) => ({
-      ...release,
-      distributorsLabel: [...new Set(release.distributors.map((d) => d.name))].join(' • '),
-    })),
-  };
-}
 
 @Component({
   selector: 'app-flyers',
   templateUrl: './flyers.component.html',
   styleUrl: './flyers.component.sass',
   imports: [
-    BigFlyerComponent,
     ButtonModule,
     ConfirmDialogModule,
     DataViewModule,
-    FormsModule,
+    FlyerCardComponent,
     InputTextModule,
     ListErrorComponent,
-    ReleaseDatePipe,
-    RouterLink,
+    OptimusFieldDirective,
     SelectModule,
-    UserFlyerStatusClassDirective,
     VisibleToDirective,
   ],
   providers: [ConfirmationService, DialogService, CatalogDeleteService, FlyerDialogService],
@@ -74,17 +48,27 @@ export class FlyersComponent {
   readonly flyerTypes = flyerTypes;
   readonly flyerSizes = flyerSizes;
   readonly sorts = flyerSorts;
-  readonly saved = new Subject<SavedFlyerStatusDto>();
   readonly route = listRoute(readFlyerQuery, writeFlyerQuery);
   readonly tags = listState(() => this.tagApi.getAll());
+  readonly tagsUnavailable = computed(() => this.tags.state().loading || !!this.tags.state().error);
+  readonly filters = form(
+    linkedSignal(() => {
+      const query = this.route.query();
+      return {
+        flyerSize: query.flyerSize ?? null,
+        flyerType: query.flyerType ?? null,
+        flyerKind: query.flyerKind ?? null,
+        flyerTags: query.flyerTags ?? null,
+        sort: query.sort ?? null,
+      };
+    }),
+    (path) => disabled(path.flyerTags, this.tagsUnavailable)
+  );
   readonly flyersPage = pagedList(
     this.route.query,
-    (query) =>
-      this.flyers.getPage(query).pipe(
-        map((page) => ({ ...page, data: page.data.map(flyerRow) })),
-        withFlyerUpdates<FlyerRow>(this.saved, updateFlyer)
-      ),
-    this.route.page
+    (query: FlyerQueryDto) => this.flyers.getPage(query),
+    this.route.page,
+    updateFlyer
   );
 
   openFlyerDialog(item?: FlyerDto) {

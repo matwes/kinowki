@@ -1,11 +1,11 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 
 import type { ApiResponseDto, UserOfferDto } from '@kinowki/shared';
 
 import { apiUrl } from './api-url';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class UserOfferApiService {
   private readonly http = inject(HttpClient);
   private readonly url = apiUrl('user-offer');

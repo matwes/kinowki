@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { type MenuItem, MessageService, OpenngIcons } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { DrawerModule } from '@openng/optimus-ui/drawer';
+import { Drawer } from '@openng/optimus-ui/drawer';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { MenuModule } from '@openng/optimus-ui/menu';
 import { finalize } from 'rxjs';
@@ -16,7 +16,7 @@ import { sidebarPages } from './sidebar-pages';
 
 @Component({
   selector: 'app-sidebar',
-  imports: [ButtonModule, DrawerModule, LogoComponent, MenuModule, RouterLink, RouterLinkActive],
+  imports: [ButtonModule, Drawer, LogoComponent, MenuModule, RouterLink, RouterLinkActive],
   providers: [DialogService, AuthDialogsService],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.sass',
@@ -42,19 +42,19 @@ export class SidebarComponent {
     },
   ];
 
-  showDrawer = false;
+  readonly showDrawer = signal(false);
   readonly facebookUrl = 'https://www.facebook.com/kinowki';
   readonly instagramUrl = 'https://www.instagram.com/kinowki.ulotki';
 
   openLoginDialog() {
-    this.showDrawer = false;
+    this.showDrawer.set(false);
 
-    this.dialogs.login();
+    void this.dialogs.login();
   }
 
   logout() {
     if (this.loggingOut()) return;
-    this.showDrawer = false;
+    this.showDrawer.set(false);
     this.loggingOut.set(true);
     this.session
       .logout()

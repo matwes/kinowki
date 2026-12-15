@@ -1,47 +1,13 @@
-<form [attr.inert]="dialog.saving() ? '' : null" [formGroup]="form" (ngSubmit)="onSave()">
+<form [attr.inert]="dialog.saving() ? '' : null" [formRoot]="form">
   <div class="formgrid grid m-2">
     <div class="field col-10">
       <p-iftalabel>
-        <p-multiSelect
-          id="releases"
-          fluid
-          display="chip"
-          scrollHeight="15rem"
-          [filter]="true"
-          filterBy="film.title"
-          optionValue="_id"
-          optionLabel="film.title"
-          [options]="releases.options()"
-          [selectAll]="releases.moreAfter() ? false : null"
-          (onSelectAllChange)="releases.moreAfter() && releases.loadMore(true)"
-          formControlName="releases"
-          (onFilter)="releases.search($event.filter)"
-          appendTo="body">
-          <ng-template #item let-release>
-            <span class="font-bold">{{
-              release.date.endsWith('-00')
-                ? (release.date.slice(0, 7) | date: 'MM-yyyy')
-                : (release.date | date: 'dd-MM-yyyy')
-            }}</span>
-            <span>{{ release.film?.title }}</span>
-            @if (releases.moreAfter() === release._id) {
-              <span (appNextReleasePage)="releases.loadMore()" class="w-1rem h-1rem"></span>
-            }
-          </ng-template>
-          <ng-template #footer>
-            @if (releases.error(); as error) {
-              <span role="alert">{{ error }}</span>
-              <button type="button" (click)="releases.retry()">Ponów pobieranie premier</button>
-            } @else if (releases.loading()) {
-              <span class="p-2">Ładowanie premier…</span>
-            }
-          </ng-template>
-        </p-multiSelect>
+        <app-release-search #releases [formField]="form.releases" [initial]="initial" />
         <label for="releases">Premiery</label>
       </p-iftalabel>
     </div>
     <div class="field-checkbox col-2">
-      <p-checkbox inputId="flyer-highlight" formControlName="highlight" appendTo="body" [binary]="true" />
+      <p-checkbox inputId="flyer-highlight" [formField]="form.highlight" appendTo="body" [binary]="true" />
       <label for="flyer-highlight">Highlight</label>
     </div>
     <div class="field col-4">
@@ -50,7 +16,7 @@
           id="type"
           fluid
           [options]="options.flyerTypes"
-          formControlName="type"
+          [appOptimusField]="form.type"
           appendTo="body"
           scrollHeight="30rem" />
         <label for="type">Typ ulotki</label>
@@ -62,7 +28,7 @@
           id="kind"
           fluid
           [options]="options.flyerKinds"
-          formControlName="kind"
+          [appOptimusField]="form.kind"
           appendTo="body"
           scrollHeight="30rem" />
         <label for="kind">Obieg</label>
@@ -70,7 +36,7 @@
     </div>
     <div class="field col-4">
       <p-iftalabel>
-        <input pInputText fluid id="kindNote" formControlName="kindNote" />
+        <input pInputText fluid id="kindNote" [formField]="form.kindNote" />
         <label for="kindNote">Notka obiegu</label>
       </p-iftalabel>
     </div>
@@ -83,7 +49,7 @@
           filterBy="label"
           fluid
           [options]="options.flyerSizes"
-          formControlName="size"
+          [appOptimusField]="form.size"
           appendTo="body"
           scrollHeight="30rem" />
         <label for="size">Rozmiar ulotki</label>
@@ -95,7 +61,7 @@
           id="orientation"
           fluid
           [options]="options.flyerOrientations"
-          formControlName="orientation"
+          [appOptimusField]="form.orientation"
           appendTo="body"
           scrollHeight="30rem" />
         <label for="orientation">Orientacja</label>
@@ -113,41 +79,27 @@
           optionLabel="name"
           optionValue="_id"
           [options]="options.tags"
-          formControlName="tags"
+          [formField]="form.tags"
           appendTo="body" />
         <label for="tags">Tagi</label>
       </p-iftalabel>
     </div>
     <div class="field col-5">
       <p-iftalabel>
-        <input pInputText fluid id="note" formControlName="note" />
+        <input pInputText fluid id="note" [formField]="form.note" />
         <label for="note">Notka</label>
       </p-iftalabel>
     </div>
     <div class="field col-1 align-self-center">
-      <p-button icon="pi pi-circle-off" severity="success" rounded variant="outlined" (onClick)="addSeparator()" />
+      <p-button
+        type="button"
+        icon="pi pi-circle-off"
+        severity="success"
+        rounded
+        variant="outlined"
+        (onClick)="addSeparator()" />
     </div>
-    <div class="field col-12 flex align-items-center gap-2">
-      <h4>Skany</h4>
-      <p-button icon="pi pi-plus" severity="success" rounded variant="outlined" (onClick)="addImage()" />
-    </div>
-    @for (image of images.controls; track image) {
-      <div class="field col-6">
-        <p-iftalabel>
-          <input pInputText fluid id="image-original-{{ $index }}" [formControl]="image.controls.original" />
-          <label for="image-original-{{ $index }}">Oryginał</label>
-        </p-iftalabel>
-      </div>
-      <div class="field col-5">
-        <p-iftalabel>
-          <input pInputText fluid id="image-thumbnail-{{ $index }}" [formControl]="image.controls.thumbnail" />
-          <label for="image-thumbnail-{{ $index }}">Thumbnail</label>
-        </p-iftalabel>
-      </div>
-      <div class="field col-1 flex align-items-center justify-content-center">
-        <p-button icon="pi pi-trash" severity="danger" rounded variant="outlined" (onClick)="images.removeAt($index)" />
-      </div>
-    }
+    <app-flyer-images [formField]="form.images" [releases]="releases.selected()" />
   </div>
   <app-catalog-dialog-actions [dialog]="dialog" />
 </form>

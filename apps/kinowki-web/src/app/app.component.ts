@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { MessageService } from '@openng/optimus-ui/api';
 import { ToastModule } from '@openng/optimus-ui/toast';
 
@@ -7,9 +7,15 @@ import { SidebarComponent } from './layout';
 
 @Component({
   selector: 'app-root',
-  templateUrl: './app.component.html',
+  template: `
+    <app-sidebar />
+    <div class="content">
+      <router-outlet />
+      <p-toast />
+    </div>
+  `,
   styleUrl: './app.component.sass',
   providers: [MessageService],
-  imports: [RouterModule, SidebarComponent, ToastModule],
+  imports: [RouterOutlet, SidebarComponent, ToastModule],
 })
 export class AppComponent {}

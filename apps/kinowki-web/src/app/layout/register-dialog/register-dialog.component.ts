@@ -1,22 +1,31 @@
-import { Component, inject } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, inject, signal } from '@angular/core';
+import { apply, email, form, FormField, FormRoot, maxLength, pattern, required } from '@angular/forms/signals';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { IftaLabelModule } from '@openng/optimus-ui/iftalabel';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
-import { PasswordModule } from '@openng/optimus-ui/password';
 
 import { AuthApiService } from '../../core/api/auth-api.service';
-import { newPasswordControls } from '../../core/auth/new-password-controls';
-import { passwordsMatchValidator } from '../../shared/utils/password-match-validator';
+import { newPasswordSchema } from '../../core/auth/new-password-controls';
 import { injectAuthForm } from '../auth-form';
+import { fieldClasses } from '../../shared/dialogs/field-classes';
 import { LogoComponent } from '../logo';
+import { NewPasswordFieldsComponent } from '../new-password-fields.component';
 
 const duplicateEmail = 'Użytkownik o podanym adresie e-mail już istnieje';
 
 @Component({
   selector: 'app-register-dialog',
   templateUrl: './register-dialog.component.html',
-  imports: [ReactiveFormsModule, IftaLabelModule, ButtonModule, InputTextModule, LogoComponent, PasswordModule],
+  providers: [fieldClasses],
+  imports: [
+    ButtonModule,
+    FormField,
+    FormRoot,
+    IftaLabelModule,
+    InputTextModule,
+    LogoComponent,
+    NewPasswordFieldsComponent,
+  ],
   host: { '(document:keydown.escape)': 'dialog.close()' },
 })
 export class RegisterDialogComponent {
@@ -26,18 +35,23 @@ export class RegisterDialogComponent {
     DUPLICATE_KEY: duplicateEmail,
   });
 
-  readonly form = inject(NonNullableFormBuilder).group(
-    {
-      name: ['', [Validators.required, Validators.maxLength(50), Validators.pattern(/\S/)]],
-      email: ['', [Validators.required, Validators.email]],
-      ...newPasswordControls(),
+  readonly form = form(
+    signal({ name: '', email: '', credentials: { password: '', confirmPassword: '' } }),
+    (path) => {
+      required(path.name);
+      maxLength(path.name, 50);
+      pattern(path.name, /\S/);
+      required(path.email);
+      email(path.email);
+      apply(path.credentials, newPasswordSchema);
     },
-    { validators: passwordsMatchValidator() }
+    {
+      submission: {
+        action: (fields) => {
+          const { email, name, credentials } = fields().value();
+          return this.dialog.save(this.api.register(email.trim(), credentials.password, name.trim()));
+        },
+      },
+    }
   );
-
-  onSubmit() {
-    if (this.form.invalid) return this.form.markAllAsTouched();
-    const { email, password, name } = this.form.getRawValue();
-    this.dialog.save(this.api.register(email.trim(), password, name.trim()));
-  }
 }

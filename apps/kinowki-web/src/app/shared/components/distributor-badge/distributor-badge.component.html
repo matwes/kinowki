@@ -18,9 +18,9 @@
     }
     <i class="badge-note">{{ note }}</i>
   }
-  @if (showFlyerProbability()) {
-    <span class="badge-probability" [class]="styleClass()" pTooltip="Ostatnie 10 premier z ulotkami">
-      {{ probabilityLabel() }}
+  @if (probability(); as estimate) {
+    <span class="badge-probability" [class]="estimate.style" pTooltip="Ostatnie 10 premier z ulotkami">
+      {{ estimate.label }}
     </span>
   }
 </div>

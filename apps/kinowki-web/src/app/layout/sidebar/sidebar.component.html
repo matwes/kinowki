@@ -30,7 +30,7 @@
     <div class="hamburger">
       <p-button
         id="hamburger-button"
-        (click)="showDrawer = true"
+        (click)="showDrawer.set(true)"
         icon="pi pi-bars"
         [rounded]="true"
         [text]="true"
@@ -38,51 +38,53 @@
     </div>
   </div>
 </div>
-<p-drawer [(visible)]="showDrawer">
-  <ng-template #headless>
-    <div class="drawer">
-      <div class="drawer-header shadow-3">
-        <app-logo class="cursor-pointer" routerLink="" />
-      </div>
-      @for (page of pages(); track page.url) {
-        <a class="drawer-item" [routerLink]="page.url" routerLinkActive="active" (click)="showDrawer = false">
-          <i class="mr-2" [class]="page.icon"></i>
-          {{ page.label }}
-        </a>
-      }
-      <a class="drawer-item" [href]="facebookUrl" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
-        <i class="mr-2 pi pi-facebook"></i>
-        Facebook
-      </a>
-      <a class="drawer-item" [href]="instagramUrl" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-        <i class="mr-2 pi pi-instagram"></i>
-        Instagram
-      </a>
-      @if (session.isLoggedIn()) {
-        <a class="drawer-item" routerLink="/ustawienia" routerLinkActive="active" (click)="showDrawer = false">
-          <i class="mr-2 pi pi-cog"></i>
-          Ustawienia
-        </a>
-        <button class="drawer-item" type="button" [disabled]="loggingOut()" (click)="logout()">
-          <i class="pi pi-sign-out mr-1" pButtonIcon></i>
-          Wyloguj się
-        </button>
-      } @else {
-        <button class="drawer-item" type="button" (click)="openLoginDialog()">
-          <i class="pi pi-sign-in mr-1" pButtonIcon></i>
-          Zaloguj się
-        </button>
-      }
-      <div class="drawer-footer">
-        @if (session.isLoggedIn()) {
-          <div class="username shadow-3">
-            <i class="pi pi-user mr-1"></i>
-            {{ session.userName() }}
-          </div>
+@defer (when showDrawer()) {
+  <p-drawer [(visible)]="showDrawer">
+    <ng-template #headless>
+      <div class="drawer">
+        <div class="drawer-header shadow-3">
+          <app-logo class="cursor-pointer" routerLink="" />
+        </div>
+        @for (page of pages(); track page.url) {
+          <a class="drawer-item" [routerLink]="page.url" routerLinkActive="active" (click)="showDrawer.set(false)">
+            <i class="mr-2" [class]="page.icon"></i>
+            {{ page.label }}
+          </a>
         }
-        <div class="copyright">Copyright © 2025 Software Tailor</div>
+        <a class="drawer-item" [href]="facebookUrl" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+          <i class="mr-2 pi pi-facebook"></i>
+          Facebook
+        </a>
+        <a class="drawer-item" [href]="instagramUrl" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+          <i class="mr-2 pi pi-instagram"></i>
+          Instagram
+        </a>
+        @if (session.isLoggedIn()) {
+          <a class="drawer-item" routerLink="/ustawienia" routerLinkActive="active" (click)="showDrawer.set(false)">
+            <i class="mr-2 pi pi-cog"></i>
+            Ustawienia
+          </a>
+          <button class="drawer-item" type="button" [disabled]="loggingOut()" (click)="logout()">
+            <i class="pi pi-sign-out mr-1" pButtonIcon></i>
+            Wyloguj się
+          </button>
+        } @else {
+          <button class="drawer-item" type="button" (click)="openLoginDialog()">
+            <i class="pi pi-sign-in mr-1" pButtonIcon></i>
+            Zaloguj się
+          </button>
+        }
+        <div class="drawer-footer">
+          @if (session.isLoggedIn()) {
+            <div class="username shadow-3">
+              <i class="pi pi-user mr-1"></i>
+              {{ session.userName() }}
+            </div>
+          }
+          <div class="copyright">Copyright © 2025 Software Tailor</div>
+        </div>
       </div>
-    </div>
-  </ng-template>
-</p-drawer>
+    </ng-template>
+  </p-drawer>
+}
 <p-menu #menu [model]="items" [popup]="true" />

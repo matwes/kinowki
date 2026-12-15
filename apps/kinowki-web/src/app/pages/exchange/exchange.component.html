@@ -1,63 +1,11 @@
 <div class="card wide flex-row">
-  <p-table
-    class="flex-none border-round-2xl overflow-hidden"
-    [style.width.%]="40"
-    dataKey="_id"
-    [value]="collectors()"
-    scrollHeight="flex"
-    [scrollable]="true"
-    [rowHover]="true">
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="5">
-          @if (usersError(); as error) {
-            <app-list-error [message]="error" (retry)="reloadUsers.next()" />
-          } @else {
-            Brak użytkowników
-          }
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #header>
-      <tr>
-        <th [style.width.rem]="1"></th>
-        <th [style.width.%]="100">Użytkownik</th>
-        <th [style.minWidth.rem]="8" class="text-center">Kolekcja</th>
-        <th [style.minWidth.rem]="8" class="text-center">Wymiana</th>
-        <th [style.minWidth.rem]="8" class="text-center">Poszukiwane</th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-user>
-      <tr class="table-row" [pSelectableRow]="user">
-        <td class="pr-0">
-          @if (!user.isCurrent) {
-            <a href="mailto:{{ user.email }}" class="mail-link" [pTooltip]="user.email">
-              <i class="pi pi-envelope"></i>
-            </a>
-          }
-        </td>
-        <td [class.font-bold]="user.isCurrent" class="py-0">
-          <div class="user-name">{{ user.name }}</div>
-          @if (user.city) {
-            <div class="user-city">{{ user.city }}</div>
-          }
-        </td>
-        <td class="text-center">
-          <p-selectbutton
-            [options]="user.collection"
-            [formControl]="state"
-            aria-labelledby="basic"
-            [unselectable]="true" />
-        </td>
-        <td class="text-center">
-          <p-selectbutton [options]="user.trade" [formControl]="state" aria-labelledby="basic" [unselectable]="true" />
-        </td>
-        <td class="text-center">
-          <p-selectbutton [options]="user.want" [formControl]="state" aria-labelledby="basic" [unselectable]="true" />
-        </td>
-      </tr>
-    </ng-template>
-  </p-table>
+  <app-collectors
+    [users]="collectors()"
+    [selected]="page().selection"
+    [loading]="directory.isLoading()"
+    [error]="usersError()"
+    (retry)="directory.reload()"
+    (selectCollection)="navigate($event, 0)" />
   <div class="flex-none" [style.width.%]="2"></div>
   <p-dataview
     class="flex-auto overflow-hidden"

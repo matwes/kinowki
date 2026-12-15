@@ -1,0 +1,59 @@
+<div class="field col-2">
+  <p-iftalabel>
+    <p-datepicker
+      id="release-date-{{ index() }}"
+      dateFormat="dd.mm.yy"
+      fluid
+      [appOptimusField]="fields().date"
+      appendTo="body" />
+    <label for="release-date-{{ index() }}">Data</label>
+  </p-iftalabel>
+</div>
+<div class="field-checkbox col-1">
+  <p-checkbox id="release-noDay-{{ index() }}" [formField]="fields().noDay" appendTo="body" [binary]="true" />
+  <label for="release-noDay-{{ index() }}">Sam miesiąc</label>
+</div>
+<div class="field col-3">
+  <p-iftalabel>
+    <p-multiSelect
+      id="release-distributors-{{ index() }}"
+      fluid
+      scrollHeight="15rem"
+      [filter]="true"
+      filterBy="name"
+      optionValue="_id"
+      optionLabel="name"
+      [options]="distributors()"
+      [formField]="fields().distributors"
+      appendTo="body" />
+    <label for="release-distributors-{{ index() }}">Dystrybutorzy</label>
+  </p-iftalabel>
+</div>
+<div class="field col-3">
+  <p-iftalabel>
+    <p-select
+      id="release-type-{{ index() }}"
+      fluid
+      [options]="releaseTypes"
+      [appOptimusField]="fields().releaseType"
+      scrollHeight="30rem"
+      appendTo="body" />
+    <label for="release-type-{{ index() }}">Typ premiery</label>
+  </p-iftalabel>
+</div>
+<div class="field col-2">
+  <p-iftalabel>
+    <input pInputText fluid id="release-note-{{ index() }}" [formField]="fields().note" />
+    <label for="release-note-{{ index() }}">Notka</label>
+  </p-iftalabel>
+</div>
+<div class="field col-1 flex align-items-center justify-content-center">
+  <p-button
+    ariaLabel="Usuń premierę"
+    type="button"
+    icon="pi pi-trash"
+    severity="danger"
+    rounded
+    variant="outlined"
+    (onClick)="remove.emit()" />
+</div>

@@ -1,4 +1,4 @@
-import { Pipe, PipeTransform } from '@angular/core';
+import { Pipe, type PipeTransform } from '@angular/core';
 import { flyerTypeMap } from '@kinowki/shared';
 
 @Pipe({ name: 'flyerTypeName' })

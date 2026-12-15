@@ -17,7 +17,8 @@ export interface SaveFilmDto extends CreateFilmDto {
   releases?: FilmReleaseInput[];
 }
 
-export interface UpdateFilmDto extends Partial<SaveFilmDto> {
+export interface UpdateFilmDto extends Partial<Omit<SaveFilmDto, 'imdb'>> {
+  imdb?: number | null;
   deletedReleaseIds?: string[];
 }
 

@@ -39,7 +39,7 @@ export function injectCatalogForm<T>() {
   );
 
   function save(request: Observable<unknown>) {
-    submit(request, () => ref.close(true));
+    return submit(request, () => ref.close(true));
   }
 
   function cancel() {

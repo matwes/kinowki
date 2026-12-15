@@ -1,11 +1,11 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Service, signal } from '@angular/core';
 import { catchError, of, switchMap, tap, timeout } from 'rxjs';
 
 import type { UserDto } from '@kinowki/shared';
 import { AuthApiService } from '../api/auth-api.service';
 import { UserDirectoryService } from '../user-directory.service';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class SessionService {
   private readonly api = inject(AuthApiService);
   private readonly directory = inject(UserDirectoryService);

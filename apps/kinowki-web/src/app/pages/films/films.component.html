@@ -3,12 +3,13 @@
     <p-selectbutton
       id="select-button-letter"
       [options]="letters"
-      [ngModel]="route.query().letter"
-      (ngModelChange)="route.filter({ letter: $event })" />
+      [formField]="filters.letter"
+      (onChange)="route.filter({ letter: $event.value })" />
   </div>
   <p-table
     class="flex-auto overflow-hidden"
     dataKey="_id"
+    [rowTrackBy]="trackById"
     [value]="filmsPage.state().data"
     [totalRecords]="filmsPage.state().totalRecords"
     [rows]="route.query().rows"
@@ -30,8 +31,8 @@
               id="select-letter"
               styleClass="w-6rem"
               [showClear]="true"
-              [ngModel]="route.query().letter"
-              (ngModelChange)="route.filter({ letter: $event })"
+              [appOptimusField]="filters.letter"
+              (onChange)="route.filter({ letter: $event.value })"
               [options]="letters"
               scrollHeight="30rem"
               placeholder="Lit." />
@@ -41,8 +42,9 @@
               type="text"
               placeholder="Szukaj wg tytułu..."
               maxlength="250"
-              [ngModel]="route.query().title"
-              (ngModelChange)="route.search({ title: $event })" />
+              #search
+              [value]="route.query().title ?? ''"
+              (input)="route.search({ title: search.value })" />
           </div>
         </th>
         <th [style.width]="'15%'">
@@ -52,8 +54,8 @@
               [options]="genres"
               placeholder="Szukaj wg gatunku..."
               [showClear]="true"
-              [ngModel]="route.query().genres"
-              (ngModelChange)="route.filter({ genres: $event })" />
+              [formField]="filters.genres"
+              (onChange)="route.filter({ genres: $event.value })" />
           </div>
         </th>
         <th [style.width]="'35%'">Premiery</th>
@@ -104,7 +106,7 @@
                   [showReleaseDate]="true" />
                 <div class="flyers">
                   @for (flyer of release.flyers; track flyer._id) {
-                    <app-flyer [flyer]="flyer" (statusChanged)="saved.next($event)" />
+                    <app-flyer [flyer]="flyer" (statusChanged)="filmsPage.saved($event)" />
                   }
                 </div>
               </div>

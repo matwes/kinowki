@@ -1,23 +1,27 @@
-import { of, type Observable, Subject, throwError } from 'rxjs';
+import { listResult } from './list-results';
 
-import type { PageDto } from '@kinowki/shared';
-import { listResults, type ListResult } from './list-results';
+describe('List results', () => {
+  const page = { data: ['current'], totalRecords: 31 };
 
-describe('List requests', () => {
-  it('discards late responses and lets the user retry a failed page', () => {
-    const requests = new Subject<Observable<PageDto<string>>>();
-    const slow = new Subject<PageDto<string>>();
-    const results: ListResult<string>[] = [];
-    const subscription = listResults(requests).subscribe((page) => results.push(page));
+  it('keeps rows during a refresh and clears them for a new query', () => {
+    expect(listResult({ status: 'reloading', value: page })).toEqual({ ...page, loading: true, error: null });
+    expect(listResult({ status: 'loading', value: undefined })).toEqual({
+      data: [],
+      totalRecords: 0,
+      loading: true,
+      error: null,
+    });
+  });
 
-    requests.next(slow);
-    requests.next(throwError(() => ({ status: 503 })));
-    slow.next({ data: ['stale'], totalRecords: 1 });
-    expect(results.at(-1)).toMatchObject({ loading: false, data: [], error: expect.any(String) });
-    expect(results.some((page) => page.data.includes('stale'))).toBe(false);
-
-    requests.next(of({ data: ['current'], totalRecords: 31 }));
-    expect(results.at(-1)).toEqual({ loading: false, data: ['current'], totalRecords: 31, error: null });
-    subscription.unsubscribe();
+  it('shows the API error safely and clears it after a successful retry', () => {
+    const error = Object.assign(new Error('internal'), { status: 503 });
+    expect(listResult({ status: 'error', error })).toEqual({
+      loading: false,
+      data: [],
+      totalRecords: 0,
+      error: 'Usługa jest chwilowo niedostępna. Spróbuj ponownie później.',
+    });
+    expect(listResult({ status: 'resolved', value: page })).toEqual({ ...page, loading: false, error: null });
+    expect(listResult({ status: 'local', value: page }).data).toBe(page.data);
   });
 });

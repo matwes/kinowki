@@ -31,18 +31,19 @@
             type="text"
             placeholder="Tytuł filmu"
             maxlength="250"
-            [ngModel]="route.query().filterName"
-            (ngModelChange)="route.search({ filterName: $event })" />
+            #search
+            [value]="route.query().filterName ?? ''"
+            (input)="route.search({ filterName: search.value })" />
         </div>
         <div class="filter-item">
           <p-select
             styleClass="w-11rem"
-            [ngModel]="route.query().flyerSize"
+            [appOptimusField]="filters.flyerSize"
             [options]="flyerSizes"
             placeholder="Rozmiar"
             [showClear]="true"
             scrollHeight="30rem"
-            (ngModelChange)="route.filter({ flyerSize: $event })">
+            (onChange)="route.filter({ flyerSize: $event.value })">
             <ng-template #dropdownicon>
               <i class="pi pi-arrow-up-right-and-arrow-down-left-from-center"></i>
             </ng-template>
@@ -51,24 +52,24 @@
         <div class="filter-item">
           <p-select
             styleClass="w-11rem"
-            [ngModel]="route.query().flyerType"
+            [appOptimusField]="filters.flyerType"
             [options]="flyerTypes"
             placeholder="Typ"
             [showClear]="true"
             scrollHeight="30rem"
-            (ngModelChange)="route.filter({ flyerType: $event })">
+            (onChange)="route.filter({ flyerType: $event.value })">
             <ng-template #dropdownicon><i class="pi pi-objects-column"></i></ng-template
           ></p-select>
         </div>
         <div class="filter-item">
           <p-select
             styleClass="w-11rem"
-            [ngModel]="route.query().flyerKind"
+            [appOptimusField]="filters.flyerKind"
             [options]="flyerKinds"
             placeholder="Obieg"
             [showClear]="true"
             scrollHeight="30rem"
-            (ngModelChange)="route.filter({ flyerKind: $event })">
+            (onChange)="route.filter({ flyerKind: $event.value })">
             <ng-template #dropdownicon>
               <i class="pi pi-map-marker"></i>
             </ng-template>
@@ -77,15 +78,14 @@
         <div class="filter-item">
           <p-select
             styleClass="w-11rem"
-            [ngModel]="route.query().flyerTags"
+            [appOptimusField]="filters.flyerTags"
             [options]="tags.state().data"
-            [disabled]="tags.state().loading || !!tags.state().error"
             optionValue="_id"
             optionLabel="name"
             placeholder="Tag"
             [showClear]="true"
             scrollHeight="30rem"
-            (ngModelChange)="route.filter({ flyerTags: $event })">
+            (onChange)="route.filter({ flyerTags: $event.value })">
             <ng-template #dropdownicon>
               <i class="pi pi-tag"></i>
             </ng-template>
@@ -94,9 +94,9 @@
         <div class="filter-item">
           <p-select
             styleClass="w-11rem"
-            [ngModel]="route.query().sort"
+            [appOptimusField]="filters.sort"
             [options]="sorts"
-            (ngModelChange)="route.filter({ sort: $event })">
+            (onChange)="route.filter({ sort: $event.value })">
             <ng-template #dropdownicon>
               <i class="pi pi-sort-alt"></i>
             </ng-template>
@@ -107,52 +107,19 @@
           class="absolute right-0"
           severity="primary"
           icon="pi pi-plus"
-          [disabled]="tags.state().loading || !!tags.state().error"
+          [disabled]="tagsUnavailable()"
           (onClick)="openFlyerDialog()" />
       </div>
     </ng-template>
     <ng-template #list let-flyers>
       <div class="flyer-grid">
         @for (flyer of flyers; track flyer._id) {
-          <div class="flyer-cell shadow-3">
-            <div class="flyer-cell-footer" [appUserFlyerStatusClass]="flyer.userFlyer">
-              @for (release of flyer.releases; track release._id) {
-                <div class="text-center">
-                  @if (release.film) {
-                    <a class="film-link" [routerLink]="['/film', release.film._id]">
-                      <b [style.fontSize.px]="13">{{ release.film.title }}</b>
-                    </a>
-                  }
-                  <div [style.fontSize.px]="12" [style.opacity]="0.65">
-                    {{ release.date | releaseDate: 'short' }}
-                    @if (release.distributorsLabel) {
-                      <span> {{ release.distributorsLabel }}</span>
-                    }
-                    @if (release.note) {
-                      <i> ({{ release.note }})</i>
-                    } @else if (release.releaseType === 6) {
-                      <i> (wycofana)</i>
-                    }
-                  </div>
-                </div>
-              }
-              <div class="flyer-actions right" *appVisibleTo="'admin'">
-                <p-button
-                  icon="pi pi-pencil"
-                  size="small"
-                  [rounded]="true"
-                  [disabled]="tags.state().loading || !!tags.state().error"
-                  (click)="openFlyerDialog(flyer)" />
-                <p-button
-                  icon="pi pi-trash"
-                  severity="danger"
-                  size="small"
-                  [rounded]="true"
-                  (click)="deleteFlyer(flyer)" />
-              </div>
-            </div>
-            <app-big-flyer [flyer]="flyer" (statusChanged)="saved.next($event)" />
-          </div>
+          <app-flyer-card
+            [item]="flyer"
+            [editDisabled]="tagsUnavailable()"
+            (edit)="openFlyerDialog(flyer)"
+            (remove)="deleteFlyer(flyer)"
+            (statusChanged)="flyersPage.saved($event)" />
         }
       </div>
     </ng-template>

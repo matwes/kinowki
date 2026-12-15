@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 
 import type {
   ApiResponseDto,
@@ -15,7 +15,7 @@ import type {
 import { apiUrl } from './api-url';
 import { queryParams } from './pagination';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class FlyerApiService {
   private readonly http = inject(HttpClient);
   private readonly url = apiUrl('flyer');

@@ -22,7 +22,7 @@
         }
       </div>
       <div class="hero-actions">
-        <button class="primary-button" type="button" (click)="goToDatabase()">
+        <button class="primary-button" type="button" routerLink="/ulotki">
           <i class="pi pi-th-large"></i>
           <span>Przeglądaj bazę</span>
         </button>
@@ -30,8 +30,8 @@
           <i class="pi pi-search"></i>
           <input
             type="text"
-            [(ngModel)]="searchQuery"
-            (keydown.enter)="search()"
+            #query
+            (keydown.enter)="search(query.value)"
             placeholder="Szukaj ulotki"
             aria-label="Szukaj ulotki" />
         </label>
@@ -59,7 +59,7 @@
   <section class="section">
     <div class="section-header">
       <h2>Nadchodzące premiery</h2>
-      <a href="/premiery">
+      <a routerLink="/premiery">
         Zobacz wszystkie
         <i class="pi pi-arrow-right"></i>
       </a>
@@ -74,7 +74,7 @@
             class="flyer-image"
             [routerLink]="['/film', flyer.filmId]"
             [attr.aria-label]="'Zobacz film: ' + flyer.title">
-            <img [src]="flyer.image" [alt]="flyer.title" />
+            <img loading="lazy" decoding="async" [src]="flyer.image" [alt]="flyer.title" />
           </a>
           <a class="film-link" [routerLink]="['/film', flyer.filmId]">
             <h3>{{ flyer.title }}</h3>

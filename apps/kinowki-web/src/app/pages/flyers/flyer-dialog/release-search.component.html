@@ -1,0 +1,34 @@
+<p-multiSelect
+  id="releases"
+  fluid
+  display="chip"
+  scrollHeight="15rem"
+  [filter]="true"
+  filterBy="film.title"
+  optionValue="_id"
+  optionLabel="film.title"
+  [options]="options()"
+  [selectAll]="moreAfter() ? false : null"
+  (onSelectAllChange)="moreAfter() && loadMore(true)"
+  [formField]="selection"
+  (onBlur)="touch.emit()"
+  (onFilter)="search($event.filter)"
+  appendTo="body">
+  <ng-template #item let-release>
+    <span class="font-bold">{{
+      release.date.endsWith('-00') ? (release.date.slice(0, 7) | date: 'MM-yyyy') : (release.date | date: 'dd-MM-yyyy')
+    }}</span>
+    <span>{{ release.film?.title }}</span>
+    @if (moreAfter() === release._id) {
+      <span (appNextReleasePage)="loadMore()" class="w-1rem h-1rem"></span>
+    }
+  </ng-template>
+  <ng-template #footer>
+    @if (error(); as error) {
+      <span role="alert">{{ error }}</span>
+      <button type="button" (click)="page.reload()">Ponów pobieranie premier</button>
+    } @else if (page.isLoading()) {
+      <span class="p-2">Ładowanie premier…</span>
+    }
+  </ng-template>
+</p-multiSelect>

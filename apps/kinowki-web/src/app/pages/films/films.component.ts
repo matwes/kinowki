@@ -1,6 +1,6 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, linkedSignal, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
+import { form, FormField } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { ConfirmationService } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -12,18 +12,18 @@ import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { TableModule } from '@openng/optimus-ui/table';
 import { TagModule } from '@openng/optimus-ui/tag';
-import { Subject } from 'rxjs';
 
-import { type FilmWithReleasesDto, type SavedFlyerStatusDto, genres } from '@kinowki/shared';
+import { type FilmQueryDto, type FilmWithReleasesDto, genres } from '@kinowki/shared';
 import { FilmApiService } from '../../core/api';
-import { ListErrorComponent, listRoute, pagedList } from '../../shared/list';
+import { trackById, ListErrorComponent, listRoute, pagedList } from '../../shared/list';
 import { DistributorBadgeComponent } from '../../shared/components/distributor-badge';
 import { FlyerComponent } from '../../shared/components/flyer';
 import { GenreNamePipe } from '../../shared/pipes/genre-name';
 import { ImdbPipe } from '../../shared/pipes/imdb';
+import { OptimusFieldDirective } from '../../shared/directives/optimus-field.directive';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
-import { withFlyerUpdates, updateFilm } from '../../shared/utils/flyer-updates';
+import { updateFilm } from '../../shared/utils/flyer-updates';
 import { FilmDialogService } from './film-dialog';
 import { filmLetters, readFilmQuery, writeFilmQuery } from './film-query';
 
@@ -36,18 +36,19 @@ import { filmLetters, readFilmQuery, writeFilmQuery } from './film-query';
     ConfirmDialogModule,
     DistributorBadgeComponent,
     FlyerComponent,
-    FormsModule,
+    FormField,
     GenreNamePipe,
     ImdbPipe,
     InputTextModule,
     ListErrorComponent,
     MultiSelectModule,
+    OptimusFieldDirective,
     RouterLink,
     SelectButtonModule,
     SelectModule,
-    VisibleToDirective,
     TableModule,
     TagModule,
+    VisibleToDirective,
   ],
   providers: [ConfirmationService, DialogService, CatalogDeleteService, FilmDialogService],
 })
@@ -57,14 +58,21 @@ export class FilmsComponent {
   private readonly dialog = inject(FilmDialogService);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly trackById = trackById;
   readonly genres = genres;
   readonly letters = filmLetters;
-  readonly saved = new Subject<SavedFlyerStatusDto>();
   readonly route = listRoute(readFilmQuery, writeFilmQuery);
+  readonly filters = form(
+    linkedSignal(() => {
+      const query = this.route.query();
+      return { letter: query.letter ?? null, genres: query.genres ?? null };
+    })
+  );
   readonly filmsPage = pagedList(
     this.route.query,
-    (query) => this.films.getPage(query).pipe(withFlyerUpdates<FilmWithReleasesDto>(this.saved, updateFilm)),
-    this.route.page
+    (query: FilmQueryDto) => this.films.getPage(query),
+    this.route.page,
+    updateFilm
   );
 
   openFilmDialog(item?: FilmWithReleasesDto) {

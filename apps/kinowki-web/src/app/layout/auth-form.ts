@@ -17,7 +17,7 @@ export function injectAuthForm(fallback: string, messages?: Partial<Record<ApiEr
   }
 
   function save(request: Observable<unknown>) {
-    submit(request, () => ref.close(true));
+    return submit(request, () => ref.close(true));
   }
 
   return { close, save, saving, error };

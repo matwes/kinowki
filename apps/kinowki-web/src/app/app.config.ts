@@ -1,7 +1,7 @@
 import { DatePipe, registerLocaleData } from '@angular/common';
 import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import localePl from '@angular/common/locales/pl';
-import { type ApplicationConfig, LOCALE_ID, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
+import { type ApplicationConfig, LOCALE_ID, provideAppInitializer } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import Aura from '@openng/optimus-ui-themes/aura';
 import { provideOptimus } from '@openng/optimus-ui/config';
@@ -15,7 +15,6 @@ registerLocaleData(localePl);
 export const appConfig: ApplicationConfig = {
   providers: [
     provideHttpClient(withXhr(), withInterceptors([sessionInterceptor])),
-    provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(appRoutes),
     provideAppInitializer(initializeSession),
     provideOptimus({

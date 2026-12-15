@@ -1,0 +1,27 @@
+<form [attr.inert]="saving() ? '' : null" class="flex flex-column gap-3 p-3 w-16rem" [formRoot]="fields">
+  <p-selectButton
+    fluid
+    class="user-flyer-status-buttons"
+    [styleClass]="'flex-auto'"
+    [allowEmpty]="false"
+    [options]="options"
+    [formField]="fields.status"
+    optionLabel="tooltip"
+    optionValue="value">
+    <ng-template #item let-item>
+      <i [class]="item.icon" [pTooltip]="item.tooltip" [showDelay]="400"></i>
+    </ng-template>
+  </p-selectButton>
+  <textarea pTextarea [autoResize]="true" [formField]="fields.note" placeholder="Notatka..."></textarea>
+  @if (error(); as message) {
+    <small role="alert" class="text-red-400">{{ message }}</small>
+  }
+  <p-button
+    class="ml-auto"
+    [disabled]="saving()"
+    label="Zapisz"
+    icon="pi pi-save"
+    size="small"
+    severity="contrast"
+    type="submit" />
+</form>

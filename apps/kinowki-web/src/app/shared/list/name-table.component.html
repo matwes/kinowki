@@ -2,6 +2,7 @@
   <p-table
     class="flex-auto overflow-hidden"
     dataKey="_id"
+    [rowTrackBy]="trackById"
     [tableStyle]="{ tableLayout: 'fixed' }"
     [value]="list.state().data"
     [totalRecords]="list.state().totalRecords"
@@ -27,8 +28,9 @@
               type="text"
               placeholder="Szukaj..."
               maxlength="250"
-              [ngModel]="route.query().name"
-              (ngModelChange)="route.search({ name: $event })" />
+              #search
+              [value]="route.query().name ?? ''"
+              (input)="route.search({ name: search.value })" />
           </div>
         </th>
         <th [style.width.rem]="8" class="text-right white-space-nowrap">

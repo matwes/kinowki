@@ -1,43 +1,39 @@
-<p-confirmDialog />
 <div class="settings-container">
   <div class="page-header">
     <h1>Ustawienia konta</h1>
   </div>
-  <form [formGroup]="form" (ngSubmit)="save()">
+  <form [formRoot]="form">
     <p-card>
       <ng-template #title>Dane użytkownika</ng-template>
       @if (profileError(); as error) {
-        <app-list-error [message]="error" (retry)="loadProfile()" />
+        <app-list-error [message]="error" (retry)="settings.reload()" />
       } @else {
-        @let locked = !profileLoaded() || profile.saving();
         <div class="form-grid">
           <div class="field">
             <p-iftalabel>
-              <input id="email" pInputText formControlName="email" class="w-full" />
+              <input id="email" pInputText [formField]="form.email" class="w-full" />
               <label for="email">Adres e-mail</label>
             </p-iftalabel>
           </div>
           <div class="field">
             <p-iftalabel>
-              <input id="name" [readOnly]="locked" pInputText formControlName="name" class="w-full" />
+              <input id="name" pInputText [formField]="form.name" class="w-full" />
               <label for="name">Nazwa użytkownika</label>
             </p-iftalabel>
-            @if (form.controls.name.invalid && form.controls.name.touched) {
+            @if (form.name().invalid() && form.name().touched()) {
               <small class="error-message">
                 {{
-                  form.controls.name.hasError('maxlength')
-                    ? 'Nazwa może mieć najwyżej 50 znaków'
-                    : 'Podaj nazwę użytkownika'
+                  form.name().getError('maxLength') ? 'Nazwa może mieć najwyżej 50 znaków' : 'Podaj nazwę użytkownika'
                 }}
               </small>
             }
           </div>
           <div class="field">
             <p-iftalabel>
-              <input id="city" [readOnly]="locked" pInputText formControlName="city" class="w-full" />
+              <input id="city" pInputText [formField]="form.city" class="w-full" />
               <label for="city">Miejsce, gdzie zbieram ulotki</label>
             </p-iftalabel>
-            @if (form.controls.city.invalid && form.controls.city.touched) {
+            @if (form.city().invalid() && form.city().touched()) {
               <small class="error-message">Miejsce może mieć najwyżej 50 znaków</small>
             }
           </div>
@@ -47,41 +43,14 @@
         </div>
       }
     </p-card>
-    <p-card>
-      <ng-template #title>Nieoznaczone ulotki</ng-template>
-      <div class="bulk-section">
-        @let count = total();
-        @if (totalError(); as error) {
-          <app-list-error [message]="error" (retry)="loadTotal()" />
-        } @else if (count === null) {
-          <span>Ładowanie…</span>
-        } @else {
-          <div class="bulk-count">
-            Pozostało: <strong>{{ count }}</strong>
-          </div>
-          @if (count > 0) {
-            <p-button
-              type="button"
-              label="Oznacz wszystkie jako „szukam”"
-              severity="warn"
-              [disabled]="bulk.saving()"
-              (onClick)="confirmMarkAllAsWanted()" />
-          } @else {
-            <small class="text-secondary">Wszystkie ulotki zostały już oznaczone</small>
-          }
-          @if (bulk.error(); as error) {
-            <small role="alert" class="error-message">{{ error }}</small>
-          }
-        }
-      </div>
-    </p-card>
+    <app-unmarked-flyers />
     <div class="actions">
       <p-button
         type="submit"
         [label]="profile.saving() ? 'Zapisuję...' : saved() ? 'Zapisano' : 'Zapisz zmiany'"
         [icon]="profile.saving() ? 'pi pi-spin pi-spinner' : saved() ? 'pi pi-check' : 'pi pi-save'"
         [severity]="saved() ? 'success' : 'primary'"
-        [disabled]="!profileLoaded() || form.invalid || profile.saving() || !form.dirty" />
+        [disabled]="!settings.hasValue() || form().invalid() || profile.saving() || !form().dirty()" />
     </div>
   </form>
 </div>

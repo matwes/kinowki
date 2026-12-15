@@ -1,5 +1,4 @@
 import { Component, input, output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
@@ -10,7 +9,7 @@ import type { NamedQueryDto, PageDto } from '@kinowki/shared';
 import { ListErrorComponent } from './list-error.component';
 import { readNamedQuery, writeNamedQuery } from './list-query';
 import { listRoute } from './list-route';
-import { pagedList } from './list-state';
+import { pagedList, trackById } from './list-state';
 
 interface NamedItem {
   _id: string;
@@ -21,9 +20,10 @@ interface NamedItem {
   selector: 'app-name-table',
   templateUrl: './name-table.component.html',
   styleUrl: './name-table.component.sass',
-  imports: [ButtonModule, ConfirmDialogModule, FormsModule, InputTextModule, ListErrorComponent, TableModule],
+  imports: [ButtonModule, ConfirmDialogModule, InputTextModule, ListErrorComponent, TableModule],
 })
 export class NameTableComponent {
+  readonly trackById = trackById;
   readonly load = input.required<(query: NamedQueryDto) => Observable<PageDto<NamedItem>>>();
   readonly edit = output<NamedItem | undefined>();
   readonly remove = output<NamedItem>();

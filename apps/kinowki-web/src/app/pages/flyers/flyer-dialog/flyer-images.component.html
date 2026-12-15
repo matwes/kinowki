@@ -1,0 +1,35 @@
+<div class="field col-12 flex align-items-center gap-2">
+  <h4>Skany</h4>
+  <p-button
+    type="button"
+    [disabled]="locked()"
+    icon="pi pi-plus"
+    severity="success"
+    rounded
+    variant="outlined"
+    (onClick)="addImage()" />
+</div>
+@for (image of images; track image) {
+  <div class="field col-6">
+    <p-iftalabel>
+      <input pInputText fluid id="image-original-{{ $index }}" [formField]="image.original" />
+      <label for="image-original-{{ $index }}">Oryginał</label>
+    </p-iftalabel>
+  </div>
+  <div class="field col-5">
+    <p-iftalabel>
+      <input pInputText fluid id="image-thumbnail-{{ $index }}" [formField]="image.thumbnail" />
+      <label for="image-thumbnail-{{ $index }}">Thumbnail</label>
+    </p-iftalabel>
+  </div>
+  <div class="field col-1 flex align-items-center justify-content-center">
+    <p-button
+      type="button"
+      [disabled]="locked()"
+      icon="pi pi-trash"
+      severity="danger"
+      rounded
+      variant="outlined"
+      (onClick)="removeImage($index)" />
+  </div>
+}

@@ -1,26 +1,26 @@
-<form [attr.inert]="dialog.saving() ? '' : null" [formGroup]="form" (ngSubmit)="onSave()">
+<form [attr.inert]="dialog.saving() ? '' : null" [formRoot]="form">
   <div class="formgrid grid m-2">
     <div class="field col-6">
       <p-iftalabel>
-        <input pInputText fluid id="title" formControlName="title" />
+        <input pInputText fluid id="title" [formField]="form.title" />
         <label for="title">Tytuł</label>
       </p-iftalabel>
     </div>
     <div class="field col-6">
       <p-iftalabel>
-        <input pInputText fluid id="originalTitle" formControlName="originalTitle" />
+        <input pInputText fluid id="originalTitle" [formField]="form.originalTitle" />
         <label for="originalTitle">Tytuł oryginalny</label>
       </p-iftalabel>
     </div>
     <div class="field col-3">
       <p-iftalabel>
-        <p-inputNumber inputId="year" fluid formControlName="year" [useGrouping]="false" />
+        <p-inputNumber inputId="year" fluid [appOptimusField]="form.year" [useGrouping]="false" />
         <label for="year">Rok</label>
       </p-iftalabel>
     </div>
     <div class="field col-3">
       <p-iftalabel>
-        <p-inputNumber inputId="imdb" fluid formControlName="imdb" [useGrouping]="false" />
+        <p-inputNumber inputId="imdb" fluid [appOptimusField]="form.imdb" [useGrouping]="false" />
         <label for="imdb">IMDb</label>
       </p-iftalabel>
     </div>
@@ -32,8 +32,8 @@
           scrollHeight="15rem"
           [filter]="true"
           filterBy="label"
-          [options]="options.genres"
-          formControlName="genres"
+          [options]="genres"
+          [formField]="form.genres"
           appendTo="body" />
         <label for="genres">Gatunek</label>
       </p-iftalabel>
@@ -45,8 +45,8 @@
           fluid
           [filter]="true"
           filterBy="name"
-          [options]="options.groups"
-          formControlName="group"
+          [options]="dialog.data.groups"
+          [appOptimusField]="form.group"
           scrollHeight="30rem"
           appendTo="body"
           optionLabel="name"
@@ -64,81 +64,23 @@
         variant="outlined"
         (onClick)="addRelease()" />
     </div>
-    @for (release of releases.controls; track release) {
-      <div class="field col-2">
-        <p-iftalabel>
-          <p-datepicker
-            id="release-date-{{ $index }}"
-            dateFormat="dd.mm.yy"
-            fluid
-            [formControl]="release.controls.date"
-            appendTo="body" />
-          <label for="release-date-{{ $index }}">Data</label>
-        </p-iftalabel>
-      </div>
-      <div class="field-checkbox col-1">
-        <p-checkbox
-          id="release-noDay-{{ $index }}"
-          [formControl]="release.controls.noDay"
-          appendTo="body"
-          [binary]="true" />
-        <label for="release-noDay-{{ $index }}">Sam miesiąc</label>
-      </div>
-      <div class="field col-3">
-        <p-iftalabel>
-          <p-multiSelect
-            id="release-distributors-{{ $index }}"
-            fluid
-            scrollHeight="15rem"
-            [filter]="true"
-            filterBy="name"
-            optionValue="_id"
-            optionLabel="name"
-            [options]="options.distributors"
-            [formControl]="release.controls.distributors"
-            appendTo="body" />
-          <label for="release-distributors-{{ $index }}">Dystrybutorzy</label>
-        </p-iftalabel>
-      </div>
-      <div class="field col-3">
-        <p-iftalabel>
-          <p-select
-            id="release-type-{{ $index }}"
-            fluid
-            [options]="options.releaseTypes"
-            [formControl]="release.controls.releaseType"
-            scrollHeight="30rem"
-            appendTo="body" />
-          <label for="release-type-{{ $index }}">Typ premiery</label>
-        </p-iftalabel>
-      </div>
-      <div class="field col-2">
-        <p-iftalabel>
-          <input pInputText fluid id="release-note-{{ $index }}" [formControl]="release.controls.note" />
-          <label for="release-note-{{ $index }}">Notka</label>
-        </p-iftalabel>
-      </div>
-      <div class="field col-1 flex align-items-center justify-content-center">
-        <p-button
-          ariaLabel="Usuń premierę"
-          type="button"
-          icon="pi pi-trash"
-          severity="danger"
-          rounded
-          variant="outlined"
-          (onClick)="deleteRelease($index)" />
-      </div>
+    @for (release of form.releases; track release) {
+      <app-film-release
+        [fields]="release"
+        [index]="$index"
+        [distributors]="dialog.data.distributors"
+        (remove)="deleteRelease($index)" />
     }
   </div>
-  @if (removed.length) {
+  @if (removed().length) {
     <div class="flex align-items-center gap-3 mb-3 flex-wrap">
-      <span>Premiery do usunięcia po zapisaniu zmian ({{ removed.length }})</span>
+      <span>Premiery do usunięcia po zapisaniu zmian ({{ removed().length }})</span>
       <p-button type="button" label="Cofnij usunięcie" icon="pi pi-undo" variant="text" (onClick)="undoRemoval()" />
-      @if (!releases.length) {
-        <p-checkbox inputId="deleteFilm" [formControl]="deleteFilm" [binary]="true" />
+      @if (!form.releases.length) {
+        <p-checkbox inputId="deleteFilm" [formField]="deleteFilm" [binary]="true" />
         <label for="deleteFilm">Usuń też film</label>
       }
     </div>
   }
-  <app-catalog-dialog-actions [dialog]="dialog" [deleteLabel]="deleteFilm.value ? 'Usuń film i premiery' : ''" />
+  <app-catalog-dialog-actions [dialog]="dialog" [deleteLabel]="deleteFilm().value() ? 'Usuń film i premiery' : ''" />
 </form>

@@ -6,23 +6,23 @@
         id="release-year"
         class="border-none shadow-none"
         [options]="options.years"
-        [ngModel]="calendar().year"
-        (ngModelChange)="select($event, calendar().month)"
+        [appOptimusField]="selection.year"
+        (onChange)="select($event.value, calendar().month)"
         scrollHeight="30rem"
         appendTo="body" />
     </h1>
     <p-selectbutton
       id="select-button-month"
       [options]="options.months"
-      [ngModel]="calendar().month"
-      (ngModelChange)="select(calendar().year, $event)"
+      [formField]="selection.month"
+      (onChange)="select(calendar().year, $event.value)"
       [required]="true"
       [unselectable]="true" />
     <p-select
       id="select-month"
       styleClass="w-10rem"
-      [ngModel]="calendar().month"
-      (ngModelChange)="select(calendar().year, $event)"
+      [appOptimusField]="selection.month"
+      (onChange)="select(calendar().year, $event.value)"
       [options]="options.months"
       scrollHeight="30rem"
       [required]="true" />
@@ -31,6 +31,7 @@
   <p-table
     class="flex-auto overflow-hidden"
     dataKey="_id"
+    [rowTrackBy]="trackById"
     rowGroupMode="subheader"
     groupRowsBy="date"
     [value]="releases.state().data"
@@ -80,7 +81,7 @@
         <td [style.width]="'55%'" [style.padding]="'0.25rem 1rem'">
           <div class="flyers">
             @for (flyer of release.flyers; track flyer._id) {
-              <app-flyer [flyer]="flyer" (statusChanged)="saved.next($event)" />
+              <app-flyer [flyer]="flyer" (statusChanged)="releases.saved($event)" />
             } @empty {
               <span class="ml-2">
                 @if (passed) {

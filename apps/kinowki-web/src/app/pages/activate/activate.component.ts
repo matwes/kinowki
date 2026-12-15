@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, type OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { switchMap, tap, timer } from 'rxjs';
@@ -10,29 +10,47 @@ type ActivationState = { status: 'loading' } | { status: 'success' } | { status:
 
 @Component({
   selector: 'app-activate',
-  templateUrl: './activate.component.html',
+  template: `
+    <div class="flex w-full h-full align-items-center justify-content-center text-4xl">
+      @let activation = state();
+      @switch (activation.status) {
+        @case ('loading') {
+          <p>⏳ Aktywowanie konta...</p>
+        }
+        @case ('success') {
+          <p class="text-green-600">✅ Konto zostało aktywowane!</p>
+        }
+        @case ('error') {
+          <p class="text-red-600">❌ {{ activation.message }}</p>
+        }
+      }
+    </div>
+  `,
 })
-export class ActivateComponent {
+export class ActivateComponent implements OnInit {
+  private readonly router = inject(Router);
+  private readonly auth = inject(AuthApiService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
   readonly state = signal<ActivationState>({ status: 'loading' });
 
-  constructor() {
-    const token = inject(ActivatedRoute).snapshot.queryParamMap.get('token');
+  ngOnInit() {
+    const token = this.route.snapshot.queryParamMap.get('token');
     if (!token) {
       this.state.set({ status: 'error', message: 'Brakuje tokena do aktywacji.' });
       return;
     }
 
-    const router = inject(Router);
     const invalidLink = 'Link aktywacyjny jest błędny lub stracił ważność.';
-    inject(AuthApiService)
+    this.auth
       .activate(token)
       .pipe(
         tap(() => this.state.set({ status: 'success' })),
         switchMap(() => timer(3000)),
-        takeUntilDestroyed()
+        takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        next: () => router.navigate(['/ulotki']),
+        next: () => this.router.navigate(['/ulotki']),
         error: (error: unknown) =>
           this.state.set({
             status: 'error',

@@ -28,6 +28,22 @@ describe('Film editor payload', () => {
     expect(input.genres).toEqual([3, 1]);
   });
 
+  it('distinguishes clearing a release note from leaving it unset after reordering', () => {
+    const data = { ...release, ...parseReleaseDate('2026-03-00'), note: '' };
+    const result = filmPayload(
+      {
+        ...film,
+        releases: [
+          { ...data, _id: 'empty' },
+          { ...data, _id: 'clear' },
+        ],
+      },
+      [{ _id: 'clear', note: 'before' }, { _id: 'empty' }]
+    );
+    expect(result?.releases?.[0]).not.toHaveProperty('note');
+    expect(result?.releases?.[1]).toHaveProperty('note', '');
+  });
+
   it('supports a film without releases and the fallback alphabet groups', () => {
     expect(filmPayload({ ...film, title: 'Été', releases: [] })).toMatchObject({ firstLetter: 'E', releases: [] });
     expect(filmPayload({ ...film, title: '12', releases: [] })?.firstLetter).toBe('#');

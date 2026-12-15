@@ -1,26 +1,14 @@
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  QueryList,
-  ViewChildren,
-  computed,
-  effect,
-  input,
-  output,
-  signal,
-} from '@angular/core';
-import { type SavedFlyerStatusDto, FlyerDisplayDto, flyerKindMap } from '@kinowki/shared';
-import { Image, ImageModule } from '@openng/optimus-ui/image';
+import { Component, input, output } from '@angular/core';
 import { TooltipModule } from '@openng/optimus-ui/tooltip';
 
-import { flyerImage } from '../../utils/flyer-image';
+import { type FlyerDisplayDto, type SavedFlyerStatusDto, flyerKindMap } from '@kinowki/shared';
+import { VisibleToDirective } from '../../directives/visible-to.directive';
+import { FlyerKindIconPipe } from '../../pipes/flyer-kind-icon';
 import { FlyerSizeNamePipe } from '../../pipes/flyer-size-name';
 import { FlyerTypeNamePipe } from '../../pipes/flyer-type-name';
-import { VisibleToDirective } from '../../directives/visible-to.directive';
-import { UserFlyerStatusButtonComponent } from '../user-flyer-status-button';
+import { FlyerScansComponent } from '../flyer-scans/flyer-scans.component';
 import { FlyerUsersPopoverComponent } from '../flyer-users-popover';
-import { FlyerKindIconPipe } from '../../pipes/flyer-kind-icon';
+import { UserFlyerStatusButtonComponent } from '../user-flyer-status-button';
 
 @Component({
   selector: 'app-big-flyer',
@@ -28,122 +16,17 @@ import { FlyerKindIconPipe } from '../../pipes/flyer-kind-icon';
   styleUrl: './big-flyer.component.sass',
   imports: [
     FlyerKindIconPipe,
+    FlyerScansComponent,
     FlyerSizeNamePipe,
     FlyerTypeNamePipe,
     FlyerUsersPopoverComponent,
-    ImageModule,
-    VisibleToDirective,
     TooltipModule,
     UserFlyerStatusButtonComponent,
+    VisibleToDirective,
   ],
 })
-export class BigFlyerComponent implements AfterViewInit {
-  @ViewChildren(Image, { read: ElementRef }) imageEls!: QueryList<ElementRef<HTMLElement>>;
-
+export class BigFlyerComponent {
   readonly flyer = input.required<FlyerDisplayDto>();
   readonly statusChanged = output<SavedFlyerStatusDto>();
-
-  blankSize = signal({ width: 175, height: 250 });
-  imageSizes = signal<Record<number, { width: number; height: number }>>({});
-
-  flyerKindMap = flyerKindMap;
-
-  isHorizontal = computed(() => {
-    const first = this.imageSizes()[0];
-    return first ? first.width > first.height : false;
-  });
-
-  readonly images = computed(() => this.flyer().images.map(flyerImage));
-
-  readonly imageStyles = computed(() => {
-    const images = this.images();
-    const horizontal = this.isHorizontal();
-
-    return images.map((_, index) => {
-      const style = {
-        'max-width': '10rem',
-        'max-height': '15.75rem',
-        height: 'auto',
-        'object-fit': 'contain',
-        'object-position': '50% 50%',
-      };
-
-      if (images.length > 1) {
-        if (horizontal) {
-          style['max-width'] = '20rem';
-          style['max-height'] = '7rem';
-        } else {
-          style['object-position'] = index % 2 === 0 ? 'right' : 'left';
-        }
-      } else {
-        style.height = '14.25rem';
-        style['max-width'] = '17.75rem';
-      }
-
-      return style;
-    });
-  });
-
-  blankStyle = computed(() => {
-    const size = this.blankSize();
-
-    return {
-      width: `${size.width}px`,
-      height: `${size.height}px`,
-    };
-  });
-
-  constructor() {
-    effect(() => {
-      this.flyer();
-      this.imageSizes.set({});
-      queueMicrotask(() => this.updateBlankWidth());
-    });
-  }
-
-  ngAfterViewInit(): void {
-    this.updateBlankWidth();
-  }
-
-  private updateBlankWidth(): void {
-    const imgEls = this.imageEls.map((ref) => ref.nativeElement.querySelector('img'));
-
-    imgEls.forEach((img, index) => {
-      if (!img) {
-        return;
-      }
-
-      const updateSize = () => {
-        const sizes = { ...this.imageSizes() };
-        sizes[index] = { width: img.naturalWidth, height: img.naturalHeight };
-        this.imageSizes.set(sizes);
-      };
-
-      if (img.complete) {
-        updateSize();
-      } else {
-        img.addEventListener('load', updateSize, { once: true });
-      }
-    });
-
-    const firstImageEl = imgEls[0];
-    if (firstImageEl) {
-      const setSize = () => {
-        requestAnimationFrame(() => {
-          const rect = firstImageEl.getBoundingClientRect();
-
-          this.blankSize.set({
-            width: rect.width,
-            height: rect.height,
-          });
-        });
-      };
-
-      if (firstImageEl.complete) {
-        setSize();
-      } else {
-        firstImageEl.addEventListener('load', setSize, { once: true });
-      }
-    }
-  }
+  readonly flyerKindMap = flyerKindMap;
 }

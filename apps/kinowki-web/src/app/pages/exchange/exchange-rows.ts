@@ -42,15 +42,18 @@ export function exchangeRows(users: CollectorDto[], current: UserOfferDto | null
     );
 }
 
+export type ExchangeRow = ReturnType<typeof exchangeRows>[number];
+
+const titles: Record<UserFlyerFilter, (name: string) => string> = {
+  [UserFlyerFilter.HAVE]: (name) => 'Ulotki w kolekcji ' + name,
+  [UserFlyerFilter.TRADE]: (name) => 'Ulotki na wymianę ' + name,
+  [UserFlyerFilter.TRADE_MATCH]: (name) => 'Ulotki na wymianę ' + name + ', których szukam',
+  [UserFlyerFilter.WANT]: (name) => 'Ulotki poszukiwane przez ' + name,
+  [UserFlyerFilter.WANT_MATCH]: (name) => 'Ulotki poszukiwane przez ' + name + ', które mam na wymianę',
+};
+
 export function exchangeTitle(selection: ExchangeSelection | null, name?: string) {
   if (!selection) return 'Wybierz kolekcję do przeglądania klikając na przycisk z liczbą z listy użytkowników';
   if (!name) return '';
-  const titles: Record<UserFlyerFilter, string> = {
-    [UserFlyerFilter.HAVE]: 'Ulotki w kolekcji ' + name,
-    [UserFlyerFilter.TRADE]: 'Ulotki na wymianę ' + name,
-    [UserFlyerFilter.TRADE_MATCH]: 'Ulotki na wymianę ' + name + ', których szukam',
-    [UserFlyerFilter.WANT]: 'Ulotki poszukiwane przez ' + name,
-    [UserFlyerFilter.WANT_MATCH]: 'Ulotki poszukiwane przez ' + name + ', które mam na wymianę',
-  };
-  return titles[selection.state];
+  return titles[selection.state](name);
 }

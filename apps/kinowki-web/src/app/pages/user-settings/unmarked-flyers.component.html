@@ -1,0 +1,29 @@
+<p-confirmDialog />
+<p-card>
+  <ng-template #title>Nieoznaczone ulotki</ng-template>
+  <div class="bulk-section flex flex-column gap-3">
+    @if (totalError(); as error) {
+      <app-list-error [message]="error" (retry)="total.reload()" />
+    } @else if (total.isLoading() || !total.hasValue()) {
+      <span>Ładowanie…</span>
+    } @else {
+      @let count = total.value();
+      <div class="text-base">
+        Pozostało: <strong>{{ count }}</strong>
+      </div>
+      @if (count > 0) {
+        <p-button
+          type="button"
+          label="Oznacz wszystkie jako „szukam”"
+          severity="warn"
+          [disabled]="bulk.saving()"
+          (onClick)="confirmMarkAllAsWanted()" />
+      } @else {
+        <small class="text-color-secondary">Wszystkie ulotki zostały już oznaczone</small>
+      }
+      @if (bulk.error(); as error) {
+        <small role="alert" class="text-red-500">{{ error }}</small>
+      }
+    }
+  </div>
+</p-card>

@@ -1,26 +1,26 @@
 import { DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, first, type Observable } from 'rxjs';
+import { firstValueFrom, type Observable } from 'rxjs';
 
 export function injectSubmission<T = unknown>(errorMessage: (error: unknown) => string) {
   const destroyRef = inject(DestroyRef);
   const saving = signal(false);
   const error = signal('');
 
-  function submit(request: Observable<T>, onSuccess: (value: T) => void) {
-    if (saving()) return;
+  async function submit(request: Observable<T>, onSuccess: (value: T) => void) {
+    if (saving() || destroyRef.destroyed) return;
     saving.set(true);
     error.set('');
-    request
-      .pipe(
-        first(),
-        takeUntilDestroyed(destroyRef),
-        finalize(() => saving.set(false))
-      )
-      .subscribe({
-        next: onSuccess,
-        error: (reason: unknown) => error.set(errorMessage(reason)),
-      });
+    let value: T;
+    try {
+      value = await firstValueFrom(request.pipe(takeUntilDestroyed(destroyRef)));
+    } catch (reason) {
+      if (!destroyRef.destroyed) error.set(errorMessage(reason));
+      return;
+    } finally {
+      saving.set(false);
+    }
+    if (!destroyRef.destroyed) onSuccess(value);
   }
 
   return { saving: saving.asReadonly(), error, submit };

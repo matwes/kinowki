@@ -1,7 +1,7 @@
 import { formatDate } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, linkedSignal, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
+import { form, FormField } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ConfirmationService } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -9,18 +9,19 @@ import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { TableModule } from '@openng/optimus-ui/table';
-import { Subject, map } from 'rxjs';
+import { map } from 'rxjs';
 
-import { type ReleaseWithFlyersDto, type SavedFlyerStatusDto, months } from '@kinowki/shared';
+import { type ReleaseWithFlyersDto, months } from '@kinowki/shared';
 import { ReleaseApiService } from '../../core/api';
-import { ListErrorComponent, listState } from '../../shared/list';
+import { trackById, ListErrorComponent, listState } from '../../shared/list';
 import { FlyerComponent } from '../../shared/components/flyer';
 import { ImdbPipe } from '../../shared/pipes/imdb';
 import { ProbabilityBadgeComponent } from '../../shared/components/probability-badge';
 import { ReleaseDatePipe } from '../../shared/pipes/release-date';
+import { OptimusFieldDirective } from '../../shared/directives/optimus-field.directive';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
-import { withFlyerUpdates, updateRelease } from '../../shared/utils/flyer-updates';
+import { updateRelease } from '../../shared/utils/flyer-updates';
 import { adjacentMonth, readMonth, years } from './calendar';
 
 interface ReleaseRow extends ReleaseWithFlyersDto {
@@ -43,9 +44,10 @@ function releaseRow(release: ReleaseWithFlyersDto): ReleaseRow {
     ButtonModule,
     ConfirmDialogModule,
     FlyerComponent,
-    FormsModule,
+    FormField,
     ImdbPipe,
     ListErrorComponent,
+    OptimusFieldDirective,
     ProbabilityBadgeComponent,
     ReleaseDatePipe,
     RouterLink,
@@ -62,17 +64,16 @@ export class ReleasesComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
+  readonly trackById = trackById;
   readonly options = { years, months };
   readonly today = formatDate(new Date(), 'yyyy-MM-dd', 'pl');
-  readonly saved = new Subject<SavedFlyerStatusDto>();
   readonly calendar = toSignal(this.route.queryParamMap.pipe(map((params) => readMonth(params))), {
     requireSync: true,
   });
-  readonly releases = listState(() =>
-    this.api.getAll(this.calendar()).pipe(
-      map((page) => ({ ...page, data: page.data.map(releaseRow) })),
-      withFlyerUpdates<ReleaseRow>(this.saved, updateRelease)
-    )
+  readonly selection = form(linkedSignal(this.calendar));
+  readonly releases = listState(
+    () => this.api.getAll(this.calendar()).pipe(map((page) => ({ ...page, data: page.data.map(releaseRow) }))),
+    updateRelease
   );
 
   move(direction: 1 | -1) {

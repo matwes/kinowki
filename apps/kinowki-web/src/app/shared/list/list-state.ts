@@ -1,28 +1,53 @@
 import { computed, inject, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { type Observable, tap } from 'rxjs';
 
-import type { PageDto, PageParams } from '@kinowki/shared';
+import type { PageDto, PageParams, SavedFlyerStatusDto } from '@kinowki/shared';
 import { SessionService } from '../../core/auth/session.service';
-import { listResults } from './list-results';
+import { applyFlyerUpdate } from '../utils/flyer-updates';
 import { validFirst } from './list-query';
+import { listResult } from './list-results';
 
-export function listState<T>(load: () => Observable<PageDto<T>>) {
-  const userId = inject(SessionService).userId;
-  const refresh = signal(0);
-  const request = computed(() => {
-    userId();
-    refresh();
-    return load();
+type UpdateRow<T> = (row: T, saved: SavedFlyerStatusDto) => T;
+
+export function trackById(_index: number, row: { _id: string }) {
+  return row._id;
+}
+
+export function listState<T>(load: () => Observable<PageDto<T>>, updateRow?: UpdateRow<NoInfer<T>>) {
+  // Only lists containing personal flyer statuses depend on the session.
+  const userId = updateRow && inject(SessionService).userId;
+  const revision = signal(0);
+  const page = rxResource({
+    params: () => {
+      userId?.();
+      revision();
+      return load();
+    },
+    stream: ({ params }) => params,
   });
-  const state = toSignal(listResults(toObservable(request)), { requireSync: true });
-  return { state, reload: () => refresh.update((version) => version + 1) };
+
+  function reload() {
+    // A write can finish while an earlier request is still in flight.
+    if (!page.reload()) revision.update((value) => value + 1);
+  }
+
+  function saved(change: SavedFlyerStatusDto) {
+    if (page.isLoading()) return reload();
+    if (!updateRow || !page.hasValue()) return;
+    const current = page.value();
+    const data = applyFlyerUpdate(current.data, change, updateRow);
+    if (data !== current.data) page.set({ ...current, data });
+  }
+
+  return { state: computed(() => listResult(page.snapshot())), reload, saved };
 }
 
 export function pagedList<Q extends PageParams, T>(
   query: () => Q,
   load: (params: Q) => Observable<PageDto<T>>,
-  navigate: (first: number, replaceUrl: boolean) => void
+  navigate: (first: number, replaceUrl: boolean) => void,
+  updateRow?: UpdateRow<NoInfer<T>>
 ) {
   return listState(() => {
     const params = query();
@@ -32,5 +57,5 @@ export function pagedList<Q extends PageParams, T>(
         if (first !== params.first) navigate(first, true);
       })
     );
-  });
+  }, updateRow);
 }

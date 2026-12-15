@@ -36,7 +36,7 @@
               [showReleaseDate]="true" />
             <div class="flyers">
               @for (flyer of release.flyers; track flyer._id) {
-                <app-big-flyer [flyer]="flyer" (statusChanged)="saved.next($event)" />
+                <app-big-flyer [flyer]="flyer" (statusChanged)="films.saved($event)" />
               } @empty {
                 <div class="no-flyers">
                   <i class="pi pi-times"></i>
