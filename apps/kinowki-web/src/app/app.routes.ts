@@ -16,6 +16,11 @@ export const appRoutes: Route[] = [
   { path: 'film/:id', loadComponent: () => import('./pages/film').then((m) => m.FilmComponent) },
   { path: 'premiery', loadComponent: () => import('./pages/releases').then((m) => m.ReleasesComponent) },
   { path: 'dystrybutorzy', loadComponent: () => import('./pages/distributors').then((m) => m.DistributorsComponent) },
+  {
+    path: 'kolekcja',
+    ...requireSession('admin'),
+    loadComponent: () => import('./pages/collection').then((m) => m.CollectionComponent),
+  },
   { path: 'wymiana', loadComponent: () => import('./pages/exchange').then((m) => m.ExchangeComponent) },
   {
     path: 'admin',

@@ -6,6 +6,8 @@ import { Test } from '@nestjs/testing';
 import { type Connection, Types } from 'mongoose';
 
 import {
+  collectionPageSize,
+  type CollectionFlyerDto,
   type FilmGroupDetailsDto,
   type FlyerWithStatusesDto,
   type FlyerHighlightDto,
@@ -91,10 +93,17 @@ integration('Film catalogue (MongoDB)', () => {
       ],
     }).compile();
     app = moduleRef.createNestApplication();
-    app.use((req: { headers: Record<string, string>; user?: { _id: string } }, _res: unknown, next: () => void) => {
-      if (req.headers['x-test-user']) req.user = { _id: me.toString() };
-      next();
-    });
+    app.use(
+      (
+        req: { headers: Record<string, string>; user?: { _id: string; role?: string } },
+        _res: unknown,
+        next: () => void
+      ) => {
+        const session = req.headers['x-test-user'];
+        if (session) req.user = { _id: me.toString(), role: session === 'admin' ? 'admin' : 'user' };
+        next();
+      }
+    );
     await app.listen(0, '127.0.0.1');
     db = app.get<Connection>(getConnectionToken());
     await db
@@ -138,10 +147,10 @@ integration('Film catalogue (MongoDB)', () => {
     await app?.close();
   });
 
-  async function get<T>(path: string, signedIn = true): Promise<T> {
+  async function get<T>(path: string, signedIn: boolean | 'admin' = true): Promise<T> {
     reads = 0;
     const response = await fetch((await app.getUrl()) + '/' + path, {
-      headers: signedIn ? { 'x-test-user': '1' } : {},
+      headers: signedIn ? { 'x-test-user': signedIn === 'admin' ? 'admin' : '1' } : {},
     });
     expect(response.status).toBe(200);
     return response.json();
@@ -382,5 +391,87 @@ integration('Film catalogue (MongoDB)', () => {
       flyerCount: 1,
       releases: [{ flyers: [] }, { flyers: [{ _id: id(602).toString(), have: [], trade: [], want: [] }] }],
     });
+  });
+
+  it('restricts collection reads to admins and rejects missing years and custom page sizes', async () => {
+    const url = (await app.getUrl()) + '/flyer/collection?';
+    expect((await fetch(url + 'year=2026')).status).toBe(401);
+    expect((await fetch(url + 'year=2026', { headers: { 'x-test-user': '1' } })).status).toBe(403);
+    for (const query of ['', 'year=999', 'year=2026&first=-1', 'year=2026&rows=1000']) {
+      const response = await fetch(url + query, { headers: { 'x-test-user': 'admin' } });
+      expect(response.status).toBe(400);
+    }
+  });
+
+  it('returns each flyer once for its earliest year, breaking date ties by Polish title even for unordered references', async () => {
+    await db.collection('films').insertMany([
+      { _id: id(800), title: 'Mewa' },
+      { _id: id(801), title: 'Łódź', description: 'Unneeded' },
+      { _id: id(802), title: 'Aktor' },
+    ]);
+    await db.collection('releases').insertMany([
+      { _id: id(803), film: id(800), date: '1997-01-00' },
+      { _id: id(804), film: id(801), date: '1997-01-00' },
+      { _id: id(805), film: id(802), date: '1998-01-01' },
+    ]);
+    await db.collection('flyers').insertOne({
+      ...shared,
+      _id: id(806),
+      sortDate: '1997-01-00',
+      sortName: 'Łódź | Mewa | Aktor',
+      filterName: 'Łódź;Mewa;Aktor',
+      releases: [id(805), id(803), id(804), id(804)],
+    });
+    await db.collection('userflyers').insertMany([
+      { _id: id(807), user: me, flyer: id(806), status: UserFlyerStatus.TRADE, note: 'mine' },
+      { _id: id(808), user: other, flyer: id(806), status: UserFlyerStatus.WANT, note: 'private' },
+    ]);
+    const result = await get<PageResponseDto<CollectionFlyerDto>>('flyer/collection?year=1997', 'admin');
+    expect(reads).toBe(1);
+    expect(result.totalRecords).toBe(1);
+    expect(result.data).toEqual([
+      {
+        _id: String(id(806)),
+        sortDate: '1997-01-00',
+        sortName: 'Łódź | Mewa | Aktor',
+        filterName: 'Łódź;Mewa;Aktor',
+        kind: shared.kind,
+        images: shared.images,
+        film: { _id: String(id(801)), title: 'Łódź' },
+        have: [],
+        trade: [String(me)],
+        want: [String(other)],
+        userFlyer: {
+          _id: String(id(807)),
+          user: String(me),
+          flyer: String(id(806)),
+          status: UserFlyerStatus.TRADE,
+          note: 'mine',
+        },
+      },
+    ]);
+    expect(await get('flyer/collection?year=1998', 'admin')).toMatchObject({ totalRecords: 0, data: [] });
+  });
+
+  it('pages a large collection deterministically in one read per page and tolerates missing references', async () => {
+    const batch = Array.from({ length: collectionPageSize + 1 }, (_, i) => ({
+      ...flyers[0],
+      _id: id(1000 + i),
+      sortDate: '1999-12-31',
+      releases: [id(900)],
+    }));
+    await db.collection('flyers').insertMany(batch);
+    const page = (first: number) =>
+      get<PageResponseDto<CollectionFlyerDto>>('flyer/collection?year=1999&first=' + first, 'admin');
+    const start = await page(0);
+    expect(reads).toBe(1);
+    expect(start.totalRecords).toBe(batch.length);
+    expect(start.data.map((item) => item._id)).toEqual(
+      batch.slice(0, collectionPageSize).map((item) => String(item._id))
+    );
+    const end = await page(collectionPageSize);
+    expect(reads).toBe(1);
+    expect(end.totalRecords).toBe(batch.length);
+    expect(end.data).toMatchObject([{ _id: String(batch[collectionPageSize]._id), film: null }]);
   });
 });

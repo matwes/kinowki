@@ -1,0 +1,46 @@
+@let state = collection.state();
+<section class="collection-scroll" aria-label="Kolekcja" #viewport>
+  <app-collection-header
+    #header
+    class="collection-header"
+    [class.collapsed]="collapsed()"
+    (focusin)="collapsed.set(false)"
+    [query]="route.query()"
+    [stats]="stats()"
+    [count]="results().length"
+    [busy]="state.loading || !!state.error"
+    [compact]="compact()"
+    (compactChange)="density($event)"
+    [(quick)]="quick"
+    (changeQuery)="changeQuery($event)"
+    (titleChanged)="route.search({ title: $event })"
+    (resetFilters)="reset()" />
+  @if (state.error; as error) {
+    <app-list-error [message]="error" (retry)="collection.reload()" />
+  } @else if (state.loading) {
+    <div class="empty" role="status"><i class="pi pi-spin pi-spinner"></i> Wczytywanie kolekcji…</div>
+  } @else if (results().length) {
+    <div class="collection-grid" [class.compact]="compact()" [class.quick]="quick()">
+      @for (flyer of results(); track flyer._id) {
+        <div class="slot">
+          @defer (on viewport) {
+            <app-collection-card
+              [flyer]="flyer"
+              [compact]="compact()"
+              [quick]="quick()"
+              [submission]="statusFor(flyer._id)" />
+          } @placeholder {
+            <div class="placeholder"></div>
+          }
+        </div>
+      }
+    </div>
+  } @else if (stats().all) {
+    <div class="empty" role="status">
+      Brak ulotek spełniających kryteria.
+      <button type="button" (click)="reset()">Wyczyść filtry</button>
+    </div>
+  } @else {
+    <div class="empty" role="status">Brak ulotek z roku {{ route.query().year }}.</div>
+  }
+</section>

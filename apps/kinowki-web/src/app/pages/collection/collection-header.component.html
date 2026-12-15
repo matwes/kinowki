@@ -1,0 +1,126 @@
+@let totals = stats();
+@let year = query().year;
+<div class="summary">
+  <div class="year">
+    <button
+      type="button"
+      aria-label="Poprzedni rok"
+      [disabled]="year === years.at(-1)"
+      (click)="changeQuery.emit({ year: year - 1 })">
+      <i class="pi pi-angle-left"></i>
+    </button>
+    <h1 class="m-0">
+      <p-select
+        id="collection-year"
+        ariaLabel="Rok kolekcji"
+        class="border-none shadow-none"
+        [options]="years"
+        [appOptimusField]="controls.year"
+        (onChange)="changeQuery.emit({ year: $event.value })"
+        scrollHeight="30rem"
+        appendTo="body" />
+    </h1>
+    <button
+      type="button"
+      aria-label="Następny rok"
+      [disabled]="year === years[0]"
+      (click)="changeQuery.emit({ year: year + 1 })">
+      <i class="pi pi-angle-right"></i>
+    </button>
+  </div>
+  <div class="categories">
+    @for (category of categories; track category.key) {
+      <button
+        type="button"
+        [attr.data-status]="category.key"
+        [attr.aria-pressed]="query().status === category.key"
+        (click)="filter(category.key)">
+        <strong><i class="pi" [class]="category.icon"></i>{{ busy() ? '–' : totals[category.key] }}</strong>
+        {{ category.label }}
+      </button>
+    }
+  </div>
+  <div
+    class="completion"
+    title="Kompletność kolekcji. Posiadane ulotki, w tym na wymianę, jako procent wszystkich z roku.">
+    <strong [style.--progress]="totals.percent + '%'">{{ busy() ? '–' : totals.percent + '%' }}</strong>
+  </div>
+  <div class="segments" aria-hidden="true">
+    <span data-status="have" [style.flex-grow]="totals.have - totals.trade"></span>
+    <span data-status="trade" [style.flex-grow]="totals.trade"></span>
+    <span data-status="want" [style.flex-grow]="totals.want"></span>
+    <span data-status="unwanted" [style.flex-grow]="totals.unwanted"></span>
+    <span data-status="unmarked" [style.flex-grow]="totals.unmarked"></span>
+  </div>
+</div>
+<div class="toolbar">
+  <div class="search">
+    <input
+      pInputText
+      type="search"
+      #searchBox
+      aria-label="Szukaj po tytule"
+      placeholder="Szukaj po tytule"
+      maxlength="250"
+      [value]="query().title"
+      (input)="titleChanged.emit(searchBox.value)" />
+    @if (filtered()) {
+      <button type="button" title="Wyczyść filtry" aria-label="Wyczyść filtry" (click)="resetFilters.emit()">
+        {{ count() }} <i class="pi pi-filter-slash"></i>
+      </button>
+    }
+  </div>
+  <p-select
+    id="collection-month"
+    ariaLabel="Miesiąc premiery"
+    [options]="months"
+    [appOptimusField]="controls.month"
+    (onChange)="changeQuery.emit({ month: $event.value })"
+    scrollHeight="30rem"
+    appendTo="body" />
+  <p-select
+    id="collection-sort"
+    ariaLabel="Sortowanie"
+    [options]="sorts"
+    [appOptimusField]="controls.sort"
+    (onChange)="changeQuery.emit({ sort: $event.value })"
+    appendTo="body" />
+  <div class="extras">
+    @for (option of extraFilters; track option.key) {
+      <button
+        type="button"
+        [attr.data-status]="option.key"
+        [title]="option.description"
+        [attr.aria-pressed]="query().status === option.key"
+        (click)="filter(option.key)">
+        {{ option.label }} <b>{{ busy() ? '–' : totals[option.key] }}</b>
+      </button>
+    }
+  </div>
+  <div class="view">
+    <button
+      type="button"
+      title="Szybkie oznaczanie"
+      aria-label="Szybkie oznaczanie"
+      [attr.aria-pressed]="quick()"
+      (click)="quick.set(!quick())">
+      <i class="pi pi-bolt"></i><span>Szybkie oznaczanie</span>
+    </button>
+    <button
+      type="button"
+      title="Widok standardowy"
+      aria-label="Widok standardowy"
+      [attr.aria-pressed]="!compact()"
+      (click)="compact.set(false)">
+      <i class="pi pi-th-large"></i>
+    </button>
+    <button
+      type="button"
+      title="Widok kompaktowy"
+      aria-label="Widok kompaktowy"
+      [attr.aria-pressed]="compact()"
+      (click)="compact.set(true)">
+      <i class="pi pi-table"></i>
+    </button>
+  </div>
+</div>

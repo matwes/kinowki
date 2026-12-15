@@ -1,12 +1,19 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import type { z } from 'zod';
 
-import type { CreateFlyerDto, FlyerWithStatusesDto, PageResponseDto, UpdateFlyerDto, UserDto } from '@kinowki/shared';
+import type {
+  CollectionFlyerDto,
+  CreateFlyerDto,
+  FlyerWithStatusesDto,
+  PageResponseDto,
+  UpdateFlyerDto,
+  UserDto,
+} from '@kinowki/shared';
 
-import { OptionalUser } from '../auth/current-user';
+import { CurrentUser, OptionalUser } from '../auth/current-user';
 import { AdminGuard } from '../utils/admin.guard';
 import { BodySchema, QuerySchema } from '../validation/request-validation';
-import { deleteCatalogBody, flyerQuery, flyerBodies } from '../validation/schemas';
+import { collectionQuery, deleteCatalogBody, flyerBodies, flyerQuery } from '../validation/schemas';
 import { FlyerService } from './flyer.service';
 
 @Controller('flyer')
@@ -25,6 +32,16 @@ export class FlyerController {
   @Get('highlight')
   async getHighlight() {
     return { message: 'Highlight found successfully', data: await this.flyerService.getHighlights() };
+  }
+
+  @Get('collection')
+  @UseGuards(AdminGuard)
+  @QuerySchema(collectionQuery)
+  async getCollection(
+    @Query() query: z.infer<typeof collectionQuery>,
+    @CurrentUser() user: UserDto
+  ): Promise<PageResponseDto<CollectionFlyerDto>> {
+    return { message: 'Collection found successfully', ...(await this.flyerService.getCollection(query, user._id)) };
   }
 
   @Get(':id')

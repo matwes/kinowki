@@ -18,8 +18,33 @@ export const publicStatuses = {
 };
 
 // Only the signed-in user may receive their complete status, including the private note.
+function visibleStatus(userId?: string) {
+  return {
+    $cond: [
+      userId ? { $eq: ['$user', new Types.ObjectId(userId)] } : false,
+      {
+        _id: '$_id',
+        user: '$user',
+        status: '$status',
+        flyer: '$flyer',
+        flyerName: '$flyerName',
+        note: '$note',
+      },
+      { user: '$user', status: '$status' },
+    ],
+  };
+}
+
+function statusFields(userId?: string) {
+  return {
+    ...publicStatuses,
+    userFlyer: userId
+      ? { $first: { $filter: { input: '$statuses', cond: { $eq: ['$$this.user', new Types.ObjectId(userId)] } } } }
+      : '$$REMOVE',
+  };
+}
+
 export function flyerStatuses(userId?: string): PipelineStage.FacetPipelineStage[] {
-  const mine = userId ? { $eq: ['$user', new Types.ObjectId(userId)] } : false;
   return [
     {
       $lookup: {
@@ -27,34 +52,25 @@ export function flyerStatuses(userId?: string): PipelineStage.FacetPipelineStage
         localField: '_id',
         foreignField: 'flyer',
         as: 'statuses',
-        pipeline: [
-          {
-            $replaceWith: {
-              $cond: [
-                mine,
-                {
-                  _id: '$_id',
-                  user: '$user',
-                  status: '$status',
-                  flyer: '$flyer',
-                  flyerName: '$flyerName',
-                  note: '$note',
-                },
-                { user: '$user', status: '$status' },
-              ],
-            },
-          },
-        ],
+        pipeline: [{ $replaceWith: visibleStatus(userId) }],
       },
     },
-    {
-      $set: {
-        ...publicStatuses,
-        userFlyer: userId
-          ? { $first: { $filter: { input: '$statuses', cond: { $eq: ['$$this.user', new Types.ObjectId(userId)] } } } }
-          : '$$REMOVE',
-      },
-    },
+    { $set: statusFields(userId) },
     { $unset: 'statuses' },
   ];
+}
+
+export function groupedFlyerStatuses(localField: string, userId: string): PipelineStage.Lookup {
+  return {
+    $lookup: {
+      from: 'userflyers',
+      localField,
+      foreignField: 'flyer',
+      as: 'statuses',
+      pipeline: [
+        { $group: { _id: '$flyer', statuses: { $push: visibleStatus(userId) } } },
+        { $project: statusFields(userId) },
+      ],
+    },
+  };
 }

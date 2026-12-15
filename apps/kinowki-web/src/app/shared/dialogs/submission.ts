@@ -2,8 +2,10 @@ import { DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom, type Observable } from 'rxjs';
 
-export function injectSubmission<T = unknown>(errorMessage: (error: unknown) => string) {
-  const destroyRef = inject(DestroyRef);
+export function injectSubmission<T = unknown>(
+  errorMessage: (error: unknown) => string,
+  destroyRef = inject(DestroyRef)
+) {
   const saving = signal(false);
   const error = signal('');
 

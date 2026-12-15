@@ -1,6 +1,6 @@
 import type { Types } from 'mongoose';
 
-import type { DistributorSummaryDto, FilmSummaryDto, ReleaseOptionDto, TagDto } from '@kinowki/shared';
+import type { DistributorSummaryDto, FilmSummaryDto, PageDto, ReleaseOptionDto, TagDto } from '@kinowki/shared';
 
 import type { CatalogFlyer } from '../flyer/catalog-fields';
 import type { Flyer } from '../flyer/flyer.schema';
@@ -41,6 +41,12 @@ export type FlyerDetailsRow = Omit<StoredFlyerRow, 'tags' | 'releases'> &
     tags: TagRow[];
     releases: ReleaseDetailsRow[];
   };
+type CollectionFlyerRow = DisplayFieldsRow & Pick<StoredFlyerRow, 'releases' | 'filterName'>;
+export interface CollectionPageRow extends PageDto<CollectionFlyerRow> {
+  releases: Pick<MongoDoc<Release>, '_id' | 'date' | 'film'>[];
+  films: NonNullable<ReleaseLinkRow['film']>[];
+  statuses: MongoDoc<StatusesRow>[];
+}
 export interface ExchangeFlyerRow extends DisplayFieldsRow, StatusesRow {
   tags: TagRow[];
   releases: ReleaseLinkRow[];

@@ -18,6 +18,7 @@ interface ImageSize {
   host: {
     class: 'flyer',
     '[class.compact]': 'compact()',
+    '[class.fit]': '!!fit()',
     '[class.single]': 'scans().length === 1',
     '[class.horizontal]': 'horizontal()',
     '[class.with-blank]': 'hasBlank()',
@@ -28,14 +29,19 @@ export class FlyerScansComponent {
   readonly isAdmin = inject(SessionService).isAdmin;
   readonly images = input.required<ImageDto[]>();
   readonly compact = input(false);
+  readonly fit = input<'portrait' | 'landscape' | null>(null);
+  readonly thumbnails = computed(() => this.compact() || !!this.fit());
   readonly scans = computed(() => this.images().map(flyerImage));
   readonly hasBlank = computed(() => this.scans().some((scan) => scan.original === 'blank'));
   readonly sizes = signal<Record<string, ImageSize>>({});
-  readonly horizontal = computed(() => {
-    if (this.compact()) return false;
+  readonly aspectRatio = computed(() => {
     const first = this.scans().find((scan) => scan.original !== 'blank');
     const size = first && this.sizes()[first.thumbnail || first.original];
-    return !!size && size.width > size.height;
+    return size?.height ? size.width / size.height : null;
+  });
+  readonly horizontal = computed(() => {
+    if (this.fit()) return this.fit() === 'landscape';
+    return !this.compact() && (this.aspectRatio() ?? 1) > 1;
   });
 
   loaded(src: string, image: HTMLImageElement) {

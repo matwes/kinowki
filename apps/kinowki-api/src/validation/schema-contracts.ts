@@ -35,6 +35,7 @@ export type RequestContracts = [
   Check<Matches<typeof schemas.filmQuery, Dto.FilmQueryDto>>,
   Check<Matches<typeof schemas.releaseOptionsQuery, Dto.ReleaseOptionsQueryDto>>,
   Check<Matches<typeof schemas.releaseQuery, Dto.ReleaseQueryDto>>,
+  Check<Matches<typeof schemas.collectionQuery, Dto.CollectionQueryDto>>,
   Check<Matches<typeof schemas.flyerQuery, Dto.FlyerQueryDto>>,
   Check<Matches<typeof schemas.userFlyerQuery, Dto.UserFlyerQueryDto>>,
 ];

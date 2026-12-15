@@ -1,8 +1,10 @@
 import type {
+  CollectionFlyerDto,
   ExchangeFlyerDto,
   FlyerDisplayDto,
   FlyerHighlightDto,
   FlyerWithStatusesDto,
+  PageDto,
   PublicFlyerStatusesDto,
   ReleaseDto,
   ReleaseLinkDto,
@@ -12,9 +14,10 @@ import type {
 
 import { withStringId } from '../utils/string-id';
 import type {
+  CollectionPageRow,
+  DisplayFieldsRow,
   ExchangeFlyerRow,
   FlyerDetailsRow,
-  DisplayFieldsRow,
   HighlightRow,
   PublicStatusesRow,
   ReleaseDetailsRow,
@@ -94,6 +97,34 @@ export function toHighlight({ _id, images, releases }: HighlightRow): FlyerHighl
 
 export function displayFields(row: DisplayFieldsRow & StatusesRow): Omit<FlyerDisplayDto, 'tags'> {
   return { ...flyerFields(row), ...toStatuses(row) };
+}
+
+function byId<T extends Pick<StoredFlyerRow, '_id'>>(rows: T[]) {
+  return new Map(rows.map((row) => [String(row._id), row]));
+}
+
+export function toCollectionPage(page: CollectionPageRow): PageDto<CollectionFlyerDto> {
+  const releases = byId(page.releases);
+  const films = byId(page.films);
+  const statuses = byId(page.statuses);
+  const data = page.data.map((row) => {
+    // Break ties here so MongoDB can use the existing binary sortDate index.
+    const candidates = (row.releases ?? []).flatMap((id) => {
+      const release = releases.get(String(id));
+      return release?.date === row.sortDate ? (films.get(String(release.film)) ?? []) : [];
+    });
+    const [film] = candidates.sort(
+      (a, b) => a.title.localeCompare(b.title, 'pl') || String(a._id).localeCompare(String(b._id))
+    );
+    const owners = statuses.get(String(row._id)) ?? { have: [], trade: [], want: [] };
+    return {
+      ...flyerFields(row),
+      ...toStatuses(owners),
+      filterName: row.filterName,
+      film: film ? withStringId(film) : null,
+    };
+  });
+  return { data, totalRecords: page.totalRecords };
 }
 
 export function toExchangeFlyer(row: ExchangeFlyerRow): ExchangeFlyerDto {

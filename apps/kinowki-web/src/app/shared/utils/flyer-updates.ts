@@ -1,4 +1,4 @@
-import type { CatalogFlyerDto, FilmWithReleasesDto, FlyerDisplayDto, SavedFlyerStatusDto } from '@kinowki/shared';
+import type { CatalogFlyerDto, FilmWithReleasesDto, FlyerStatusesDto, SavedFlyerStatusDto } from '@kinowki/shared';
 
 type Update<T> = (item: T, saved: SavedFlyerStatusDto) => T;
 
@@ -14,7 +14,10 @@ export function applyFlyerUpdate<T>(data: T[], saved: SavedFlyerStatusDto, updat
   return changed ?? data;
 }
 
-export function updateFlyer<T extends FlyerDisplayDto>(flyer: T, { data, statuses }: SavedFlyerStatusDto): T {
+export function updateFlyer<T extends FlyerStatusesDto & { _id: string }>(
+  flyer: T,
+  { data, statuses }: SavedFlyerStatusDto
+): T {
   return flyer._id === data.flyer ? { ...flyer, ...statuses, userFlyer: data } : flyer;
 }
 

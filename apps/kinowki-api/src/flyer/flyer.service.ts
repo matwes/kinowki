@@ -2,10 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type FilterQuery, Model, type PipelineStage, Types } from 'mongoose';
 
-import type { CreateFlyerDto, FlyerQueryDto, PageParams, UpdateFlyerDto } from '@kinowki/shared';
+import type { CollectionQueryDto, CreateFlyerDto, FlyerQueryDto, PageParams, UpdateFlyerDto } from '@kinowki/shared';
 
-import { toFlyerDetails, toHighlight, toStoredFlyer } from '../catalog-read/catalog-dto';
-import type { FlyerDetailsRow, HighlightRow } from '../catalog-read/catalog.types';
+import { toCollectionPage, toFlyerDetails, toHighlight, toStoredFlyer } from '../catalog-read/catalog-dto';
+import type { CollectionPageRow, FlyerDetailsRow, HighlightRow } from '../catalog-read/catalog.types';
 import { CatalogWrites, type WriteSession } from '../catalog-write/catalog-writes';
 import { FlyerMetadataService } from '../catalog-write/flyer-metadata.service';
 import { atRevision, missingOrChanged } from '../catalog-write/revision';
@@ -16,6 +16,7 @@ import { Tag } from '../tag/tag.schema';
 import { flyerStatuses } from '../user-flyer/flyer-statuses';
 import { UserFlyer } from '../user-flyer/user-flyer.schema';
 import { getRegex } from '../utils/regex';
+import { collectionPage } from './collection-page';
 import { Flyer } from './flyer.schema';
 
 // Preserve the editor's ordering of references, including the first release used on the home page.
@@ -137,6 +138,11 @@ export class FlyerService {
       ])
       .exec();
     return rows.map(toHighlight);
+  }
+
+  async getCollection(query: CollectionQueryDto, userId: string) {
+    const [page] = await this.model.aggregate<CollectionPageRow>(collectionPage(query, userId)).exec();
+    return toCollectionPage(page);
   }
 
   async getPage(

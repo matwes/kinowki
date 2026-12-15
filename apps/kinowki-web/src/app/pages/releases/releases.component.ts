@@ -22,7 +22,8 @@ import { OptimusFieldDirective } from '../../shared/directives/optimus-field.dir
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
 import { updateRelease } from '../../shared/utils/flyer-updates';
-import { adjacentMonth, readMonth, years } from './calendar';
+import { years } from '../../shared/utils/calendar-years';
+import { adjacentMonth, readMonth } from './calendar';
 
 interface ReleaseRow extends ReleaseWithFlyersDto {
   info: string;

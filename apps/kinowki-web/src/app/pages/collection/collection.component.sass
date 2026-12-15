@@ -1,0 +1,81 @@
+:host
+  display: block
+  max-width: 1750px
+  height: 100%
+  margin-inline: auto
+
+.collection-scroll
+  height: 100%
+  overflow-y: auto
+  overflow-anchor: none
+  scrollbar-width: thin
+  scroll-padding-top: 11rem
+
+.collection-header
+  position: sticky
+  top: 0
+  z-index: 3
+  display: block
+  background: Canvas
+  padding-bottom: .75rem
+
+.collection-grid
+  --width: 166px
+  --base-height: 255px
+  --quick-height: 0px
+  --card-height: calc(var(--base-height) + var(--quick-height))
+  display: grid
+  grid-template-columns: repeat(auto-fill, minmax(var(--width), 1fr))
+  gap: .75rem
+  padding: .125rem .125rem 1rem
+
+  &.compact
+    --width: 136px
+    --base-height: 216px
+    gap: .5rem
+
+  &.quick
+    --quick-height: 38px
+
+.slot
+  min-width: 0
+  height: var(--card-height)
+
+.placeholder
+  height: 100%
+  background-color: var(--p-surface-900)
+  border-radius: .75rem
+
+.empty
+  padding: 3rem 1rem
+  text-align: center
+  color: var(--p-text-muted-color)
+
+  button
+    cursor: pointer
+    background: transparent
+    border: 0
+    font: inherit
+    color: var(--p-primary-color)
+
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse)
+  .collection-scroll
+    scroll-padding-top: 22rem
+
+  .collection-header
+    transition: transform 170ms ease-out
+
+    &.collapsed
+      transform: translateY(-100%)
+
+  .collection-grid
+    --width: 148px
+    gap: .5rem
+
+@media (max-width: 365px)
+  .collection-grid
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+
+@media (prefers-reduced-motion: reduce)
+  .collection-header
+    transition: none

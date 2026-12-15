@@ -1,11 +1,8 @@
 import type { ReleaseQueryDto } from '@kinowki/shared';
 import type { QueryParams } from '../../shared/list/list-query';
+import { years } from '../../shared/utils/calendar-years';
 
 type CalendarMonth = Required<Pick<ReleaseQueryDto, 'year' | 'month'>>;
-
-const firstYear = 1990;
-const lastYear = new Date().getFullYear() + 1;
-export const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => lastYear - i);
 
 export function readMonth(params: QueryParams, today = new Date()): CalendarMonth {
   const year = Number(params.get('r'));

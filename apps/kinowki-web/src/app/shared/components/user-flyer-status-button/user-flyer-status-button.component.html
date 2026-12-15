@@ -1,5 +1,6 @@
 <p-button
-  [icon]="buttonIcon()"
+  [icon]="current().saving() ? 'pi pi-spin pi-spinner' : buttonIcon()"
+  [disabled]="current().saving()"
   [styleClass]="buttonClass()"
   [class.small]="small()"
   ariaLabel="Zmień status ulotki"
@@ -7,11 +8,11 @@
   [rounded]="true"
   (onClick)="popover.toggle($event)" />
 @if (popover.visible()) {
-  <p-popover #panel (onShow)="keepOpenOnScroll(panel)" (onHide)="hide()" [dismissable]="!submission.saving()">
+  <p-popover #panel (onShow)="keepOpenOnScroll(panel)" (onHide)="hide()" [dismissable]="!current().saving()">
     <app-status-editor
       [userFlyer]="flyer().userFlyer"
-      [saving]="submission.saving()"
-      [error]="submission.error()"
+      [saving]="current().saving()"
+      [error]="current().error()"
       (save)="save($event)" />
   </p-popover>
 }

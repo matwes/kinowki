@@ -162,12 +162,14 @@ export const filmQuery = z.strictObject({
     .optional(),
 });
 export const releaseOptionsQuery = z.strictObject({ ...page, film: text(250) });
+const queryYear = integer.pipe(z.int().min(1000).max(9999));
+export const collectionQuery = z.strictObject({ year: queryYear, first: page.first });
 export const releaseQuery = z
   .strictObject({
     ...page,
     film: search,
     distributor: objectId.optional(),
-    year: integer.pipe(z.int().min(1000).max(9999)).optional(),
+    year: queryYear.optional(),
     month: integer.pipe(z.int().min(1).max(12)).optional(),
   })
   .refine((value) => (value.year === undefined) === (value.month === undefined));

@@ -12,7 +12,7 @@ export function queryParams<T extends PageParams>(query: T) {
   return params;
 }
 
-// Only selectors, directories and the monthly calendar need every matching page.
+// The server may return a different page size, so advance by the actual response length.
 export function allPages<T>(load: (page: PageParams) => Observable<PageResponseDto<T>>, first = 0) {
   return defer(() => {
     let offset = first;

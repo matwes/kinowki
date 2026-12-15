@@ -1,4 +1,5 @@
-import { adjacentMonth, readMonth, years } from './calendar';
+import { years } from '../../shared/utils/calendar-years';
+import { adjacentMonth, readMonth } from './calendar';
 
 describe('Release calendar', () => {
   it('moves both year and month across New Year and stays in the visible range', () => {

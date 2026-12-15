@@ -46,19 +46,23 @@
       text-overflow: ellipsis
       white-space: nowrap
 
-@media (max-width: 990px)
+.hamburger
+  display: none
+
+@mixin drawer-navigation
   .top-bar-menu
     display: none
 
   .hamburger
     display: block
 
-@media (min-width: 991px)
-  .top-bar-menu
-    display: flex
+@media (max-width: 990px)
+  @include drawer-navigation
 
-  .hamburger
-    display: none
+// The administrator has two additional pages in the navigation bar.
+@media (max-width: 1279px)
+  .sidebar-content.admin
+    @include drawer-navigation
 
 :host ::ng-deep #hamburger-button .p-button
   color: var(--p-text-color)

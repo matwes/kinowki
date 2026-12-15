@@ -4,14 +4,13 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 import { ConnectedOverlayScrollHandler } from '@openng/optimus-ui/dom';
 import { Popover } from '@openng/optimus-ui/popover';
 
-import type { FlyerDisplayDto, SavedFlyerStatusDto } from '@kinowki/shared';
+import type { SavedFlyerStatusDto, UserFlyerStatus } from '@kinowki/shared';
 
 import { UserFlyerApiService } from '../../../core/api';
-import { apiErrorMessage } from '../../../core/errors/api-error';
-import { injectSubmission } from '../../dialogs/submission';
 import { getClassForStatus } from '../../utils/user-status-color';
 import { flyerPopover } from '../flyer-popover';
-import { statusChange } from './status-change';
+import { statusChange, type StatusFlyer } from './status-change';
+import { flyerStatusSubmission, type FlyerStatusSubmission } from './status-submission';
 import { type StatusDraft, StatusEditorComponent, statusOptions } from './status-editor.component';
 
 @Component({
@@ -22,16 +21,18 @@ import { type StatusDraft, StatusEditorComponent, statusOptions } from './status
   host: { '[class.visible]': 'popover.visible()' },
 })
 export class UserFlyerStatusButtonComponent {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(UserFlyerApiService);
   private readonly panel = viewChild(Popover);
   private scroll?: ConnectedOverlayScrollHandler;
 
-  readonly flyer = input.required<FlyerDisplayDto>();
+  readonly flyer = input.required<StatusFlyer>();
   readonly small = input(false);
   readonly statusChanged = output<SavedFlyerStatusDto>();
   readonly popover = flyerPopover(this.panel);
-  readonly submission = injectSubmission<SavedFlyerStatusDto>((error) =>
-    apiErrorMessage(error, 'Nie udało się zapisać statusu.')
+  readonly submission = input<FlyerStatusSubmission>();
+  readonly current = computed(
+    () => this.submission() ?? flyerStatusSubmission((saved) => this.statusChanged.emit(saved), this.destroyRef)
   );
   readonly buttonIcon = computed(
     () => statusOptions.find(({ value }) => value === this.flyer().userFlyer?.status)?.icon ?? OpenngIcons.PLUS
@@ -39,7 +40,7 @@ export class UserFlyerStatusButtonComponent {
   readonly buttonClass = computed(() => getClassForStatus(this.flyer().userFlyer?.status, true));
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.scroll?.destroy());
+    this.destroyRef.onDestroy(() => this.scroll?.destroy());
   }
 
   keepOpenOnScroll(panel: Popover) {
@@ -53,20 +54,27 @@ export class UserFlyerStatusButtonComponent {
     this.scroll?.destroy();
     this.scroll = undefined;
     this.popover.visible.set(false);
-    this.submission.error.set('');
+    this.current().error.set('');
+  }
+
+  quickSave(status: UserFlyerStatus) {
+    if (!this.popover.visible()) this.submit(status);
   }
 
   save({ status, note }: StatusDraft) {
-    if (this.submission.saving()) return;
+    this.submit(status, note);
+  }
+
+  private submit(status: UserFlyerStatus | null, note?: string) {
+    if (this.current().saving()) return;
     const change = statusChange(this.flyer(), status, note);
     if (!change) {
       this.panel()?.hide();
       return;
     }
     const request = 'id' in change ? this.api.update(change.id, change.input) : this.api.create(change.input);
-    this.submission.submit(request, (saved) => {
-      this.statusChanged.emit(saved);
-      this.panel()?.hide();
+    this.current().submit(request, () => {
+      if (!this.destroyRef.destroyed) this.panel()?.hide();
     });
   }
 }

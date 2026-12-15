@@ -4,6 +4,8 @@ import { inject, Service } from '@angular/core';
 import type {
   ApiResponseDto,
   CatalogRecord,
+  CollectionFlyerDto,
+  CollectionQueryDto,
   CreateFlyerDto,
   FlyerHighlightDto,
   FlyerQueryDto,
@@ -14,7 +16,7 @@ import type {
 } from '@kinowki/shared';
 
 import { apiUrl } from './api-url';
-import { queryParams } from './pagination';
+import { allPages, queryParams } from './pagination';
 
 @Service()
 export class FlyerApiService {
@@ -23,6 +25,14 @@ export class FlyerApiService {
 
   getPage(params: FlyerQueryDto) {
     return this.http.get<PageResponseDto<FlyerWithStatusesDto>>(this.url, { params: queryParams(params) });
+  }
+
+  getCollection(year: number) {
+    return allPages(({ first }) =>
+      this.http.get<PageResponseDto<CollectionFlyerDto>>(this.url + '/collection', {
+        params: { year, first } satisfies CollectionQueryDto,
+      })
+    );
   }
 
   getHighlight() {
