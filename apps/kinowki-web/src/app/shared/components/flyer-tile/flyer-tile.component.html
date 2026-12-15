@@ -24,13 +24,6 @@
 <div class="scans">
   <app-flyer-scans [images]="item.images" [fit]="item.orientation === landscape ? 'landscape' : 'portrait'" />
 </div>
-@if (compact()) {
-  <div class="comment">
-    @if (note) {
-      <app-flyer-comment [text]="note" />
-    }
-  </div>
-}
 <div class="actions">
   <ng-container *appVisibleTo="'member'">
     <app-user-flyer-status-button
@@ -46,7 +39,12 @@
       <div class="save-error" role="alert">{{ message }}</div>
     }
   </ng-container>
-  <time>{{ date() | releaseDate: 'short' }}</time>
+  @let shortDate = date() | releaseDate: 'short';
+  @if (compact() && note) {
+    <app-flyer-comment [date]="shortDate" [text]="note" />
+  } @else {
+    <time>{{ shortDate }}</time>
+  }
   <button type="button" class="users" aria-label="Pokaż użytkowników według statusu" (click)="users.toggle($event)">
     <i class="pi pi-users"></i>{{ item.have.length + item.trade.length }}
   </button>

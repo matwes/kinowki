@@ -14,15 +14,13 @@
 
 @mixin compact
   --width: 144px
-  --title-height: 40px
-  --note-height: 21px
-  --details-height: calc(var(--title-height) + var(--note-height))
+  --details-height: 40px
   --actions-height: 30px
   --grid-line: color-mix(in srgb, currentColor 12%, transparent)
   gap: 0
+  overflow: clip
 
+  // Each tile draws its separators outside its top and left edges.
+  // Clipping the grid removes the first row and column's outer lines.
   .slot
-    box-shadow: inset -1px -1px var(--grid-line)
-
-    &:hover, &:focus-within
-      z-index: 1
+    box-shadow: -1px 0 var(--grid-line), 0 -1px var(--grid-line)

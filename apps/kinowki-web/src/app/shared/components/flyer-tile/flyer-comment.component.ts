@@ -1,89 +1,64 @@
-import {
-  afterRenderEffect,
-  Component,
-  computed,
-  DestroyRef,
-  effect,
-  ElementRef,
-  inject,
-  input,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, DestroyRef, inject, input, viewChild } from '@angular/core';
+import { Popover } from '@openng/optimus-ui/popover';
+
+import { flyerPopover } from '../flyer-popover';
 
 @Component({
   selector: 'app-flyer-comment',
+  imports: [Popover],
   template: `
     <button
       type="button"
-      [disabled]="!truncated()"
-      [style.--ellipsis-offset.px]="ellipsisOffset()"
-      [attr.aria-expanded]="truncated() ? expanded() : null"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="popover.visible()"
+      [attr.aria-label]="'Informacje o ulotce, ' + date()"
       (pointerenter)="preview($event)"
       (pointerleave)="leave($event)"
-      (click)="toggle()"
-      (blur)="close()">
-      <span #content>{{ text() }}</span>
+      (click)="toggle($event)">
+      <time>{{ date() }}</time>
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
     </button>
+    @if (popover.visible()) {
+      <p-popover ariaLabel="Informacje o ulotce" [focusOnShow]="false" (onHide)="popover.visible.set(false)">
+        <div class="description" (pointerenter)="cancelTimer()" (pointerleave)="leave($event)">
+          {{ text() }}
+        </div>
+      </p-popover>
+    }
   `,
   styleUrl: './flyer-comment.component.sass',
 })
 export class FlyerCommentComponent {
   readonly text = input.required<string>();
-  readonly ellipsisOffset = signal<number | null>(null);
-  readonly truncated = computed(() => this.ellipsisOffset() !== null);
-  readonly expanded = signal(false);
-  private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
+  readonly date = input.required<string>();
+  private readonly panel = viewChild(Popover);
+  readonly popover = flyerPopover(this.panel);
   private timer?: ReturnType<typeof setTimeout>;
 
   constructor() {
-    const destroyRef = inject(DestroyRef);
-    afterRenderEffect({
-      read: (cleanup) => {
-        this.text();
-        const content = this.content().nativeElement;
-        const observer = new ResizeObserver(() => {
-          // Keep the ellipsis next to the last word even when a long word wraps early.
-          const range = document.createRange();
-          range.selectNodeContents(content);
-          const lines = range.getClientRects();
-          const first = lines[0];
-          const clipped = first && lines[lines.length - 1].top > first.top;
-          this.ellipsisOffset.set(clipped ? first.width / 2 : null);
-          if (!clipped) this.close();
-        });
-        observer.observe(content);
-        cleanup(() => observer.disconnect());
-      },
-    });
-    destroyRef.onDestroy(() => clearTimeout(this.timer));
-    effect((cleanup) => {
-      if (!this.expanded()) return;
-      const dismiss = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') this.close();
-      };
-      document.addEventListener('keydown', dismiss);
-      cleanup(() => document.removeEventListener('keydown', dismiss));
-    });
+    inject(DestroyRef).onDestroy(() => this.cancelTimer());
   }
 
   preview(event: PointerEvent) {
-    if (event.pointerType === 'mouse' && this.truncated()) {
-      this.timer = setTimeout(() => this.expanded.set(true), 180);
-    }
+    if (event.pointerType !== 'mouse') return;
+    this.cancelTimer();
+    const target = event.currentTarget;
+    this.timer = setTimeout(() => this.popover.show(target), 180);
   }
 
   leave(event: PointerEvent) {
-    if (event.pointerType === 'mouse') this.close();
+    if (event.pointerType !== 'mouse') return;
+    this.cancelTimer();
+    // Allow time to cross the gap between the date and the floating panel.
+    this.timer = setTimeout(() => this.panel()?.hide(), 180);
   }
 
-  toggle() {
-    clearTimeout(this.timer);
-    this.expanded.update((open) => !open);
+  toggle(event: Event) {
+    this.cancelTimer();
+    this.popover.toggle(event);
   }
 
-  close() {
+  cancelTimer() {
     clearTimeout(this.timer);
-    this.expanded.set(false);
   }
 }

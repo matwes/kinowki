@@ -14,7 +14,7 @@ import { ListErrorComponent, listState, validFirst } from '../../shared/list';
 import { FlyerTileComponent } from '../../shared/components/flyer-tile/flyer-tile.component';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
 import { CollectorsComponent } from './collectors.component';
-import { isMatch, readExchangePage } from './exchange-query';
+import { exchangePageSize, isMatch, readExchangePage } from './exchange-query';
 import { exchangeRows, exchangeTitle, type ExchangeSelection } from './exchange-rows';
 
 const emptyPage = { data: [] as ExchangeFlyerDto[], totalRecords: 0 };
@@ -33,7 +33,7 @@ export class ExchangeComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  readonly rows = 20;
+  readonly rows = exchangePageSize;
   readonly page = toSignal(this.route.queryParamMap.pipe(map(readExchangePage)), { requireSync: true });
   private readonly revision = signal(0);
   readonly directory = rxResource({

@@ -1,40 +1,25 @@
-// The same wrapped text stays in place. Only the clipping changes on expansion.
 button
-  position: absolute
-  inset: 3px -5px auto
-  width: calc(100% + 10px)
-  padding: 3px 11px
+  display: flex
+  align-items: center
+  gap: var(--info-gap)
+  height: 28px
+  padding: 0
+  border: 0
   background: transparent
-  border: none
-  border-radius: 5px
-  color: var(--p-text-muted-color)
-  font-family: inherit
-  font-size: 11px
-  line-height: 14px
-  font-style: italic
+  font: inherit
+  color: inherit
   cursor: pointer
-  overflow: clip
-  max-height: 20px
 
-  &:disabled
-    cursor: default
+  &:hover, &:focus-visible, &[aria-expanded=true]
+    color: var(--p-primary-color)
 
-  &[aria-expanded=false]::after
-    content: '…'
-    position: absolute
-    left: calc(50% + var(--ellipsis-offset))
-    top: 3px
+  .pi
+    font-size: var(--info-size)
 
-  &[aria-expanded=true]
-    z-index: 1
-    max-height: 45dvh
-    overflow-y: auto
-    scrollbar-width: none
-    padding-bottom: 6px
-    background: var(--p-surface-800)
-    color: var(--p-text-color)
-    box-shadow: 0 0 0 1px var(--p-surface-600), 0 5px 12px #0006
-
-span
-  display: block
+.description
+  max-width: min(17rem, 80vw)
+  max-height: 45dvh
+  overflow: auto
   overflow-wrap: anywhere
+  font-size: 13px
+  line-height: 1.5

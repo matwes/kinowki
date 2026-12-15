@@ -45,7 +45,7 @@
   font-size: 13px
   line-height: 16px
 
-.variant, time
+.variant, time, app-flyer-comment
   color: var(--p-text-muted-color)
   font-size: 11px
   line-height: 14px
@@ -126,7 +126,6 @@ button
     background: color-mix(in srgb, currentColor 2%, transparent)
 
   .details
-    height: var(--title-height)
     padding-inline: 6px
     padding-bottom: 5px
 
@@ -138,19 +137,26 @@ button
     order: 0
     border-radius: 0
 
-  .comment
-    height: var(--note-height)
-    position: relative
-
+  // Reserve the icon beside the date in the right column. Both date variants
+  // share the same center, even when the user count forces it slightly left.
   .actions
     display: grid
     grid-template-columns: 1fr auto 1fr
     padding-bottom: 0
+    margin-inline: -2px
+    --info-size: 12px
+    --info-gap: 4px
+    --info-width: calc(var(--info-size) + var(--info-gap))
 
-  time
+  time, app-flyer-comment
     grid-column: 2
 
+  app-flyer-comment
+    margin-inline-end: calc(-1 * var(--info-width))
+
   .users
+    margin-inline-start: calc(var(--info-width) + 7px)
+    min-width: 30px
     justify-self: end
     color: var(--p-text-color)
 
@@ -160,8 +166,11 @@ button
   @container (max-width: 145px)
     .title
       font-size: 12px
-    time
+
+  @container (max-width: 156px)
+    time, app-flyer-comment
       font-size: 10px
     .users
       font-size: 11px
       gap: 2px
+      min-width: 28px

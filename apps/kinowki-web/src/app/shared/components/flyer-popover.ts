@@ -6,15 +6,16 @@ export function flyerPopover(panel: Signal<Popover | undefined>) {
   const injector = inject(Injector);
   const visible = signal(false);
 
-  function toggle(event: Event) {
-    if (visible()) {
-      panel()?.hide();
-      return;
-    }
-    const target = event.currentTarget;
+  function show(target: EventTarget | null) {
+    if (!target || visible()) return;
     visible.set(true);
     afterNextRender(() => panel()?.show(null, target), { injector });
   }
 
-  return { visible, toggle };
+  function toggle(event: Event) {
+    if (visible()) panel()?.hide();
+    else show(event.currentTarget);
+  }
+
+  return { visible, show, toggle };
 }
