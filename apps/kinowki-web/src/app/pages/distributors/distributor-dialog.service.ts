@@ -17,7 +17,8 @@ export class DistributorDialogService {
       width: '40%',
       data: {
         name: item?.name,
-        save: (input) => (item ? this.api.update(item._id, input) : this.api.create(input)),
+        save: (input) =>
+          item ? this.api.update(item._id, { ...input, revision: item.revision }) : this.api.create(input),
       },
     });
   }

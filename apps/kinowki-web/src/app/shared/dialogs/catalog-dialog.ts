@@ -24,7 +24,7 @@ export function openCatalogDialog<T>(
     return ref.onClose.pipe(
       take(1),
       takeUntil(ref.onDestroy),
-      tap({ unsubscribe: () => ref.close() }),
+      tap({ unsubscribe: () => ref.destroy() }),
       filter((result: unknown): result is true => result === true)
     );
   });

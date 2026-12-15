@@ -90,7 +90,7 @@ export class ReleasesComponent {
       header: 'Usuń premierę',
       message: `Czy na pewno chcesz usunąć premierę „${item.date}”?`,
       success: `Usunięto premierę „${item.date}”`,
-      request: this.api.delete(item._id),
+      request: this.api.delete(item),
       onDeleted: this.releases.reload,
     });
   }

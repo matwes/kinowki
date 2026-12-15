@@ -7,7 +7,7 @@ Use Node.js 24.15 or a newer 24.x release and run `npm ci` at the workspace root
 ```bash
 npm run build:web
 npm run build:api
-npx nx run-many -t lint
+npm run lint
 ```
 
 The client loads individual routes on demand. Serve all files from `dist/apps/kinowki-web/browser` and use `index.html` as the fallback for application routes.
@@ -23,7 +23,13 @@ The web client lives in `apps/kinowki-web/src/app`.
 - `shared/list` uses `rxResource` to cancel superseded requests and handle retry and pagination after deletion. `shared/dialogs` handles pending submissions and keeps forms open after a failed save. `core/errors` maps API error codes to Polish messages.
 - `shared/utils/flyer-updates.ts` applies a saved status to every occurrence on the loaded page. Exchange additionally reloads affected counts and collections when their membership can change.
 
-Deploy the API with support for the `name` query on `/tag` and `/film-group` before the new client. Existing clients remain compatible. This change requires no data migration.
+## Catalogue deployment and concurrent edits
+
+Deploy the API and web client together. Refresh existing admin tabs before editing. The API requires the integer `revision` from the last read in the JSON body of `PUT` and `DELETE` for films, releases, flyers, tags, groups and distributors. Old clients that omit it receive HTTP 400. Creating a record needs no revision. The API reads documents without this field as revision 0 and initializes it on the first change.
+
+A film revision includes edits to its release list. Moving a release updates both parent revisions. The server rejects stale writes with HTTP 409 and the editor keeps the draft open. Copy any changes you want to keep, reload the list, reopen the item and reconcile your changes. A flyer can reference up to 100 releases, including selections hidden by the current search.
+
+For multi-document rollback use MongoDB with transactions. Run only one API process with standalone MongoDB because the write queue is local to that process.
 
 ## API startup and migrations
 
@@ -37,6 +43,10 @@ The API runs pending migrations in order before accepting requests. MongoDB stor
 For subsequent data or index changes, add a new idempotent migration in `apps/kinowki-api/src/migrations/versions` and append it to the runner. Do not edit completed versions to apply new changes. Automatic index creation and startup index synchronization are disabled. Keep schema declarations in sync with new migrations.
 
 ## HTTP contracts
+
+The API compares the parsed Zod request types with the shared DTOs in `apps/kinowki-api/src/validation/schema-contracts.ts`. Run `npx tsc --noEmit -p apps/kinowki-api/tsconfig.app.json` after changing either side. Database queries return native MongoDB values. Response mappers convert IDs to strings and timestamps to ISO dates.
+
+Omit a field in a partial update to preserve its value. Send `null` to clear a nullable field. The API calculates `firstLetter` on film creation and title changes using the shared alphabet. The server ignores any submitted first letter.
 
 Each controller declares its own routes, guards and validation schemas. `/user-flyer` supports listing and saving statuses. Only the owner may edit a status with `PUT /user-flyer/:id`. Individual GET and DELETE routes for status documents have been removed. The shared `ApiErrorDto` describes error responses. Clients can branch on `statusCode` and `code` and display the business conflict message when appropriate.
 
@@ -62,16 +72,32 @@ Deleting a flyer also deletes its statuses. A replica set or sharded cluster sup
 
 For `GET /user-flyer`, `trade-match` selects the other collector’s offers that I want, and `want-match` selects their requests that I can fulfil. Each page and its total come from the same aggregation. Personal matches require a signed-in collector.
 
-Run the following checks after `npm ci`. The integration suite uses a separate, randomly named database and removes it afterwards. Without `KINOWKI_TEST_MONGO_URL` the MongoDB suite is skipped.
+## Verification and CI
+
+Run these checks after `npm ci`. Use a disposable local MongoDB instance. Integration tests create randomly named databases and remove them afterwards. Without `KINOWKI_TEST_MONGO_URL`, Jest skips the MongoDB suites.
 
 ```sh
-npx jest --config apps/kinowki-web/jest.logic.config.ts --runInBand
-KINOWKI_TEST_MONGO_URL=mongodb://127.0.0.1:27017 npx jest --config apps/kinowki-api/jest.config.ts --runInBand
+npm run check
+npm run lint
+npm run test:web
+KINOWKI_TEST_MONGO_URL=mongodb://127.0.0.1:27017 npm run test:api
+npm run build:api
+npm run build:web
+npx playwright install --with-deps chromium --only-shell
+npm run test:browser
 ```
+
+GitHub Actions runs checks on pushes and pull requests. The API jobs exercise MongoDB 8 both standalone and as a single-node replica set. The replica set job also runs `npm run test:api:e2e` against the compiled API with a disposable database. To run that suite separately, start a local test API and set `HOST` and `PORT` if needed.
+
+Playwright runs the compiled frontend in Chromium with local API and CDN fixtures. Rebuild the frontend after changing application code. The tests cover session recovery, two tabs, catalogue editing, list navigation, HTTP request counts and layout regressions. Visual references use Linux and Liberation Sans. Inspect the actual and diff images in `test-results/` before updating the reference PNGs with `npm run test:browser -- e2e/layout.spec.ts --update-snapshots`. Failed runs retain test artifacts for seven days.
+
+Production builds enforce size budgets in `apps/kinowki-web/project.json`. Initial assets warn at 1.03 MB and fail at 1.1 MB. All scripts combined warn at 1.85 MB and fail at 2 MB.
 
 ## Browser sessions
 
-Deploy the API and web client together. Run `npm ci` after updating the dependencies. Existing bearer tokens stop working on rollout. Users sign in once to create a new browser session.
+A session check retries one network error, timeout or server error after 500 ms. Each attempt has a five-second timeout. HTTP 401 confirms an anonymous session. Other failures preserve the requested URL and offer manual retry. Sign-in and sign-out notify other tabs through BroadcastChannel, with a storage event fallback. Receiving tabs recheck the session with the API.
+
+`POST /auth/resend-activation` accepts an email address and returns HTTP 202 regardless of account status. Only pending registrations receive mail. Sending is asynchronous and has no persistent queue. If the first email fails, registration returns HTTP 503 and the user may request a new link. Links expire after 24 hours. An administrator disabling the account cancels activation. For legacy inactive accounts without `activationPending`, still-valid links can work if the address and revocation state match. Verify these accounts manually before allowing a new activation.
 
 - Set `FRONTEND_URL` to the exact web origin including the port in development, e.g. `http://localhost:4200`. Keep the web app and API on the same site, e.g. `https://kinowki.pl` and `https://api.kinowki.pl`. Only loopback development supports plain HTTP. Use the same hostname for both local servers.
 - Keep `JWT_ACTIVATION_SECRET` for emailed activation links. The API requires it on startup. `JWT_SECRET` is no longer used for login. Keep `MONGO_URL`, `RESEND_API_KEY` and `RESEND_FROM` configured.
@@ -94,6 +120,7 @@ The API stores rolling counters in MongoDB with a TTL index. HTTP 429 includes `
 | --- | --- | --- |
 | Failed login | 5 per email and 20 per IP | 15 minutes |
 | Registration | 5 per IP | 1 hour |
+| Resend activation | 3 per email and 10 per IP | 1 hour |
 | Password reset email | 3 per email | 1 hour |
 | New password submission | 5 per IP | 15 minutes |
 
@@ -102,8 +129,6 @@ On Railway, expose the API through public HTTPS only. Keep TCP Proxy disabled an
 No additional variable is required. The API detects Railway through `RAILWAY_DEPLOYMENT_ID` and uses a single valid IPv4 or IPv6 address from `X-Real-IP` for rate limits. Locally, when `RAILWAY_TCP_PROXY_DOMAIN` is set, or when the header is missing or invalid, the API uses the direct peer address. Clients behind the same proxy may then share a limit.
 
 Password reset links remain valid for 15 minutes and can be used once. At startup the API replaces legacy plaintext tokens with SHA-256 digests without changing their expiry. Retire old API instances during rollout so that they cannot write plaintext tokens again.
-
-Run `npx nx test kinowki-api --runInBand` for unit tests. Run `npx nx e2e kinowki-api-e2e` with a local test API already running on `HOST` and `PORT` (defaults are `localhost` and `3000`).
 
 <a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
 
@@ -156,33 +181,6 @@ npx nx g @nx/node:lib mylib
 You can use `npx nx list` to get a list of installed plugins. Then, run `npx nx list <plugin-name>` to learn about more specific capabilities of a particular plugin. Alternatively, [install Nx Console](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) to browse plugins and generators in your IDE.
 
 [Learn more about Nx plugins &raquo;](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) | [Browse the plugin registry &raquo;](https://nx.dev/plugin-registry?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Set up CI!
-
-### Step 1
-
-To connect to Nx Cloud, run the following command:
-
-```sh
-npx nx connect
-```
-
-Connecting to Nx Cloud ensures a [fast and scalable CI](https://nx.dev/ci/intro/why-nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
-
-- [Remote caching](https://nx.dev/ci/features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/ci/features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/ci/features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/ci/features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-### Step 2
-
-Use the following command to configure a CI workflow for your workspace:
-
-```sh
-npx nx g ci-workflow
-```
-
-[Learn more about Nx on CI](https://nx.dev/ci/intro/ci-with-nx#ready-get-started-with-your-provider?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
 
 ## Install Nx Console
 

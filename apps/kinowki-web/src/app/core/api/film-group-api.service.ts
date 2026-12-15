@@ -3,6 +3,7 @@ import { inject, Service } from '@angular/core';
 
 import type {
   ApiResponseDto,
+  CatalogRecord,
   CreateFilmGroupDto,
   FilmGroupDetailsDto,
   FilmGroupDto,
@@ -39,7 +40,7 @@ export class FilmGroupApiService {
     return this.http.put<ApiResponseDto<FilmGroupDto>>(this.url + '/' + id, input);
   }
 
-  delete(id: string) {
-    return this.http.delete<ApiResponseDto<FilmGroupDto>>(this.url + '/' + id);
+  delete({ _id: id, revision }: CatalogRecord) {
+    return this.http.delete<ApiResponseDto<FilmGroupDto>>(this.url + '/' + id, { body: { revision } });
   }
 }

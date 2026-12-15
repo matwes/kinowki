@@ -17,22 +17,26 @@ import { EnvironmentService } from '../config/environment.service';
 import { clientIp } from './client-ip';
 import { RateLimit } from './rate-limit.schema';
 
+type RateLimitResponse = Pick<Response, 'setHeader'>;
+
 const minute = 60_000;
 const limits = {
   loginEmail: { max: 5, window: 15 * minute },
   loginIp: { max: 20, window: 15 * minute },
   register: { max: 5, window: 60 * minute },
+  activationIp: { max: 10, window: 60 * minute },
+  activationEmail: { max: 3, window: 60 * minute },
   requestReset: { max: 3, window: 60 * minute },
   reset: { max: 5, window: 15 * minute },
 } as const;
 
-export const IpLimit = Reflector.createDecorator<'register' | 'reset'>();
+export const IpLimit = Reflector.createDecorator<'register' | 'activationIp' | 'reset'>();
 
 @Injectable()
 export class RateLimitService {
   constructor(@InjectModel(RateLimit.name) private readonly counters: Model<RateLimit>) {}
 
-  async reserve(scope: keyof typeof limits, identity: string, res: Response) {
+  async reserve(scope: keyof typeof limits, identity: string, res: RateLimitResponse) {
     const { max, window } = limits[scope];
     const _id = scope + ':' + createHash('sha256').update(identity.trim().toLowerCase()).digest('hex');
     // Each ObjectId is a unique reservation with a creation timestamp in seconds.
@@ -63,7 +67,7 @@ export class RateLimitService {
     return () => this.counters.updateOne({ _id }, { $pull: { attempts: id } }, { runValidators: true }).exec();
   }
 
-  async login<T>(ip: string, email: string, res: Response, authenticate: () => Promise<T>): Promise<T> {
+  async login<T>(ip: string, email: string, res: RateLimitResponse, authenticate: () => Promise<T>): Promise<T> {
     const releaseIp = await this.reserve('loginIp', ip, res);
     let releaseEmail: (() => Promise<unknown>) | undefined;
     let failed = false;

@@ -1,0 +1,169 @@
+import type { Page } from '@playwright/test';
+
+import { film, flyer } from './data';
+import { expect, test } from './fixtures';
+
+async function editFilm(page: Page) {
+  await page.goto('/filmy');
+  const row = page.locator('tr.table-row');
+  await row.hover();
+  await row.locator('.pi-pencil').click();
+  const dialog = page.locator('app-film-dialog');
+  await expect(dialog.locator('#release-date-0 input')).toHaveValue('01.12.2026');
+  return dialog;
+}
+
+test('a regular user cannot load admin pages directly', async ({ api, page }) => {
+  api.role = 'user';
+  await page.goto('/admin/grupy');
+  await expect(page).toHaveURL(/\/ulotki$/);
+  await expect(page.locator('app-big-flyer')).toBeVisible();
+  await expect(page.locator('app-sidebar a[href="/admin"]')).toHaveCount(0);
+  expect(api.calls('GET /film-group')).toHaveLength(0);
+});
+
+test('admin switches from groups to tags and submits the edited tag with its revision', async ({ api, page }) => {
+  await page.goto('/admin');
+  const row = page.locator('tr.table-row');
+  await expect(row).toContainText('Seria');
+  expect(api.calls('GET /tag')).toHaveLength(0);
+  await page.locator('app-admin a[href="/admin/tagi"]').click();
+  await expect(row).toContainText('Festiwal');
+  await row.hover();
+  await row.getByRole('button', { name: 'Edytuj Festiwal' }).click();
+  const dialog = page.locator('app-name-dialog');
+  await dialog.locator('#name').fill('  Plener  ');
+  const key = 'PUT /tag/' + '3'.repeat(24);
+  api.respond(key, { json: { message: 'ok' } });
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog).toBeHidden();
+  expect(api.calls(key)[0].postDataJSON()).toEqual({ name: 'Plener', revision: 0 });
+});
+
+test('editing a film and removing a release uses a single versioned write', async ({ page, api }) => {
+  const dialog = await editFilm(page);
+  const fields = dialog.locator('#genres,#release-distributors-0,#title,#year');
+  await expect(fields).toHaveCount(4);
+  const heights = await fields.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
+  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(2);
+
+  await dialog.locator('#release-note-0').fill('Pierwsza');
+  await dialog.locator('#release-note-1').fill('Druga');
+  const remove = dialog.getByRole('button', { name: 'Usuń premierę' }).first();
+  await remove.click();
+  await expect(dialog.locator('#release-note-0')).toHaveValue('Druga');
+  await dialog.getByRole('button', { name: 'Cofnij usunięcie' }).click();
+  await expect(dialog.locator('#release-note-0')).toHaveValue('Pierwsza');
+  await expect(dialog.locator('#release-note-1')).toHaveValue('Druga');
+  await remove.click();
+  await dialog.locator('#originalTitle').clear();
+  const key = 'PUT /film/' + film._id;
+  api.respond(key, { json: { data: film } });
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog).toBeHidden();
+  expect(api.calls(key)).toHaveLength(1);
+  const payload = api.calls(key)[0].postDataJSON();
+  expect(payload).toMatchObject({
+    revision: film.revision,
+    originalTitle: null,
+    releases: [{ _id: film.releases[1]._id, note: 'Druga', date: '2026-12-02' }],
+    deletedReleaseIds: [film.releases[0]._id],
+  });
+  expect(payload).not.toHaveProperty('firstLetter');
+  expect(api.calls('GET /distributor')).toHaveLength(1);
+  expect(api.calls('GET /film-group')).toHaveLength(1);
+});
+
+test('conflicting film edits preserve the draft and display the server message', async ({ page, api }) => {
+  const dialog = await editFilm(page);
+  await dialog.locator('#title').fill('Mój szkic');
+  const message = 'Ktoś zmienił film. Wczytaj dane ponownie.';
+  const key = 'PUT /film/' + film._id;
+  api.respond(key, { status: 409, json: { code: 'CONFLICT', message } });
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText(message);
+  await expect(dialog.locator('#title')).toHaveValue('Mój szkic');
+  expect(api.calls(key)).toHaveLength(1);
+});
+
+test('deleting a film explicitly includes the revision and the full release list', async ({ page, api }) => {
+  const dialog = await editFilm(page);
+  const remove = dialog.getByRole('button', { name: 'Usuń premierę' }).first();
+  await remove.click();
+  await remove.click();
+  await dialog.getByText('Usuń też film').click();
+  const key = 'DELETE /film/' + film._id;
+  api.respond(key, { json: { data: film } });
+  await dialog.getByRole('button', { name: 'Usuń film i premiery' }).click();
+  await expect(dialog).toBeHidden();
+  expect(api.calls(key)[0].postDataJSON()).toEqual({
+    revision: film.revision,
+    releaseIds: film.releases.map((row) => row._id),
+  });
+});
+
+async function editFlyer(page: Page) {
+  await page.goto('/ulotki');
+  const footer = page.locator('.flyer-cell-footer');
+  await footer.hover();
+  await footer.locator('.pi-pencil').click();
+  const dialog = page.locator('app-flyer-dialog');
+  await dialog.locator('#releases').click();
+  return dialog;
+}
+
+function options(count: number) {
+  return Array.from({ length: count }, (_, i) => ({
+    _id: (i + 1).toString().padStart(24, '0'),
+    film: { title: 'Nowy ' + (i + 1) },
+    releaseType: 1,
+    date: '2026-02-01',
+  }));
+}
+
+test('large release searches keep previous selections and block oversized select-all', async ({ page, api }) => {
+  const dialog = await editFlyer(page);
+  const data = options(50);
+  api.respond('GET /release/options', { json: { data, totalRecords: 99 } });
+  const search = page.locator('.p-multiselect-filter');
+  await search.fill('Nowy');
+  await expect(page.getByText(/Zawęź wyszukiwanie/)).toBeVisible();
+  await expect(page.locator('.p-multiselect-header input[type=checkbox]')).toBeHidden();
+  await dialog.locator('#releases [role=combobox]').press('Control+a');
+  await page.locator('.p-multiselect-option').first().click();
+  await search.press('Escape');
+  const key = 'PUT /flyer/' + flyer._id;
+  api.respond(key, { json: { data: flyer } });
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog).toBeHidden();
+  expect(api.calls(key)[0].postDataJSON()).toMatchObject({
+    revision: flyer.revision,
+    releases: [...flyer.releases.map((r) => r._id), data[0]._id],
+  });
+  expect(api.calls('GET /release/options')).toHaveLength(1);
+});
+
+test('select all fills the remaining 98 places with two bounded requests', async ({ page, api }) => {
+  const dialog = await editFlyer(page);
+  const data = options(98);
+  api.respond(
+    'GET /release/options',
+    { json: { data: data.slice(0, 50), totalRecords: data.length } },
+    { json: { data: data.slice(50), totalRecords: data.length } }
+  );
+  const search = page.locator('.p-multiselect-filter');
+  await search.fill('Nowy');
+  await expect(page.locator('.p-multiselect-option')).toHaveCount(50);
+  const toggle = page.locator('.p-multiselect-header input[type=checkbox]');
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await search.press('Escape');
+  const key = 'PUT /flyer/' + flyer._id;
+  api.respond(key, { json: { data: flyer } });
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog).toBeHidden();
+  expect(api.calls(key)[0].postDataJSON()).toMatchObject({
+    releases: [...flyer.releases, ...data].map((r) => r._id),
+  });
+  expect(api.calls('GET /release/options')).toHaveLength(2);
+});

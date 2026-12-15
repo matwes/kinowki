@@ -3,6 +3,7 @@ import { inject, Service } from '@angular/core';
 
 import type {
   ApiResponseDto,
+  CatalogRecord,
   CreateTagDto,
   TagDto,
   NamedQueryDto,
@@ -34,7 +35,7 @@ export class TagApiService {
     return this.http.put<ApiResponseDto<TagDto>>(this.url + '/' + id, input);
   }
 
-  delete(id: string) {
-    return this.http.delete<ApiResponseDto<TagDto>>(this.url + '/' + id);
+  delete({ _id: id, revision }: CatalogRecord) {
+    return this.http.delete<ApiResponseDto<TagDto>>(this.url + '/' + id, { body: { revision } });
   }
 }

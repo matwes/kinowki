@@ -20,6 +20,11 @@ describe('User responses', () => {
     jest.restoreAllMocks();
   });
 
+  it('rejects unknown roles on account writes', async () => {
+    const user = new users({ name: 'Test', email: 'test@example.test', password: 'hash', role: 'unknown' });
+    await expect(user.validate()).rejects.toMatchObject({ errors: { role: { kind: 'enum' } } });
+  });
+
   it('only requests public fields for an active profile', async () => {
     const id = new Types.ObjectId();
     const find = jest.spyOn(users.collection, 'findOne').mockResolvedValue(null);

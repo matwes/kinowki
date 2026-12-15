@@ -43,13 +43,21 @@ describe('User flyer update', () => {
   it('only writes status and note, even if the request contains other fields', async () => {
     const id = new Types.ObjectId();
     const owner = new Types.ObjectId();
+    const flyer = new Types.ObjectId();
     const changes = { status: UserFlyerStatus.HAVE, note: '' };
     const body = { ...changes, user: new Types.ObjectId(), flyer: new Types.ObjectId(), flyerName: 'changed' };
     const update = jest
       .spyOn(flyers.collection, 'findOneAndUpdate')
-      .mockResolvedValue({ _id: id, user: owner, ...changes });
+      .mockResolvedValue({ _id: id, user: owner, flyer, flyerName: 'Original', __v: 0, ...changes });
 
-    await service.updateOwned(id.toString(), owner.toString(), body);
+    const updated = await service.updateOwned(id.toString(), owner.toString(), body);
+    expect(updated).toStrictEqual({
+      _id: id.toString(),
+      user: owner.toString(),
+      flyer: flyer.toString(),
+      flyerName: 'Original',
+      ...changes,
+    });
     expect(update).toHaveBeenCalledWith(expect.anything(), { $set: changes }, expect.anything());
   });
 });

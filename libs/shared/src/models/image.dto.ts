@@ -1,4 +1,4 @@
 export interface ImageDto {
   original: string;
-  thumbnail?: string;
+  thumbnail?: string | null;
 }

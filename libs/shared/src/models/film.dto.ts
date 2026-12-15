@@ -1,29 +1,30 @@
+import type { CatalogRecord, CatalogRevision } from './catalog.dto';
 import type { CreateReleaseDto, FilmReleaseDto } from './release.dto';
 
 export interface CreateFilmDto {
   title: string;
-  originalTitle?: string;
-  firstLetter: string;
+  originalTitle?: string | null;
   year: number;
   genres: number[];
-  description?: string;
-  imdb?: number;
-  group?: string;
+  description?: string | null;
+  imdb?: number | null;
+  group?: string | null;
 }
 
-export type FilmReleaseInput = Omit<CreateReleaseDto, 'film'> & { _id?: string };
+type NewFilmRelease = Omit<CreateReleaseDto, 'film'>;
+export type FilmReleaseInput = NewFilmRelease & { _id?: string };
 
 export interface SaveFilmDto extends CreateFilmDto {
-  releases?: FilmReleaseInput[];
+  releases?: NewFilmRelease[];
 }
 
-export interface UpdateFilmDto extends Partial<Omit<SaveFilmDto, 'imdb'>> {
-  imdb?: number | null;
+export interface UpdateFilmDto extends Partial<CreateFilmDto>, CatalogRevision {
+  releases?: FilmReleaseInput[];
   deletedReleaseIds?: string[];
 }
 
-export interface FilmDto extends CreateFilmDto {
-  _id: string;
+export interface FilmDto extends CreateFilmDto, CatalogRecord {
+  firstLetter: string;
 }
 
 export type CatalogFilmDto = Omit<FilmDto, 'description'>;
@@ -37,4 +38,8 @@ export interface FilmWithReleasesDto extends CatalogFilmDto {
 export interface FilmGroupDetailsDto {
   group: { id: string; name: string; virtual: boolean };
   films: FilmWithReleasesDto[];
+}
+
+export interface DeleteFilmDto extends CatalogRevision {
+  releaseIds?: string[];
 }

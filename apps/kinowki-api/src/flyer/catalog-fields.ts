@@ -1,6 +1,6 @@
 import type { Flyer } from './flyer.schema';
 
-export type CatalogFlyer = Omit<Flyer, 'filterName' | 'highlight' | 'createdAt'>;
+export type CatalogFlyer = Omit<Flyer, 'filterName' | 'highlight' | 'createdAt' | 'revision'>;
 
 export const catalogFields = {
   _id: 1,

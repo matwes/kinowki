@@ -5,11 +5,14 @@ export type FilmDocument = HydratedDocument<Film>;
 
 @Schema()
 export class Film {
+  @Prop({ type: Number, default: 0 })
+  revision?: number;
+
   @Prop({ required: true })
   title!: string;
 
-  @Prop({ required: false })
-  originalTitle?: string;
+  @Prop({ type: String })
+  originalTitle?: string | null;
 
   @Prop({ required: true })
   firstLetter!: string;
@@ -17,17 +20,17 @@ export class Film {
   @Prop({ required: true })
   year!: number;
 
-  @Prop({ required: false })
-  description?: string;
+  @Prop({ type: String })
+  description?: string | null;
 
   @Prop({ required: true })
   genres!: number[];
 
-  @Prop({ required: false })
-  imdb?: number;
+  @Prop({ type: Number })
+  imdb?: number | null;
 
   @Prop({ type: SchemaTypes.ObjectId, ref: 'FilmGroup' })
-  group?: Types.ObjectId;
+  group?: Types.ObjectId | null;
 }
 
 export const FilmSchema = SchemaFactory.createForClass(Film)

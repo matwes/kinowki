@@ -1,13 +1,13 @@
 import { DatePipe, registerLocaleData } from '@angular/common';
 import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import localePl from '@angular/common/locales/pl';
-import { type ApplicationConfig, LOCALE_ID, provideAppInitializer } from '@angular/core';
+import { type ApplicationConfig, inject, LOCALE_ID, provideAppInitializer } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import Aura from '@openng/optimus-ui-themes/aura';
 import { provideOptimus } from '@openng/optimus-ui/config';
 
 import { appRoutes } from './app.routes';
-import { initializeSession } from './core/auth/session.guard';
+import { SessionService } from './core/auth/session.service';
 import { sessionInterceptor } from './core/interceptors/session.interceptor';
 
 registerLocaleData(localePl);
@@ -16,7 +16,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideHttpClient(withXhr(), withInterceptors([sessionInterceptor])),
     provideRouter(appRoutes),
-    provideAppInitializer(initializeSession),
+    provideAppInitializer(() => inject(SessionService).restoreSession()),
     provideOptimus({
       theme: { preset: Aura, options: { darkModeSelector: '.darkmode' } },
       translation: {

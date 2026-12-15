@@ -6,7 +6,15 @@
     "build:api": "nx build kinowki-api --configuration=production",
     "start:api": "node dist/apps/kinowki-api/main.js",
     "build:web": "nx build kinowki-web --configuration=production",
-    "start:web": "npx serve dist/apps/kinowki-web/browser"
+    "start:web": "npx serve dist/apps/kinowki-web/browser",
+    "check:api": "tsc --noEmit -p apps/kinowki-api/tsconfig.app.json && tsc --noEmit -p apps/kinowki-api/tsconfig.spec.json && tsc --noEmit -p apps/kinowki-api-e2e/tsconfig.spec.json",
+    "check:web": "ngc --noEmit -p apps/kinowki-web/tsconfig.app.json && tsc --noEmit -p apps/kinowki-web/tsconfig.spec.json && tsc -p e2e/tsconfig.json",
+    "check": "tsc --noEmit -p libs/shared/tsconfig.lib.json && npm run check:api && npm run check:web",
+    "lint": "nx run-many -t lint --projects=kinowki-api,kinowki-api-e2e,kinowki-web,shared && eslint e2e playwright.config.ts",
+    "test:api": "jest --config apps/kinowki-api/jest.config.ts --runInBand",
+    "test:api:e2e": "jest --config apps/kinowki-api-e2e/jest.config.ts --runInBand",
+    "test:web": "jest --config apps/kinowki-web/jest.logic.config.ts --runInBand",
+    "test:browser": "playwright test"
   },
   "private": true,
   "dependencies": {
@@ -54,6 +62,7 @@
     "@nx/web": "24.1.1",
     "@nx/webpack": "24.1.1",
     "@nx/workspace": "24.1.1",
+    "@playwright/test": "1.58.2",
     "@schematics/angular": "~22.3.1",
     "@swc-node/register": "~1.12.1",
     "@swc/core": "~1.16.30",

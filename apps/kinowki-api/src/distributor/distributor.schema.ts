@@ -6,6 +6,9 @@ export type DistributorDocument = HydratedDocument<Distributor>;
 
 @Schema()
 export class Distributor implements DistributorStatsDto {
+  @Prop({ type: Number, default: 0 })
+  revision?: number;
+
   @Prop({ required: true, index: true, unique: true })
   name!: string;
 

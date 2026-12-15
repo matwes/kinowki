@@ -4,6 +4,8 @@ import { MessageService } from '@openng/optimus-ui/api';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { firstValueFrom, takeUntil } from 'rxjs';
 
+import type { EmailLinkRequest, LoginAction } from './auth-form';
+
 @Service({ autoProvided: false })
 export class AuthDialogsService {
   private readonly dialogs = inject(DialogService);
@@ -11,21 +13,37 @@ export class AuthDialogsService {
   private readonly destroyRef = inject(DestroyRef);
   private active = false;
 
-  async login() {
+  login() {
+    return this.show();
+  }
+
+  resendActivation() {
+    return this.show({ type: 'resend-activation', email: '' });
+  }
+
+  private async show(request?: EmailLinkRequest) {
     if (this.active) return;
     this.active = true;
     try {
-      const { LoginDialogComponent } = await import('./login-dialog');
-      const action = await this.open(LoginDialogComponent);
+      let action: LoginAction | true | undefined = request;
+      if (!action) {
+        const { LoginDialogComponent } = await import('./login-dialog');
+        action = await this.open(LoginDialogComponent);
+      }
       if (action === 'register') {
         const { RegisterDialogComponent } = await import('./register-dialog');
-        if (await this.open(RegisterDialogComponent)) {
-          this.success('Utworzono konto', 'Na podany e-mail wysłano link aktywacyjny');
-        }
-      } else if (action === 'forgot-password') {
-        const { ForgotPasswordDialogComponent } = await import('./forgot-password-dialog');
-        if (await this.open(ForgotPasswordDialogComponent)) {
-          this.success('Udało się', 'Na podany e-mail wysłano link do zresetowania hasła');
+        action = await this.open(RegisterDialogComponent);
+        if (action === true) this.success('Utworzono konto', 'Na podany e-mail wysłano link aktywacyjny');
+      }
+      if (typeof action === 'object') {
+        const { EmailLinkDialogComponent } = await import('./email-link-dialog');
+        if (await this.open(EmailLinkDialogComponent, action)) {
+          this.success(
+            'Przyjęto zgłoszenie',
+            action.type === 'resend-activation'
+              ? 'Jeśli konto czeka na aktywację, otrzymasz e-mail z linkiem aktywacyjnym.'
+              : 'Jeśli konto istnieje, otrzymasz e-mail z linkiem do zmiany hasła.'
+          );
         }
       }
     } catch {
@@ -38,12 +56,13 @@ export class AuthDialogsService {
   }
 
   private success(summary: string, detail: string) {
-    this.messages.add({ severity: 'success', summary, detail, life: 3000 });
+    this.messages.add({ severity: 'success', summary, detail, life: 5000 });
   }
 
-  private open(component: Type<unknown>): Promise<unknown> | undefined {
+  private open(component: Type<unknown>, data?: EmailLinkRequest): Promise<LoginAction | true | undefined> | undefined {
     if (this.destroyRef.destroyed) return;
     const ref = this.dialogs.open(component, {
+      data,
       modal: true,
       width: '25vw',
       closable: false,
@@ -51,8 +70,9 @@ export class AuthDialogsService {
       breakpoints: { '1400px': '40vw', '960px': '75vw', '640px': '90vw' },
     });
     if (!ref) return;
+    const unregister = this.destroyRef.onDestroy(() => ref.destroy());
     return firstValueFrom(ref.onClose.pipe(takeUntil(ref.onDestroy), takeUntilDestroyed(this.destroyRef)), {
       defaultValue: undefined,
-    });
+    }).finally(unregister);
   }
 }

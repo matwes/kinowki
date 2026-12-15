@@ -8,8 +8,9 @@
   optionValue="_id"
   optionLabel="film.title"
   [options]="options()"
-  [selectAll]="moreAfter() ? false : null"
-  (onSelectAllChange)="moreAfter() && loadMore(true)"
+  [selectionLimit]="tooMany() || page.isLoading() || error() ? limit : undefined"
+  [selectAll]="allSelected()"
+  (onSelectAllChange)="toggleAll($event.checked)"
   [formField]="selection"
   (onBlur)="touch.emit()"
   (onFilter)="search($event.filter)"
@@ -26,9 +27,15 @@
   <ng-template #footer>
     @if (error(); as error) {
       <span role="alert">{{ error }}</span>
-      <button type="button" (click)="page.reload()">Ponów pobieranie premier</button>
+      @if (page.error()) {
+        <button type="button" (click)="page.reload()">Ponów pobieranie premier</button>
+      }
     } @else if (page.isLoading()) {
       <span class="p-2">Ładowanie premier…</span>
+    } @else if (tooMany()) {
+      <div class="p-2" role="status">
+        Wybrano {{ value().length }} z {{ limit }} premier. Zawęź wyszukiwanie lub wybierz pojedyncze premiery.
+      </div>
     }
   </ng-template>
 </p-multiSelect>

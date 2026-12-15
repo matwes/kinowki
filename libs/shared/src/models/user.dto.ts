@@ -1,15 +1,16 @@
+export const userRoles = ['user', 'admin'] as const;
+export type UserRole = (typeof userRoles)[number];
+
 export interface CreateUserDto {
   email: string;
   name: string;
   password: string;
-  role: string;
+  role: UserRole;
   isActive: boolean;
   city?: string | null;
 }
 
-export interface UpdateUserDto extends Partial<CreateUserDto> {
-  _id?: string;
-}
+export type UpdateUserDto = Partial<CreateUserDto>;
 
 export interface UserDto extends Omit<CreateUserDto, 'password'> {
   _id: string;

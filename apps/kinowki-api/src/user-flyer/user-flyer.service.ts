@@ -7,7 +7,6 @@ import {
   type ExchangeFlyerDto,
   type PageDto,
   type PageParams,
-  type PublicFlyerStatusesDto,
   type SavedFlyerStatusDto,
   type UpdateUserFlyerDto,
   type UserFlyerDto,
@@ -16,6 +15,8 @@ import {
   UserFlyerStatus,
 } from '@kinowki/shared';
 
+import { toExchangeFlyer, toPublicStatuses, toUserFlyer } from '../catalog-read/catalog-dto';
+import type { ExchangeFlyerRow, PublicStatusesRow } from '../catalog-read/catalog.types';
 import { flyerName } from '../catalog-write/flyer-metadata';
 import { Flyer } from '../flyer/flyer.schema';
 import { matchedStatuses } from '../user-offer/offer-pipeline';
@@ -56,15 +57,16 @@ export class UserFlyerService {
     return this.users.withActiveAccount(input.user, async () => {
       const flyer = await this.flyers.findById(input.flyer, { sortName: 1, sortDate: 1 }).lean().exec();
       if (!flyer) throw new NotFoundException('Nie znaleziono ulotki.');
-      return this.model
+      const row = await this.model
         .findOneAndUpdate(
           { user: input.user, flyer: flyer._id },
           { $set: { ...input, flyerName: flyerName(flyer) } },
           { upsert: true, new: true, runValidators: true }
         )
-        .lean<UserFlyerDto>()
+        .lean()
         .orFail()
         .exec();
+      return toUserFlyer(row);
     });
   }
 
@@ -98,12 +100,12 @@ export class UserFlyerService {
 
     const updated = await this.model
       .findOneAndUpdate({ _id: id, user: userId }, { $set: { status, note } }, { new: true, runValidators: true })
-      .lean<UserFlyerDto>()
+      .lean()
       .exec();
     if (!updated) {
       throw new NotFoundException('User flyer not found');
     }
-    return updated;
+    return toUserFlyer(updated);
   }
 
   async getAllWithReleases(
@@ -126,20 +128,20 @@ export class UserFlyerService {
       source = [{ $match: { user, status: statuses[state] } }, { $project: { flyer: 1, flyerName: 1 } }];
     }
     const [page] = await this.model
-      .aggregate<PageDto<ExchangeFlyerDto>>([...source, ...flyerPage(first, rows, activeUser)])
+      .aggregate<PageDto<ExchangeFlyerRow>>([...source, ...flyerPage(first, rows, activeUser)])
       .collation({ locale: 'pl', strength: 1 })
       .exec();
-    return page;
+    return { data: page.data.map(toExchangeFlyer), totalRecords: page.totalRecords };
   }
 
   private async afterSave(data: UserFlyerDto): Promise<SavedFlyerStatusDto> {
     const [summary] = await this.model
-      .aggregate<PublicFlyerStatusesDto>([
+      .aggregate<PublicStatusesRow>([
         { $match: { flyer: new Types.ObjectId(data.flyer) } },
         { $group: { _id: null, statuses: { $push: { user: '$user', status: '$status' } } } },
         { $project: { _id: 0, ...publicStatuses } },
       ])
       .exec();
-    return { data, statuses: summary ?? { have: [], trade: [], want: [] } };
+    return { data, statuses: summary ? toPublicStatuses(summary) : { have: [], trade: [], want: [] } };
   }
 }

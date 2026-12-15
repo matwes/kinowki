@@ -5,6 +5,9 @@ export type FilmGroupDocument = HydratedDocument<FilmGroup>;
 
 @Schema()
 export class FilmGroup {
+  @Prop({ type: Number, default: 0 })
+  revision?: number;
+
   @Prop({ required: true })
   name!: string;
 }

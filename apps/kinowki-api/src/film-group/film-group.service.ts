@@ -14,7 +14,7 @@ import { CatalogService } from '../catalog-read/catalog.service';
 import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { Film } from '../film/film.schema';
 import { FilmService } from '../film/film.service';
-import { namedPage } from '../utils/named-page';
+import { namedPage, rename, toNamedDto } from '../utils/named-page';
 import { FilmGroup } from './film-group.schema';
 
 @Injectable()
@@ -27,12 +27,13 @@ export class FilmGroupService {
     private readonly writes: CatalogWrites
   ) {}
 
-  get(id: string) {
-    return this.model
+  async get(id: string): Promise<FilmGroupDto> {
+    const row = await this.model
       .findById(id)
-      .lean<FilmGroupDto>()
+      .lean()
       .orFail(() => new NotFoundException())
       .exec();
+    return toNamedDto(row);
   }
 
   async forFilm(id: string, userId?: string): Promise<FilmGroupDetailsDto> {
@@ -45,25 +46,26 @@ export class FilmGroupService {
   }
 
   getPage(page: NamedQueryDto) {
-    return namedPage(this.model, page);
+    return namedPage(this.model, page, toNamedDto);
   }
 
-  async create(input: CreateFilmGroupDto) {
-    return (await this.model.create(input)).toObject<FilmGroupDto>();
+  async create(input: CreateFilmGroupDto): Promise<FilmGroupDto> {
+    return toNamedDto(await this.model.create(input));
   }
 
-  update(id: string, input: UpdateFilmGroupDto) {
-    return this.model
-      .findByIdAndUpdate(id, { $set: input }, { new: true, runValidators: true })
-      .lean<FilmGroupDto>()
-      .orFail(() => new NotFoundException())
-      .exec();
+  async update(id: string, input: UpdateFilmGroupDto): Promise<FilmGroupDto> {
+    const row = await this.writes.run((session) => rename(this.model, id, input, session));
+    return toNamedDto(row);
   }
 
-  async delete(id: string | Types.ObjectId) {
-    const deleted = await this.writes.remove(this.model, id, (session) =>
-      this.films.updateMany({ group: id }, { $unset: { group: 1 } }, { session }).exec()
+  async delete(id: string | Types.ObjectId, revision: number): Promise<FilmGroupDto> {
+    const deleted = await this.writes.remove(
+      this.model,
+      id,
+      (session) =>
+        this.films.updateMany({ group: id }, { $unset: { group: 1 }, $inc: { revision: 1 } }, { session }).exec(),
+      revision
     );
-    return deleted.toObject<FilmGroupDto>();
+    return toNamedDto(deleted);
   }
 }

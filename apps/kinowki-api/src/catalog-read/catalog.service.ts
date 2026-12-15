@@ -15,39 +15,26 @@ import { Flyer } from '../flyer/flyer.schema';
 import { Release } from '../release/release.schema';
 import { flyerStatuses } from '../user-flyer/flyer-statuses';
 import { sortFlyers } from '../utils';
+import { withStringId } from '../utils/string-id';
+import { displayFields } from './catalog-dto';
 import type { FlyerRow, ReleaseRow } from './catalog.types';
 
 // $lookup returns a set. Preserve the reference order and skip missing documents as populate did.
 function inReferenceOrder<T extends { _id: Types.ObjectId }>(ids: Types.ObjectId[], docs: T[]) {
-  const byId = new Map(docs.map(({ _id, ...doc }) => [_id.toString(), { ...doc, _id: _id.toString() }]));
+  const byId = new Map(
+    docs.map((doc) => {
+      const dto = withStringId(doc);
+      return [dto._id, dto];
+    })
+  );
   return (ids ?? []).flatMap((id) => byId.get(String(id)) ?? []);
 }
 
-function catalogFlyer({
-  _id,
-  tags,
-  tagDocs,
-  releases,
-  have,
-  trade,
-  want,
-  userFlyer,
-  ...flyer
-}: FlyerRow): CatalogFlyerDto {
+function catalogFlyer(row: FlyerRow): CatalogFlyerDto {
   return {
-    ...flyer,
-    _id: _id.toString(),
-    tags: inReferenceOrder(tags, tagDocs),
-    releases: releases.map(String),
-    have: have.map(String),
-    trade: trade.map(String),
-    want: want.map(String),
-    userFlyer: userFlyer && {
-      ...userFlyer,
-      _id: userFlyer._id.toString(),
-      flyer: userFlyer.flyer.toString(),
-      user: userFlyer.user.toString(),
-    },
+    ...displayFields(row),
+    tags: inReferenceOrder(row.tags, row.tagDocs),
+    releases: row.releases.map(String),
   };
 }
 
@@ -68,6 +55,7 @@ export class CatalogService {
         {
           $project: {
             film: 1,
+            revision: 1,
             distributors: 1,
             date: 1,
             releaseType: 1,
@@ -82,6 +70,7 @@ export class CatalogService {
 
     const releases: ReleaseDto<string>[] = rows.map(({ _id, film, distributors, distributorDocs, ...release }) => ({
       ...release,
+      revision: release.revision ?? 0,
       _id: _id.toString(),
       film: film.toString(),
       distributors: inReferenceOrder(distributors, distributorDocs),
@@ -108,7 +97,15 @@ export class CatalogService {
         { $match: { releases: { $in: releases.map((release) => new Types.ObjectId(release._id)) } } },
         { $sort: { createdAt: -1 } },
         { $project: catalogFields },
-        { $lookup: { from: 'tags', localField: 'tags', foreignField: '_id', as: 'tagDocs' } },
+        {
+          $lookup: {
+            from: 'tags',
+            localField: 'tags',
+            foreignField: '_id',
+            pipeline: [{ $project: { name: 1 } }],
+            as: 'tagDocs',
+          },
+        },
         ...flyerStatuses(userId),
       ])
       .exec();
@@ -120,6 +117,7 @@ export class CatalogService {
     }
     return releases.map((release) => ({
       ...release,
+      revision: release.revision ?? 0,
       flyers: (byRelease.get(release._id.toString()) ?? []).sort(sortFlyers),
     }));
   }

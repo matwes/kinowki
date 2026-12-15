@@ -1,8 +1,9 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectConnection } from '@nestjs/mongoose';
 import type { ClientSession, Connection, Model, Types } from 'mongoose';
 
 import { supportsTransactions } from '../utils/mongo-database';
+import { atRevision, missingOrChanged } from './revision';
 
 export type WriteSession = ClientSession | undefined;
 
@@ -27,13 +28,19 @@ export class CatalogWrites {
     return next;
   }
 
-  remove<T>(model: Model<T>, id: string | Types.ObjectId, cleanup: (session: WriteSession) => Promise<unknown>) {
+  remove<T>(
+    model: Model<T>,
+    id: string | Types.ObjectId,
+    cleanup: (session: WriteSession) => Promise<unknown>,
+    revision?: number
+  ) {
     return this.run(async (session) => {
       // On standalone MongoDB keep the parent until cleanup succeeds, so a failed delete can be retried.
-      if (!session && !(await model.exists({ _id: id }))) throw new NotFoundException();
+      const filter = revision === undefined ? { _id: id } : atRevision(id, revision);
+      if (!session && !(await model.exists(filter))) return missingOrChanged(model, id);
       await cleanup(session);
-      const deleted = await model.findByIdAndDelete(id, { session }).exec();
-      if (!deleted) throw new NotFoundException();
+      const deleted = await model.findOneAndDelete(filter, { session }).exec();
+      if (!deleted) return missingOrChanged(model, id, session);
       return deleted;
     });
   }

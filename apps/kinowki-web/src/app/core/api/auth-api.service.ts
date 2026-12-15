@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 
-import type { UserDto } from '@kinowki/shared';
+import type { AuthRequests, UserDto } from '@kinowki/shared';
 import { apiUrl } from './api-url';
 
 interface AuthMessage {
@@ -18,7 +18,7 @@ export class AuthApiService {
   }
 
   login(email: string, password: string) {
-    return this.http.post<{ user: UserDto }>(this.url + '/login', { email, password });
+    return this.http.post<{ user: UserDto }>(this.url + '/login', { email, password } satisfies AuthRequests['login']);
   }
 
   logout() {
@@ -26,18 +26,33 @@ export class AuthApiService {
   }
 
   register(email: string, password: string, name: string) {
-    return this.http.post<AuthMessage>(this.url + '/register', { email, password, name });
+    return this.http.post<AuthMessage>(this.url + '/register', {
+      email,
+      password,
+      name,
+    } satisfies AuthRequests['register']);
+  }
+
+  resendActivation(email: string) {
+    return this.http.post<AuthMessage>(this.url + '/resend-activation', {
+      email,
+    } satisfies AuthRequests['resendActivation']);
   }
 
   activate(token: string) {
-    return this.http.post<AuthMessage>(this.url + '/activate', { token });
+    return this.http.post<AuthMessage>(this.url + '/activate', { token } satisfies AuthRequests['activate']);
   }
 
   requestResetPassword(email: string) {
-    return this.http.post<AuthMessage>(this.url + '/request-password-reset', { email });
+    return this.http.post<AuthMessage>(this.url + '/request-password-reset', {
+      email,
+    } satisfies AuthRequests['requestReset']);
   }
 
   resetPassword(token: string, newPassword: string) {
-    return this.http.post<AuthMessage>(this.url + '/reset-password', { token, newPassword });
+    return this.http.post<AuthMessage>(this.url + '/reset-password', {
+      token,
+      newPassword,
+    } satisfies AuthRequests['reset']);
   }
 }

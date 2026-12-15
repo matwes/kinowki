@@ -3,9 +3,11 @@ import { inject, Service } from '@angular/core';
 
 import type {
   ApiResponseDto,
+  CatalogRecord,
   PageParams,
   PageResponseDto,
   ReleaseOptionDto,
+  ReleaseOptionsQueryDto,
   ReleaseQueryDto,
   ReleaseWithFlyersDto,
   StoredReleaseDto,
@@ -29,15 +31,11 @@ export class ReleaseApiService {
 
   getOptions(title: string, first: number, rows: number) {
     return this.http.get<PageResponseDto<ReleaseOptionDto>>(this.url + '/options', {
-      params: { film: title, first, rows },
+      params: { film: title, first, rows } satisfies ReleaseOptionsQueryDto,
     });
   }
 
-  getAllOptions(title: string, first: number) {
-    return allPages((page) => this.getOptions(title, page.first, page.rows), first);
-  }
-
-  delete(id: string) {
-    return this.http.delete<ApiResponseDto<StoredReleaseDto>>(this.url + '/' + id);
+  delete({ _id: id, revision }: CatalogRecord) {
+    return this.http.delete<ApiResponseDto<StoredReleaseDto>>(this.url + '/' + id, { body: { revision } });
   }
 }

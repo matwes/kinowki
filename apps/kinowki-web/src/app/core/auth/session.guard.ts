@@ -1,5 +1,6 @@
-import { effect, inject } from '@angular/core';
+import { computed, effect, inject } from '@angular/core';
 import { Router, type CanActivateFn } from '@angular/router';
+import { filter, map, take } from 'rxjs';
 
 import { SessionService } from './session.service';
 
@@ -10,20 +11,30 @@ export function allowed(session: SessionService, access: Access) {
 }
 
 export function requireSession(access: Access) {
-  const guard: CanActivateFn = () => allowed(inject(SessionService), access) || inject(Router).parseUrl('/ulotki');
+  const guard: CanActivateFn = () => {
+    const session = inject(SessionService);
+    const router = inject(Router);
+    // Keep the requested URL while the user retries a failed session check.
+    return session.ready$.pipe(
+      filter(Boolean),
+      take(1),
+      map(() => allowed(session, access) || router.parseUrl('/ulotki'))
+    );
+  };
   return { data: { access }, canActivate: [guard] };
 }
 
-// Route guards run on navigation only. Recheck the open page on logout or session expiry.
-export function initializeSession() {
+// Guards run on navigation only. Hide a protected view immediately when access is lost.
+export function injectPageAccess() {
   const session = inject(SessionService);
   const router = inject(Router);
-  effect(() => {
-    if (!router.lastSuccessfulNavigation()) return;
+  const accessible = computed(() => {
+    if (!session.ready() || !router.lastSuccessfulNavigation()) return true;
     const access = router.routerState.snapshot.root.firstChild?.data['access'];
-    if ((access === 'admin' || access === 'member') && !allowed(session, access)) {
-      void router.navigateByUrl('/ulotki', { replaceUrl: true });
-    }
+    return (access !== 'admin' && access !== 'member') || allowed(session, access);
   });
-  return session.restoreSession();
+  effect(() => {
+    if (!accessible()) void router.navigateByUrl('/ulotki', { replaceUrl: true });
+  });
+  return accessible;
 }

@@ -6,7 +6,7 @@ import type { NamedQueryDto, CreateTagDto, TagDto, UpdateTagDto } from '@kinowki
 
 import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { Flyer } from '../flyer/flyer.schema';
-import { namedPage } from '../utils/named-page';
+import { namedPage, rename, toNamedDto } from '../utils/named-page';
 import { Tag } from './tag.schema';
 
 @Injectable()
@@ -17,34 +17,36 @@ export class TagService {
     private readonly writes: CatalogWrites
   ) {}
 
-  get(id: string) {
-    return this.model
+  async get(id: string): Promise<TagDto> {
+    const row = await this.model
       .findById(id)
-      .lean<TagDto>()
+      .lean()
       .orFail(() => new NotFoundException())
       .exec();
+    return toNamedDto(row);
   }
 
   getPage(page: NamedQueryDto) {
-    return namedPage(this.model, page);
+    return namedPage(this.model, page, toNamedDto);
   }
 
-  async create(input: CreateTagDto) {
-    return (await this.model.create(input)).toObject<TagDto>();
+  async create(input: CreateTagDto): Promise<TagDto> {
+    return toNamedDto(await this.model.create(input));
   }
 
-  update(id: string, input: UpdateTagDto) {
-    return this.model
-      .findByIdAndUpdate(id, { $set: input }, { new: true, runValidators: true })
-      .lean<TagDto>()
-      .orFail(() => new NotFoundException())
-      .exec();
+  async update(id: string, input: UpdateTagDto): Promise<TagDto> {
+    const row = await this.writes.run((session) => rename(this.model, id, input, session));
+    return toNamedDto(row);
   }
 
-  async delete(id: string | Types.ObjectId) {
-    const deleted = await this.writes.remove(this.model, id, (session) =>
-      this.flyers.updateMany({ tags: id }, { $pull: { tags: id } }, { session }).exec()
+  async delete(id: string | Types.ObjectId, revision: number): Promise<TagDto> {
+    const deleted = await this.writes.remove(
+      this.model,
+      id,
+      (session) =>
+        this.flyers.updateMany({ tags: id }, { $pull: { tags: id }, $inc: { revision: 1 } }, { session }).exec(),
+      revision
     );
-    return deleted.toObject<TagDto>();
+    return toNamedDto(deleted);
   }
 }

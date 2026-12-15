@@ -6,7 +6,7 @@ import type { CreateFilmGroupDto, FilmGroupDto, PageResponseDto, UpdateFilmGroup
 import { OptionalUser } from '../auth/current-user';
 import { AdminGuard } from '../utils/admin.guard';
 import { BodySchema, QuerySchema } from '../validation/request-validation';
-import { namedQuery, namedBodies } from '../validation/schemas';
+import { deleteCatalogBody, namedQuery, namedBodies } from '../validation/schemas';
 import { FilmGroupService } from './film-group.service';
 
 @Controller('film-group')
@@ -45,7 +45,8 @@ export class FilmGroupController {
 
   @Delete(':id')
   @UseGuards(AdminGuard)
-  async delete(@Param('id') id: string) {
-    return { message: 'film group deleted successfully', data: await this.filmGroupService.delete(id) };
+  @BodySchema(deleteCatalogBody)
+  async delete(@Param('id') id: string, @Body() body: z.infer<typeof deleteCatalogBody>) {
+    return { message: 'film group deleted successfully', data: await this.filmGroupService.delete(id, body.revision) };
   }
 }

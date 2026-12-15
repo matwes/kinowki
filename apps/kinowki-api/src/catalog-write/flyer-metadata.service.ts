@@ -125,7 +125,7 @@ export class FlyerMetadataService {
     if (!updates.length) return;
     await this.flyers.bulkWrite(
       updates.map(({ id, fields }) => ({
-        updateOne: { filter: { _id: id }, update: { $set: fields } },
+        updateOne: { filter: { _id: id }, update: { $set: fields, $inc: { revision: 1 } } },
       })),
       { session }
     );

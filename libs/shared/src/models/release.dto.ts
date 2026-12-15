@@ -1,3 +1,4 @@
+import type { CatalogRecord, CatalogRevision } from './catalog.dto';
 import type { DistributorSummaryDto } from './distributor.dto';
 import type { FilmSummaryDto } from './film.dto';
 import type { CatalogFlyerDto } from './flyer.dto';
@@ -7,14 +8,12 @@ export interface CreateReleaseDto {
   date: string;
   distributors: string[];
   releaseType: number;
-  note?: string;
+  note?: string | null;
 }
 
-export type UpdateReleaseDto = Partial<CreateReleaseDto>;
+export type UpdateReleaseDto = Partial<CreateReleaseDto> & CatalogRevision;
 
-export interface StoredReleaseDto extends CreateReleaseDto {
-  _id: string;
-}
+export interface StoredReleaseDto extends CreateReleaseDto, CatalogRecord {}
 
 export interface ReleaseDto<TFilm = FilmSummaryDto | null> extends Omit<StoredReleaseDto, 'film' | 'distributors'> {
   film: TFilm;

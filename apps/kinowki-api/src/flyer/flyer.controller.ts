@@ -6,7 +6,7 @@ import type { CreateFlyerDto, FlyerWithStatusesDto, PageResponseDto, UpdateFlyer
 import { OptionalUser } from '../auth/current-user';
 import { AdminGuard } from '../utils/admin.guard';
 import { BodySchema, QuerySchema } from '../validation/request-validation';
-import { flyerQuery, flyerBodies } from '../validation/schemas';
+import { deleteCatalogBody, flyerQuery, flyerBodies } from '../validation/schemas';
 import { FlyerService } from './flyer.service';
 
 @Controller('flyer')
@@ -48,7 +48,8 @@ export class FlyerController {
 
   @Delete(':id')
   @UseGuards(AdminGuard)
-  async delete(@Param('id') id: string) {
-    return { message: 'flyer deleted successfully', data: await this.flyerService.delete(id) };
+  @BodySchema(deleteCatalogBody)
+  async delete(@Param('id') id: string, @Body() body: z.infer<typeof deleteCatalogBody>) {
+    return { message: 'flyer deleted successfully', data: await this.flyerService.delete(id, body.revision) };
   }
 }

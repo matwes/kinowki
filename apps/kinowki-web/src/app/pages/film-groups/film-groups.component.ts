@@ -33,7 +33,7 @@ export class FilmGroupsComponent {
       header: 'Usuń grupę',
       message: `Czy usunąć grupę „${item.name}”? Filmy z tej grupy pozostaną w katalogu.`,
       success: `Usunięto grupę „${item.name}”`,
-      request: this.api.delete(item._id),
+      request: this.api.delete(item),
       onDeleted: this.table().list.reload,
     });
   }

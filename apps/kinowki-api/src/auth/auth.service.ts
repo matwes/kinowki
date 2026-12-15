@@ -1,9 +1,9 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -32,25 +32,32 @@ export class AuthService {
     if (typeof email !== 'string' || typeof name !== 'string' || !email.trim() || !name.trim()) {
       throw new BadRequestException('Name and email are required');
     }
-    const existing = await this.userService.findByEmail(email);
-    if (existing) {
-      throw new ConflictException(`User with e-mail ${email} already exists`);
+    const user = await this.userService.register({ email, password, name });
+    try {
+      await this.sendActivation(user._id, user.email);
+    } catch {
+      this.logger.error('Registration email delivery failed');
+      throw new ServiceUnavailableException();
     }
 
-    const user = await this.userService.create({
-      email,
-      password,
-      name,
-      role: 'user',
-      isActive: false,
-    });
-
-    const token = this.jwtService.sign({ sub: user._id, email: user.email });
-
-    const activationLink = `${this.environment.config.FRONTEND_URL}/activate?token=${token}`;
-    await this.mailService.sendActivationEmail(user.email, activationLink);
-
     return { message: 'Activation email sent' };
+  }
+
+  async resendActivation(email: string) {
+    const user = await this.userService.findPendingRegistration(email);
+    if (user) {
+      // Do not expose registration status through the mail provider's latency or response.
+      void this.sendActivation(user._id.toString(), user.email).catch(() => {
+        this.logger.error('Activation email delivery failed');
+      });
+    }
+    return { message: 'Activation request accepted' };
+  }
+
+  private async sendActivation(id: string, email: string) {
+    const token = this.jwtService.sign({ sub: id, email });
+    const link = `${this.environment.config.FRONTEND_URL}/activate?token=${token}`;
+    await this.mailService.sendActivationEmail(email, link);
   }
 
   async login(email: string, pass: string) {
@@ -82,7 +89,14 @@ export class AuthService {
     } catch {
       throw new BadRequestException('Invalid or expired activation link');
     }
-    await this.userService.update(payload.sub, { isActive: true });
+    if (
+      typeof payload.sub !== 'string' ||
+      !/^[a-f0-9]{24}$/i.test(payload.sub) ||
+      typeof payload.email !== 'string' ||
+      !(await this.userService.activateRegistration(payload.sub, payload.email))
+    ) {
+      throw new BadRequestException('Invalid or expired activation link');
+    }
     return { message: 'Account activated successfully' };
   }
 

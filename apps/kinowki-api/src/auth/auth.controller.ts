@@ -62,6 +62,16 @@ export class AuthController {
     this.browser.clear(res);
   }
 
+  @Post('resend-activation')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @UseGuards(IpLimitGuard)
+  @IpLimit('activationIp')
+  @BodySchema(authBodies.resendActivation)
+  async resendActivation(@Body('email') email: string, @Res({ passthrough: true }) res: Response) {
+    await this.limits.reserve('activationEmail', email, res);
+    return this.authService.resendActivation(email);
+  }
+
   @Post('activate')
   @BodySchema(authBodies.activate)
   activate(@Body('token') token: string) {

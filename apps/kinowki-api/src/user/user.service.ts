@@ -5,6 +5,7 @@ import { type Model, type PipelineStage, Types } from 'mongoose';
 
 import {
   UserFlyerStatus,
+  type AuthRequests,
   type CollectorDto,
   type PageDto,
   type PageParams,
@@ -75,14 +76,53 @@ export class UserService {
     return toUserDto(await this.model.create({ ...createDto, password }));
   }
 
+  async register({ name, email, password }: AuthRequests['register']) {
+    const user = await this.model.create({
+      name,
+      email,
+      password: await hashPassword(password),
+      role: 'user',
+      isActive: false,
+      activationPending: true,
+    });
+    return toUserDto(user);
+  }
+
+  findPendingRegistration(email: string) {
+    return this.model
+      .findOne({ email, role: 'user', isActive: false, activationPending: true })
+      .select('_id email')
+      .lean()
+      .exec();
+  }
+
+  async activateRegistration(id: string, email: string) {
+    const result = await this.model.updateOne(
+      {
+        _id: id,
+        email,
+        role: 'user',
+        isActive: false,
+        $or: [
+          { activationPending: true },
+          // Honour still-valid links issued before activationPending existed, unless the account was revoked.
+          { activationPending: { $exists: false }, sessionVersion: { $in: [null, 0] } },
+        ],
+      },
+      { $set: { isActive: true, activationPending: false } }
+    );
+    return result.modifiedCount === 1;
+  }
+
   async update(id: string | Types.ObjectId, dto: UpdateUserDto) {
     const { name, email, city, role, isActive } = dto;
     const password = dto.password === undefined ? undefined : await hashPassword(dto.password);
+    const cancelActivation = isActive !== undefined || email !== undefined || role !== undefined;
     const updated = await this.model
       .findByIdAndUpdate(
         id,
         {
-          $set: { name, email, city, role, isActive, password },
+          $set: { name, email, city, role, isActive, password, ...(cancelActivation && { activationPending: false }) },
           ...(password || isActive === false ? { $inc: { sessionVersion: 1 } } : {}),
           ...(password ? { $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 } } : {}),
         },

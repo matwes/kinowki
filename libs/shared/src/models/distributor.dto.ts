@@ -1,8 +1,10 @@
+import type { CatalogRecord, CatalogRevision } from './catalog.dto';
+
 export interface CreateDistributorDto {
   name: string;
 }
 
-export type UpdateDistributorDto = CreateDistributorDto;
+export type UpdateDistributorDto = CreateDistributorDto & CatalogRevision;
 
 export interface DistributorStatsDto {
   releasesCount: number;
@@ -14,8 +16,6 @@ export interface DistributorStatsDto {
   lastYear: number | null;
 }
 
-export interface DistributorDto extends CreateDistributorDto, DistributorStatsDto {
-  _id: string;
-}
+export interface DistributorDto extends CreateDistributorDto, DistributorStatsDto, CatalogRecord {}
 
 export type DistributorSummaryDto = Pick<DistributorDto, '_id' | 'name'> & { flyerProbability?: number };

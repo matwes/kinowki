@@ -79,7 +79,7 @@ export class DistributorsComponent {
       header: 'Usuń dystrybutora',
       message: `Czy usunąć dystrybutora „${item.name}”?`,
       success: `Usunięto dystrybutora „${item.name}”`,
-      request: this.distributors.delete(item._id),
+      request: this.distributors.delete(item),
       onDeleted: () => {
         if (this.route.query().distributor === item._id) this.select(null);
         this.distributorPage.reload();

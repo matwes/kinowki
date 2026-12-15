@@ -1,18 +1,10 @@
-import { genreMap, type FilmReleaseDto, type FilmReleaseInput, type SaveFilmDto } from '@kinowki/shared';
-import { letters } from '../letters';
+import { genreMap, type CreateFilmDto, type FilmReleaseDto, type FilmReleaseInput } from '@kinowki/shared';
 
 type ReleaseValue = Omit<FilmReleaseInput, 'date'> & { date: Date | null; noDay: boolean };
-type FilmValue = Omit<SaveFilmDto, 'firstLetter' | 'year' | 'releases'> & {
+type FilmValue = Omit<CreateFilmDto, 'year'> & {
   year: number | null;
   releases: ReleaseValue[];
 };
-
-function firstLetter(title: string) {
-  const first = title.charAt(0).toUpperCase();
-  if (letters.includes(first)) return first;
-  const normalized = first.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return letters.includes(normalized) ? normalized : '#';
-}
 
 export function parseReleaseDate(value: string) {
   const noDay = value.endsWith('-00');
@@ -35,11 +27,11 @@ export type ReleaseEditorValue = ReturnType<typeof releaseValue>;
 export function filmPayload(
   value: FilmValue,
   originalReleases: Pick<FilmReleaseDto, '_id' | 'note'>[] = []
-): SaveFilmDto | null {
+): (CreateFilmDto & { releases: FilmReleaseInput[] }) | null {
   const { year } = value;
   const title = value.title.trim();
   if (!title || year === null) return null;
-  // Only send an empty note when clearing one. Otherwise the server would regenerate flyer metadata.
+  // Omit unchanged empty notes to avoid regenerating flyer metadata.
   const hadNote = new Set(originalReleases.filter(({ note }) => note).map(({ _id }) => _id));
   const releases: FilmReleaseInput[] = [];
   for (const { _id, date, noDay, note, ...release } of value.releases) {
@@ -50,7 +42,7 @@ export function filmPayload(
     releases.push({
       ...(_id ? { _id } : {}),
       ...release,
-      ...(note || (_id && hadNote.has(_id)) ? { note } : {}),
+      ...(note || (_id && hadNote.has(_id)) ? { note: note || null } : {}),
       date: `${date.getFullYear()}-${month}-${day}`,
     });
   }
@@ -58,8 +50,7 @@ export function filmPayload(
     ...value,
     title,
     year,
-    firstLetter: firstLetter(title),
-    originalTitle: value.originalTitle?.trim(),
+    originalTitle: value.originalTitle?.trim() ?? value.originalTitle,
     genres: [...value.genres].sort((a, b) => genreMap[a].localeCompare(genreMap[b])),
     releases: releases.sort((a, b) => a.date.localeCompare(b.date)),
   };

@@ -13,7 +13,7 @@ import { SelectModule } from '@openng/optimus-ui/select';
 import { TableModule } from '@openng/optimus-ui/table';
 import { TagModule } from '@openng/optimus-ui/tag';
 
-import { type FilmQueryDto, type FilmWithReleasesDto, genres } from '@kinowki/shared';
+import { filmLetters, type FilmQueryDto, type FilmWithReleasesDto, genres } from '@kinowki/shared';
 import { FilmApiService } from '../../core/api';
 import { trackById, ListErrorComponent, listRoute, pagedList } from '../../shared/list';
 import { DistributorBadgeComponent } from '../../shared/components/distributor-badge';
@@ -25,7 +25,7 @@ import { VisibleToDirective } from '../../shared/directives/visible-to.directive
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
 import { updateFilm } from '../../shared/utils/flyer-updates';
 import { FilmDialogService } from './film-dialog';
-import { filmLetters, readFilmQuery, writeFilmQuery } from './film-query';
+import { readFilmQuery, writeFilmQuery } from './film-query';
 
 @Component({
   selector: 'app-films',
@@ -86,10 +86,7 @@ export class FilmsComponent {
         ? `Czy usunąć film „${item.title}” wraz ze wszystkimi premierami? Liczba premier do usunięcia wynosi ${item.releases.length}.`
         : `Czy usunąć film „${item.title}”?`,
       success: `Usunięto film „${item.title}”`,
-      request: this.films.delete(
-        item._id,
-        item.releases.map((release) => release._id)
-      ),
+      request: this.films.delete(item),
       onDeleted: this.filmsPage.reload,
     });
   }

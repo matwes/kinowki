@@ -15,11 +15,13 @@ import {
   flyerKinds,
   flyerSizes,
   flyerTypes,
+  maxFlyerReleases,
 } from '@kinowki/shared';
 import { FlyerApiService } from '../../../core/api';
 import { fieldClasses } from '../../../shared/dialogs/field-classes';
 import { injectCatalogForm } from '../../../shared/dialogs/catalog-dialog';
 import { CatalogDialogActionsComponent } from '../../../shared/dialogs/catalog-dialog-actions.component';
+import { optionalValue } from '../../../shared/utils/optional-value';
 import { OptimusFieldDirective } from '../../../shared/directives/optimus-field.directive';
 import { FlyerImagesComponent } from './flyer-images.component';
 import { ReleaseSearchComponent } from './release-search';
@@ -63,6 +65,7 @@ export class FlyerDialogComponent {
       { value: FlyerOrientation.SQUARE, label: 'Kwadratowa' },
     ],
     flyerTypes,
+    maxFlyerReleases,
     tags: this.dialog.data.tags,
   };
   private readonly value = signal({
@@ -81,7 +84,7 @@ export class FlyerDialogComponent {
     this.value,
     ({ releases }) => {
       minLength(releases, 1, { message: 'Wybierz co najmniej jedną premierę.' });
-      maxLength(releases, 100, { message: 'Wybierz maksymalnie 100 premier.' });
+      maxLength(releases, maxFlyerReleases, { message: `Wybierz maksymalnie ${maxFlyerReleases} premier.` });
     },
     {
       submission: {
@@ -99,19 +102,17 @@ export class FlyerDialogComponent {
     const value = this.value();
     const input: CreateFlyerDto = {
       ...value,
-      type: value.type ?? undefined,
-      orientation: value.orientation ?? undefined,
-      kindNote: value.kindNote || (this.item?.kindNote ? '' : undefined),
-      note: value.note || (this.item?.note ? '' : undefined),
-      size: value.size ?? undefined,
+      type: optionalValue(value.type, this.item?.type),
+      orientation: optionalValue(value.orientation, this.item?.orientation),
+      kindNote: optionalValue(value.kindNote, this.item?.kindNote),
+      note: optionalValue(value.note, this.item?.note),
+      size: optionalValue(value.size, this.item?.size),
       images: value.images.map(({ original, thumbnail }) => ({ original, thumbnail: thumbnail || undefined })),
       tags: value.tags ?? [],
       highlight: value.highlight ?? undefined,
     };
     return this.dialog.save(
-      this.item
-        ? this.api.update(this.item._id, { ...input, size: this.item.size === undefined ? input.size : value.size })
-        : this.api.create(input)
+      this.item ? this.api.update(this.item._id, { ...input, revision: this.item.revision }) : this.api.create(input)
     );
   }
 }

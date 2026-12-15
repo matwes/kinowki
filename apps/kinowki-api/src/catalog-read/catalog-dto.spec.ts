@@ -1,0 +1,72 @@
+import { Types } from 'mongoose';
+import { UserFlyerStatus } from '@kinowki/shared';
+
+import { toExchangeFlyer, toFlyerDetails, toStoredFlyer } from './catalog-dto';
+
+describe('Catalogue DTOs before HTTP serialization', () => {
+  const film = { _id: new Types.ObjectId(), title: 'Film', year: 2026, imdb: null };
+  const tag = { _id: new Types.ObjectId(), name: 'Tag' };
+  const distributor = { _id: new Types.ObjectId(), name: 'Studio' };
+  const release = {
+    _id: new Types.ObjectId(),
+    film,
+    date: '2026-01-00',
+    releaseType: 1,
+    distributors: [distributor],
+  };
+  const flyer = {
+    _id: new Types.ObjectId(),
+    createdAt: new Date('2026-02-01T10:00:00Z'),
+    kind: 1,
+    filterName: 'Film',
+    sortName: 'Film',
+    sortDate: release.date,
+    size: null,
+    tags: [tag],
+    releases: [release],
+    images: [],
+  };
+  const userFlyer = {
+    _id: new Types.ObjectId(),
+    user: new Types.ObjectId(),
+    flyer: flyer._id,
+    flyerName: '2026-01-00 Film',
+    status: UserFlyerStatus.TRADE,
+    note: null,
+  };
+  const joined = { ...flyer, have: [], trade: [userFlyer.user], want: [], userFlyer };
+
+  it('converts plain references and timestamps while preserving explicitly cleared fields', () => {
+    const row = { ...flyer, tags: [tag._id], releases: [release._id], __v: 1 };
+    const stored = toStoredFlyer(row);
+    expect(stored).toMatchObject({
+      _id: String(flyer._id),
+      tags: [String(tag._id)],
+      releases: [String(release._id)],
+      size: null,
+      createdAt: '2026-02-01T10:00:00.000Z',
+    });
+    expect(stored).not.toHaveProperty('__v');
+    expect(toStoredFlyer({ ...row, createdAt: undefined }).createdAt).toBeUndefined();
+  });
+
+  it('converts nested references and limits exchange data to its projection', () => {
+    const detail = toFlyerDetails(joined);
+    expect(detail).toMatchObject({
+      tags: [{ _id: String(tag._id) }],
+      releases: [
+        {
+          _id: String(release._id),
+          film: { _id: String(film._id), imdb: null },
+          distributors: [{ _id: String(distributor._id) }],
+        },
+      ],
+      trade: [String(userFlyer.user)],
+      userFlyer: { _id: String(userFlyer._id), user: String(userFlyer.user), flyer: String(flyer._id), note: null },
+    });
+    const exchange = toExchangeFlyer(joined);
+    expect(exchange).not.toHaveProperty('filterName');
+    expect(exchange).not.toHaveProperty('createdAt');
+    expect(exchange.releases[0].film).toEqual({ _id: String(film._id), title: 'Film' });
+  });
+});

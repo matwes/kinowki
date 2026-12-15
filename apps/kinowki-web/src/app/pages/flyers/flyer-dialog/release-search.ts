@@ -12,12 +12,12 @@ import {
   type OnInit,
   output,
 } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { disabled, form, FormField, type FormValueControl } from '@angular/forms/signals';
 import { MultiSelectModule } from '@openng/optimus-ui/multiselect';
-import { map, of, switchMap, tap, timer } from 'rxjs';
+import { fromEvent, map, of, switchMap, tap, timer } from 'rxjs';
 
-import type { ReleaseDto, ReleaseOptionDto } from '@kinowki/shared';
+import { maxFlyerReleases, type ReleaseDto, type ReleaseOptionDto } from '@kinowki/shared';
 import { ReleaseApiService } from '../../../core/api';
 import { apiErrorMessage } from '../../../core/errors/api-error';
 
@@ -52,6 +52,7 @@ interface Search {
 })
 export class ReleaseSearchComponent implements FormValueControl<string[]> {
   private readonly api = inject(ReleaseApiService);
+  readonly limit = maxFlyerReleases;
   readonly initial = input.required<ReleaseDto[]>();
   readonly value = model<string[]>([]);
   readonly disabled = input(false);
@@ -68,23 +69,20 @@ export class ReleaseSearchComponent implements FormValueControl<string[]> {
   }));
 
   readonly page = rxResource({
-    params: () => (this.query().title ? this.query() : undefined),
+    params: () => (this.query().title && this.query().title.length <= 250 ? this.query() : undefined),
     stream: ({ params: { title, offset, selectAll, retained } }) => {
       const start = offset === 0 ? timer(300) : of(0);
       return start.pipe(
-        switchMap(() => (selectAll ? this.api.getAllOptions(title, offset) : this.api.getOptions(title, offset, 50))),
+        switchMap(() => this.api.getOptions(title, offset, selectAll ? this.limit - offset : 50)),
         map(({ data, totalRecords }) => {
           // A retained option may occur again on this page. Keep the paging marker at the end.
           const pageIds = new Set(data.map(({ _id }) => _id));
           const options = [...retained.filter(({ _id }) => !pageIds.has(_id)), ...data];
           const next = offset + data.length;
-          return { options, next, moreAfter: next < totalRecords ? data.at(-1)?._id : undefined };
+          return { options, next, totalRecords, moreAfter: next < totalRecords ? data.at(-1)?._id : undefined };
         }),
-        tap(({ options }) => {
-          if (!selectAll || this.locked()) return;
-          const query = title.toLowerCase();
-          const matching = options.filter((item) => item.film.title.toLowerCase().includes(query));
-          this.value.update((ids) => [...new Set([...ids, ...matching.map((item) => item._id)])]);
+        tap(({ options, next, totalRecords }) => {
+          if (selectAll && next >= totalRecords && !this.locked()) this.toggleMatches(options, true);
         })
       );
     },
@@ -92,7 +90,19 @@ export class ReleaseSearchComponent implements FormValueControl<string[]> {
   private readonly result = computed(() => (this.page.hasValue() ? this.page.value() : undefined));
   readonly options = computed(() => this.result()?.options ?? this.query().retained);
   readonly moreAfter = computed(() => this.result()?.moreAfter);
+  readonly matches = computed(() => this.matchingIds(this.options()));
+  readonly allSelected = computed(() => {
+    const ids = this.matches();
+    const selected = new Set(this.value());
+    return !this.moreAfter() && ids.size > 0 && [...ids].every((id) => selected.has(id));
+  });
+  readonly tooMany = computed(() => {
+    const matches = this.matches();
+    const outside = this.value().filter((id) => !matches.has(id)).length;
+    return outside + Math.max(matches.size, this.result()?.totalRecords ?? 0) > this.limit;
+  });
   readonly error = computed(() => {
+    if (this.query().title.length > 250) return 'Wpisz maksymalnie 250 znaków.';
     const error = this.page.error();
     return error ? apiErrorMessage(error, 'Nie udało się pobrać premier.') : '';
   });
@@ -102,6 +112,39 @@ export class ReleaseSearchComponent implements FormValueControl<string[]> {
       .map((id) => byId.get(id))
       .filter((option) => option !== undefined);
   });
+
+  constructor() {
+    // Optimus handles Ctrl+A separately from the checkbox, bypassing selectionLimit.
+    const host = inject(ElementRef<HTMLElement>).nativeElement;
+    fromEvent<KeyboardEvent>(host, 'keydown', { capture: true })
+      .pipe(takeUntilDestroyed())
+      .subscribe((event) => {
+        if (!(event.ctrlKey || event.metaKey) || event.code !== 'KeyA') return;
+        if (!(event.target instanceof Element) || !event.target.matches('[role="combobox"]')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        this.toggleAll(true);
+      });
+  }
+
+  private matchingIds(options: ReleaseOptionDto[]) {
+    const text = this.query().title.toLowerCase();
+    return new Set(options.filter((item) => item.film.title.toLowerCase().includes(text)).map((item) => item._id));
+  }
+
+  private toggleMatches(options: ReleaseOptionDto[], checked: boolean) {
+    const matches = this.matchingIds(options);
+    const ids = this.value();
+    const next = checked ? [...new Set([...ids, ...matches])] : ids.filter((id) => !matches.has(id));
+    // The result count or selection can change while the last page is loading.
+    if (next.length <= this.limit) this.value.set(next);
+  }
+
+  toggleAll(checked: boolean) {
+    if (this.locked() || this.page.isLoading() || this.tooMany() || this.error()) return;
+    if (this.moreAfter()) this.loadMore(true);
+    else this.toggleMatches(this.options(), checked);
+  }
 
   search(value?: string) {
     const title = value?.trim() ?? '';

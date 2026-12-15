@@ -5,6 +5,9 @@ export type TagDocument = HydratedDocument<Tag>;
 
 @Schema()
 export class Tag {
+  @Prop({ type: Number, default: 0 })
+  revision?: number;
+
   @Prop({ required: true, index: true })
   name!: string;
 }

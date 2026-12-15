@@ -62,7 +62,7 @@ export class FlyersComponent {
         sort: query.sort ?? null,
       };
     }),
-    (path) => disabled(path.flyerTags, this.tagsUnavailable)
+    (path) => disabled(path.flyerTags, { when: this.tagsUnavailable })
   );
   readonly flyersPage = pagedList(
     this.route.query,
@@ -82,7 +82,7 @@ export class FlyersComponent {
       header: 'Usuń ulotkę',
       message: `Czy na pewno chcesz usunąć ulotkę „${item.filterName}”?`,
       success: `Usunięto ulotkę „${item.filterName}”`,
-      request: this.flyers.delete(item._id),
+      request: this.flyers.delete(item),
       onDeleted: this.flyersPage.reload,
     });
   }

@@ -18,8 +18,8 @@ export class UserFlyer {
   @Prop({ type: Number, enum: UserFlyerStatus, default: UserFlyerStatus.UNWANTED })
   status!: UserFlyerStatus;
 
-  @Prop()
-  note?: string;
+  @Prop({ type: String })
+  note?: string | null;
 }
 
 export const UserFlyerSchema = SchemaFactory.createForClass(UserFlyer)

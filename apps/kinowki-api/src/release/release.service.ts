@@ -6,18 +6,21 @@ import type {
   CreateReleaseDto,
   PageDto,
   PageParams,
-  ReleaseDto,
   ReleaseOptionDto,
+  ReleaseOptionsQueryDto,
   ReleaseQueryDto,
-  StoredReleaseDto,
   UpdateReleaseDto,
 } from '@kinowki/shared';
 
+import { toRelease } from '../catalog-read/catalog-dto';
+import type { ReleaseDetailsRow, ReleaseOptionRow } from '../catalog-read/catalog.types';
 import { CatalogService } from '../catalog-read/catalog.service';
 import { FilmEditorService } from '../catalog-write/film-editor.service';
 import { Film } from '../film/film.schema';
 import { getRegex } from '../utils/regex';
+import { withStringId } from '../utils/string-id';
 import { Release } from './release.schema';
+import { toStoredRelease } from './stored-release';
 
 @Injectable()
 export class ReleaseService {
@@ -28,12 +31,13 @@ export class ReleaseService {
     private readonly editor: FilmEditorService
   ) {}
 
-  get(id: string) {
-    return this.model
+  async get(id: string) {
+    const row = await this.model
       .findById(id)
-      .lean<StoredReleaseDto>()
+      .lean()
       .orFail(() => new NotFoundException())
       .exec();
+    return toStoredRelease(row);
   }
 
   create(input: CreateReleaseDto) {
@@ -44,8 +48,8 @@ export class ReleaseService {
     return this.editor.updateRelease(id, input);
   }
 
-  delete(id: string | Types.ObjectId) {
-    return this.editor.deleteRelease(id);
+  delete(id: string | Types.ObjectId, revision: number) {
+    return this.editor.deleteRelease(id, revision);
   }
 
   async getPage({ year, month, film, distributor, ...params }: ReleaseQueryDto, userId?: string) {
@@ -60,11 +64,12 @@ export class ReleaseService {
     }
     if (film) filters['film.title'] = getRegex(film);
     if (distributor) filters.distributors = new Types.ObjectId(distributor);
-    const { data, totalRecords } = await this.page<ReleaseDto>(params, filters, Boolean(distributor), [
+    const { data, totalRecords } = await this.page<ReleaseDetailsRow>(params, filters, Boolean(distributor), [
       { $lookup: { from: 'distributors', localField: 'distributors', foreignField: '_id', as: 'distributors' } },
       {
         $project: {
           date: 1,
+          revision: 1,
           releaseType: 1,
           note: 1,
           film: 1,
@@ -74,14 +79,15 @@ export class ReleaseService {
         },
       },
     ]);
-    return { data: await this.catalog.withFlyers(data, userId), totalRecords };
+    return { data: await this.catalog.withFlyers(data.map(toRelease), userId), totalRecords };
   }
 
-  getOptions({ film, ...params }: PageParams & { film: string }) {
+  async getOptions({ film, ...params }: ReleaseOptionsQueryDto): Promise<PageDto<ReleaseOptionDto>> {
     const title = getRegex(film);
-    return this.page<ReleaseOptionDto>(params, { 'film.title': title }, false, [
+    const { data, totalRecords } = await this.page<ReleaseOptionRow>(params, { 'film.title': title }, false, [
       { $project: { date: 1, releaseType: 1, note: 1, 'film.title': 1, 'film.originalTitle': 1 } },
     ]);
+    return { data: data.map(withStringId), totalRecords };
   }
 
   private async page<T>(
@@ -114,7 +120,9 @@ export class ReleaseService {
           { $match: releaseFilters },
           { $lookup: { from: 'films', localField: 'film', foreignField: '_id', as: 'film' } },
           { $set: { film: { $ifNull: [{ $first: '$film' }, null] } } },
-          { $unset: ['film.description', 'film.firstLetter', 'film.group', 'film.genres', 'film.__v'] },
+          {
+            $unset: ['film.description', 'film.firstLetter', 'film.group', 'film.genres', 'film.__v', 'film.revision'],
+          },
         ];
     const pipeline: PipelineStage[] = [
       ...source,

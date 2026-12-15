@@ -1,5 +1,4 @@
 import { UnauthorizedException } from '@nestjs/common';
-import type { Response } from 'express';
 import { model, Types } from 'mongoose';
 
 import { RateLimit, RateLimitSchema } from './rate-limit.schema';
@@ -10,7 +9,7 @@ describe('Authentication rate limits', () => {
   const service = new RateLimitService(counters);
   const ip = '192.0.2.1';
   const email = 'collector@example.test';
-  const res = { setHeader: jest.fn() } as unknown as Response;
+  const res = { setHeader: jest.fn() };
   const updated = { acknowledged: true, modifiedCount: 1, matchedCount: 1, upsertedCount: 0, upsertedId: null };
 
   afterEach(() => {

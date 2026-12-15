@@ -2,29 +2,17 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { FilterQuery, Model, PipelineStage, Types } from 'mongoose';
 
-import type {
-  CatalogFilmDto,
-  FilmDto,
-  FilmQueryDto,
-  PageDto,
-  PageParams,
-  SaveFilmDto,
-  UpdateFilmDto,
-} from '@kinowki/shared';
+import type { CatalogFilmDto, FilmQueryDto, PageDto, PageParams, SaveFilmDto, UpdateFilmDto } from '@kinowki/shared';
 
 import { CatalogService } from '../catalog-read/catalog.service';
 import { FilmEditorService } from '../catalog-write/film-editor.service';
 import { getRegex } from '../utils/regex';
 import { Film } from './film.schema';
-
-type CatalogFilmRow = Omit<Film, 'description'> & { _id: Types.ObjectId };
-
-function toCatalogFilm({ _id, group, ...film }: CatalogFilmRow): CatalogFilmDto {
-  return { ...film, _id: _id.toString(), group: group?.toString() };
-}
+import { type CatalogFilmRow, toCatalogFilm, toFilmDto } from './film-dto';
 
 const fields = {
   _id: 1,
+  revision: 1,
   title: 1,
   originalTitle: 1,
   firstLetter: 1,
@@ -43,12 +31,13 @@ export class FilmService {
     private readonly editor: FilmEditorService
   ) {}
 
-  get(id: string) {
-    return this.model
+  async get(id: string) {
+    const film = await this.model
       .findById(id)
-      .lean<FilmDto>()
+      .lean()
       .orFail(() => new NotFoundException())
       .exec();
+    return toFilmDto(film);
   }
 
   create(input: SaveFilmDto) {
@@ -59,8 +48,8 @@ export class FilmService {
     return this.editor.update(id, input);
   }
 
-  delete(id: string | Types.ObjectId, releaseIds: string[] = []) {
-    return this.editor.deleteFilm(id, releaseIds);
+  delete(id: string | Types.ObjectId, revision: number, releaseIds: string[] = []) {
+    return this.editor.deleteFilm(id, revision, releaseIds);
   }
 
   async getPage({ title, genres, letter, ...params }: FilmQueryDto, userId?: string) {

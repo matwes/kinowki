@@ -39,6 +39,12 @@
     @if (dialog.error(); as error) {
       <div class="field col-12 text-center text-red-500">
         {{ error }}
+        <p-button
+          label="Wyślij ponownie link aktywacyjny"
+          type="button"
+          variant="text"
+          [disabled]="dialog.saving()"
+          (onClick)="dialog.close({ type: 'resend-activation', email: form.email().value() })" />
       </div>
     }
   </div>

@@ -3,13 +3,14 @@ import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomBytes } from 'node:crypto';
 import type { Model, Types } from 'mongoose';
 
+import type { UserRole } from '@kinowki/shared';
 import type { UserDocument } from '../user/user.schema';
 import { toUserDto, UserService } from '../user/user.service';
 import { Session } from './session.schema';
 
 const day = 24 * 60 * 60 * 1000;
 
-function limits(role: string) {
+function limits(role: UserRole) {
   return role === 'admin' ? { idle: 7 * day, absolute: 30 * day } : { idle: 30 * day, absolute: 180 * day };
 }
 

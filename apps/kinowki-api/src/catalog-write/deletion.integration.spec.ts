@@ -6,15 +6,18 @@ import { getConnectionToken, MongooseModule } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 import { type Connection, Types } from 'mongoose';
 
+import type { UserDto } from '@kinowki/shared';
 import { integration, testMongoUrl } from '../../test/mongo';
 import { SessionService } from '../auth/session.service';
 import { DistributorModule } from '../distributor/distributor.module';
 import { FilmGroupModule } from '../film-group/film-group.module';
+import { FilmGroupService } from '../film-group/film-group.service';
 import { FlyerModule } from '../flyer/flyer.module';
 import { ApiHttpModule } from '../http/api-http.module';
 import { ReleaseModule } from '../release/release.module';
 import { TagModule } from '../tag/tag.module';
 import { Tag } from '../tag/tag.schema';
+import { TagService } from '../tag/tag.service';
 import { UnmarkedFlyersModule } from '../unmarked-flyers/unmarked-flyers.module';
 import { UserFlyerModule } from '../user-flyer/user-flyer.module';
 import { UserFlyerService } from '../user-flyer/user-flyer.service';
@@ -49,7 +52,7 @@ integration('Deleting references (MongoDB)', () => {
     app = moduleRef.createNestApplication();
     app.use(
       (
-        req: { headers: Record<string, string>; user?: { _id: string; role: string } },
+        req: { headers: Record<string, string>; user?: Pick<UserDto, '_id' | 'role'> },
         _res: unknown,
         next: () => void
       ) => {
@@ -85,6 +88,31 @@ integration('Deleting references (MongoDB)', () => {
     return result;
   }
 
+  it('returns the same plain tag and group DTOs before HTTP serialization', async () => {
+    for (const service of [app.get(TagService), app.get(FilmGroupService)]) {
+      const row = await service.create({ name: 'Before' });
+      expect(row).toStrictEqual({ _id: expect.any(String), name: 'Before', revision: 0 });
+      expect(await service.get(row._id)).toStrictEqual(row);
+      const updated = await service.update(row._id, { name: 'After', revision: row.revision });
+      expect(updated).toStrictEqual({ ...row, name: 'After', revision: 1 });
+      const page = await service.getPage({ name: 'After', first: 0, rows: 10 });
+      expect(page.data).toStrictEqual([updated]);
+      expect(await service.delete(row._id, updated.revision)).toStrictEqual(updated);
+    }
+  });
+
+  it('does not detach a tag when an older tab tries to rename or remove it', async () => {
+    const tag = new Types.ObjectId();
+    await db.collection('tags').insertOne({ _id: tag, name: 'Legacy' });
+    await db.collection('flyers').insertOne({ tags: [tag] });
+    const path = 'tag/' + tag;
+    await send('PUT', path, { name: 'New', revision: 0 });
+    await send('PUT', path, { name: 'Stale', revision: 0 }, 409);
+    await send('DELETE', path, { revision: 0 }, 409);
+    expect(await db.collection('flyers').countDocuments({ tags: tag })).toBe(1);
+    expect(await db.collection('tags').findOne({ _id: tag })).toMatchObject({ name: 'New', revision: 1 });
+  });
+
   it('maps a real duplicate index error without exposing database internals', async () => {
     await db.model('Distributor').init();
     const data = { name: 'Conflict test' };
@@ -92,7 +120,7 @@ integration('Deleting references (MongoDB)', () => {
     const error = await send('POST', 'distributor', data, 409);
     expect(error).toEqual({ statusCode: 409, code: 'DUPLICATE_KEY', message: expect.any(String) });
     expect(JSON.stringify(error)).not.toMatch(/E11000|Conflict test|distributors/);
-    await send('DELETE', 'distributor/' + created.data._id);
+    await send('DELETE', 'distributor/' + created.data._id, { revision: 0 });
   });
 
   it.each(['distributor', 'tag', 'film-group', 'user'])('restricts DELETE /%s to admins', async (path) => {
@@ -107,18 +135,18 @@ integration('Deleting references (MongoDB)', () => {
     await db.collection('films').insertOne({ _id: movie, ...film });
     await db.collection('releases').insertOne({ _id: premiere, ...release, film: movie, distributors: [brand] });
     const path = 'distributor/' + brand;
-    expect((await send('DELETE', path, undefined, 409)).message).toContain('przypisany do premier');
+    expect((await send('DELETE', path, { revision: 0 }, 409)).message).toContain('przypisany do premier');
     expect(await db.collection('releases').countDocuments({ distributors: brand })).toBe(1);
     expect(await db.collection('distributors').countDocuments({ _id: brand })).toBe(1);
-    await send('PUT', 'release/' + premiere, { distributors: [] });
+    await send('PUT', 'release/' + premiere, { revision: 0, distributors: [] });
     await db.collection('distributors').updateOne({ _id: brand }, { $set: { releasesCount: 999 } });
-    await send('DELETE', path);
-    await send('DELETE', path, undefined, 404);
+    await send('DELETE', path, { revision: 0 });
+    await send('DELETE', path, { revision: 0 }, 404);
     const stale = { ...release, distributors: [brand] };
     await send('POST', 'release', { ...stale, film: movie }, 409);
-    await send('PUT', 'release/' + premiere, { distributors: [brand] }, 409);
+    await send('PUT', 'release/' + premiere, { revision: 1, distributors: [brand] }, 409);
     await send('POST', 'film', { ...film, title: 'Invalid', releases: [release, stale] }, 409);
-    await send('PUT', 'film/' + movie, { title: 'Invalid', releases: [{ ...stale, _id: premiere }] }, 409);
+    await send('PUT', 'film/' + movie, { revision: 1, title: 'Invalid', releases: [{ ...stale, _id: premiere }] }, 409);
     expect(await db.collection('films').countDocuments({ title: 'Invalid' })).toBe(0);
     expect(await db.collection('releases').findOne({ _id: premiere })).toMatchObject({ distributors: [] });
   });
@@ -138,7 +166,7 @@ integration('Deleting references (MongoDB)', () => {
         ids.map((_id) => ({ _id, tags: [remove, keep, remove], releases: [premiere], sortName: 'Original' }))
       );
     await db.collection('userflyers').insertOne({ user: admin, flyer: ids[0], status: 1 });
-    await send('DELETE', 'tag/' + remove);
+    await send('DELETE', 'tag/' + remove, { revision: 0 });
     for (const _id of ids) {
       expect(await db.collection('flyers').findOne({ _id })).toMatchObject({
         tags: [keep],
@@ -147,7 +175,7 @@ integration('Deleting references (MongoDB)', () => {
       });
     }
     expect(await db.collection('userflyers').countDocuments({ flyer: ids[0] })).toBe(1);
-    await send('PUT', 'flyer/' + ids[0], { tags: [keep, remove] }, 409);
+    await send('PUT', 'flyer/' + ids[0], { revision: 1, tags: [keep, remove] }, 409);
     await send('POST', 'flyer', { kind: 1, images: [], tags: [remove], releases: [premiere] }, 409);
     expect(await db.collection('flyers').countDocuments({ tags: remove })).toBe(0);
   });
@@ -164,11 +192,11 @@ integration('Deleting references (MongoDB)', () => {
       .collection('films')
       .insertMany([...movies.map((_id) => ({ _id, ...film, group: remove })), { ...film, group: keep }]);
     await db.collection('releases').insertOne({ ...release, film: movies[0] });
-    await send('DELETE', 'film-group/' + remove);
+    await send('DELETE', 'film-group/' + remove, { revision: 0 });
     expect(await db.collection('films').countDocuments({ _id: { $in: movies }, group: { $exists: false } })).toBe(2);
     expect(await db.collection('films').countDocuments({ group: keep })).toBe(1);
     expect(await db.collection('releases').countDocuments({ film: movies[0] })).toBe(1);
-    await send('PUT', 'film/' + movies[0], { group: remove }, 409);
+    await send('PUT', 'film/' + movies[0], { revision: 1, group: remove }, 409);
     await send('POST', 'film', { ...film, group: remove }, 409);
   });
 
@@ -234,14 +262,14 @@ integration('Deleting references (MongoDB)', () => {
       .spyOn(db.model(Tag.name).collection, 'findOneAndDelete')
       .mockRejectedValueOnce(new Error('test failure'));
     try {
-      await send('DELETE', 'tag/' + tag, undefined, 500);
+      await send('DELETE', 'tag/' + tag, { revision: 0 }, 500);
     } finally {
       fail.mockRestore();
     }
     expect(await db.collection('tags').countDocuments({ _id: tag })).toBe(1);
     if (await supportsTransactions(db))
       expect(await db.collection('flyers').countDocuments({ _id: flyer, tags: tag })).toBe(1);
-    await send('DELETE', 'tag/' + tag);
+    await send('DELETE', 'tag/' + tag, { revision: 0 });
     expect(await db.collection('flyers').countDocuments({ _id: flyer, tags: tag })).toBe(0);
   });
 });

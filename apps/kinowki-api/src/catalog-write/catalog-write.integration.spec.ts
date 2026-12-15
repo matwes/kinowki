@@ -5,7 +5,15 @@ import { getConnectionToken, MongooseModule } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 import { type Connection, Types } from 'mongoose';
 
-import type { DistributorDto, FilmDto, StoredFlyerDto, StoredReleaseDto, UserFlyerDto } from '@kinowki/shared';
+import type {
+  DistributorDto,
+  FilmDto,
+  FilmWithReleasesDto,
+  StoredFlyerDto,
+  StoredReleaseDto,
+  UserDto,
+  UserFlyerDto,
+} from '@kinowki/shared';
 
 import { integration, testMongoUrl } from '../../test/mongo';
 import { DistributorStatsService } from '../distributor/distributor-stats.service';
@@ -26,7 +34,7 @@ integration('Catalogue writes (MongoDB)', () => {
   let db: Connection;
   const admin = new Types.ObjectId();
   const other = new Types.ObjectId();
-  const film = { title: 'Alfa', originalTitle: 'Alpha', firstLetter: 'A', year: 2026, genres: [] };
+  const film = { title: 'Alfa', originalTitle: 'Alpha', year: 2026, genres: [] };
   const first = { date: '2026-05-00', distributors: [], releaseType: 1 };
   const second = { ...first, date: '2026-06-11', note: 'DVD', releaseType: 3 };
   const input = { kind: 1, images: [], tags: [], note: 'ulotka' };
@@ -47,7 +55,7 @@ integration('Catalogue writes (MongoDB)', () => {
       ],
     }).compile();
     app = moduleRef.createNestApplication();
-    app.use((req: { user?: { _id: string; role: string } }, _res: unknown, next: () => void) => {
+    app.use((req: { user?: Pick<UserDto, '_id' | 'role'> }, _res: unknown, next: () => void) => {
       req.user = { _id: String(admin), role: 'admin' };
       next();
     });
@@ -89,6 +97,20 @@ integration('Catalogue writes (MongoDB)', () => {
     expect(await send('GET', 'user/' + admin)).toMatchObject({ city: null });
   });
 
+  it('derives the letter on creation and rename even when a legacy client sends an incorrect letter', async () => {
+    const saved = await send<FilmDto>('POST', 'film', { ...film, title: '  łowca  ', firstLetter: 'X' });
+    expect(saved.firstLetter).toBe('Ł');
+    const path = 'film/' + saved._id;
+    expect(await send('PUT', path, { revision: 0, title: 'Été', firstLetter: 'Ł' })).toMatchObject({
+      firstLetter: 'E',
+    });
+    await send('PUT', path, { revision: 1, title: '12' });
+    expect(await send('GET', path)).toMatchObject({ firstLetter: '#' });
+    expect(await send('GET', 'film?letter=%23')).toEqual(
+      expect.arrayContaining([expect.objectContaining({ _id: saved._id })])
+    );
+  });
+
   async function createFilm() {
     const { _id } = await send<FilmDto>('POST', 'film', { ...film, releases: [first, second] });
     const rows = await db
@@ -99,6 +121,97 @@ integration('Catalogue writes (MongoDB)', () => {
     expect(rows).toHaveLength(2);
     return { path: 'film/' + _id, id: _id, a: String(rows[0]._id), b: String(rows[1]._id) };
   }
+
+  it('keeps the first edit when another tab saves an outdated film or deletes its releases', async () => {
+    const { path, a, b, id } = await createFilm();
+    const list = await send<FilmWithReleasesDto[]>('GET', 'film?title=Alfa');
+    const stale = list.find((item) => item._id === id);
+    expect(stale?.revision).toBe(0);
+    const saved = await send<FilmDto>('PUT', path, { revision: 0, title: 'Beta' });
+    expect(saved.revision).toBe(1);
+    await send(
+      'PUT',
+      path,
+      { revision: stale?.revision, ...film, releases: [{ ...first, _id: a, date: '2026-09-10' }] },
+      409
+    );
+    await send('DELETE', path, { revision: 0, releaseIds: [a, b] }, 409);
+    expect(await send('GET', path)).toMatchObject({ title: 'Beta', revision: 1 });
+    expect(await send('GET', 'release/' + a)).toMatchObject({ date: first.date });
+    await send('PUT', path, { revision: 1, releases: [{ ...first, _id: a, date: '2026-09-10' }] });
+    await send('DELETE', 'release/' + a, { revision: 0 }, 409);
+    await send('PUT', 'release/' + a, { revision: 1, date: '2026-09-11' });
+    await send('PUT', path, { revision: 2, year: 2000 }, 409);
+    const listing = await send<FilmWithReleasesDto[]>('GET', 'film?title=Beta');
+    expect(listing.find((item) => item._id === id)).toMatchObject({
+      revision: 3,
+      releases: expect.arrayContaining([expect.objectContaining({ _id: a, revision: 2 })]),
+    });
+  });
+
+  it('rejects concurrent and stale flyer changes including stale deletion, even on legacy documents', async () => {
+    const { a } = await createFilm();
+    const { _id } = await send<StoredFlyerDto>('POST', 'flyer', { ...input, releases: [a] });
+    const path = 'flyer/' + _id;
+    await db.collection('flyers').updateOne({ _id: new Types.ObjectId(_id) }, { $unset: { revision: 1 } });
+    expect(await send('GET', path)).toMatchObject({ revision: 0 });
+    const base = await app.getUrl();
+    const results = await Promise.all(
+      ['A', 'B'].map((note) =>
+        fetch(base + '/' + path, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ revision: 0, note }),
+        })
+      )
+    );
+    expect(results.map((response) => response.status).sort()).toEqual([200, 409]);
+    await send('DELETE', path, { revision: 0 }, 409);
+    expect(await send('GET', path)).toMatchObject({ revision: 1, note: results[0].ok ? 'A' : 'B' });
+  });
+
+  it('preserves omitted fields and returns null for cleared fields in both editor and list responses', async () => {
+    const { path, a, id } = await createFilm();
+    const saved = await send<StoredFlyerDto>('POST', 'flyer', { ...input, releases: [a], size: 501 });
+    const flyerPath = 'flyer/' + saved._id;
+    const status = await send<UserFlyerDto>('POST', 'user-flyer', { flyer: saved._id, status: 1, note: 'mine' });
+
+    await send('PUT', path, { revision: 0, imdb: 321 });
+    await send('PUT', path, { revision: 1, title: 'Gamma' });
+    expect(await send('GET', path)).toMatchObject({ imdb: 321, firstLetter: 'G' });
+    const renamed = await send<StoredFlyerDto>('GET', flyerPath);
+    expect(renamed).toMatchObject({ size: 501, filterName: 'Gamma;Alpha;ulotka', sortName: 'Gamma [A5] [ulotka]' });
+    const record = await db.collection('userflyers').findOne({ _id: new Types.ObjectId(status._id) });
+    expect(record?.flyerName).toBe(renamed.sortDate + ' ' + renamed.sortName);
+
+    expect(await send('PUT', path, { revision: 2, imdb: null, originalTitle: null })).toMatchObject({
+      imdb: null,
+      originalTitle: null,
+    });
+    await send('PUT', flyerPath, { revision: 2, size: null, note: null });
+    await send('PUT', 'user-flyer/' + status._id, { note: null });
+    expect(await send('GET', flyerPath)).toMatchObject({
+      size: null,
+      note: null,
+      filterName: 'Gamma',
+      sortName: 'Gamma',
+    });
+    expect(await send('GET', 'film?title=Gamma')).toContainEqual(
+      expect.objectContaining({
+        _id: id,
+        imdb: null,
+        originalTitle: null,
+        releases: expect.arrayContaining([
+          expect.objectContaining({
+            _id: a,
+            flyers: [
+              expect.objectContaining({ size: null, note: null, userFlyer: expect.objectContaining({ note: null }) }),
+            ],
+          }),
+        ]),
+      })
+    );
+  });
 
   it('computes names on create and partial edits, ignoring legacy form values and syncing every owner', async () => {
     const { a, b } = await createFilm();
@@ -122,17 +235,17 @@ integration('Catalogue writes (MongoDB)', () => {
       .collection('userflyers')
       .insertOne({ user: other, flyer, status: 2, flyerName: status.flyerName, note: 'private' });
     const path = 'flyer/' + saved._id;
-    expect(await send('PUT', path, { releases: [b, a] })).toMatchObject({ releases: [a, b] });
-    const updated = await send<StoredFlyerDto>('PUT', path, { size: 501, note: null });
+    expect(await send('PUT', path, { revision: 0, releases: [b, a] })).toMatchObject({ releases: [a, b] });
+    const updated = await send<StoredFlyerDto>('PUT', path, { revision: 1, size: 501, note: null });
     expect(updated.sortName).toBe('Alfa | Alfa [A5]');
     expect(await db.collection('userflyers').countDocuments({ flyer, flyerName: '2026-05-00 Alfa | Alfa [A5]' })).toBe(
       2
     );
     operations.length = 0;
-    await send('PUT', path, { highlight: true, images: [], tags: [], releases: [a, b], size: 501 });
+    await send('PUT', path, { revision: 2, highlight: true, images: [], tags: [], releases: [a, b], size: 501 });
     expect(operations).not.toContain('aggregate releases');
     expect(operations).not.toContain('update userflyers');
-    await send('PUT', path, { releases: [String(new Types.ObjectId())] }, 409);
+    await send('PUT', path, { revision: 3, releases: [String(new Types.ObjectId())] }, 409);
     expect(await send('GET', path)).toMatchObject({ releases: [a, b], highlight: true });
   });
 
@@ -148,6 +261,7 @@ integration('Catalogue writes (MongoDB)', () => {
     await send('POST', 'user-flyer', { flyer: flyers[0]._id, status: 0 });
     operations.length = 0;
     await send('PUT', path, {
+      revision: 0,
       title: 'Nowy',
       originalTitle: 'New',
       deletedReleaseIds: [a],
@@ -165,15 +279,15 @@ integration('Catalogue writes (MongoDB)', () => {
       sortName: 'Nowy | Beta [wideo] [DVD] [ulotka]',
     });
     operations.length = 0;
-    await send('PUT', path, { originalTitle: 'Edited' });
+    await send('PUT', path, { revision: 1, originalTitle: 'Edited' });
     expect(operations).not.toContain('update userflyers');
     expect(await send('GET', flyerPath)).toMatchObject({ filterName: 'Nowy;Edited;DVD;Beta;B;ulotka' });
-    await send('PUT', 'release/' + c._id, { date: '2026-01-01', note: 'nowa' });
+    await send('PUT', 'release/' + c._id, { revision: 0, date: '2026-01-01', note: 'nowa' });
     expect(await send('GET', flyerPath)).toMatchObject({
       sortDate: '2026-01-01',
       sortName: 'Beta | Nowy [nowa] [ulotka]',
     });
-    await send('DELETE', 'release/' + c._id);
+    await send('DELETE', 'release/' + c._id, { revision: 1 });
     expect(await send('GET', flyerPath)).toMatchObject({ releases: [b], sortName: 'Nowy [wideo] [DVD] [ulotka]' });
     expect(await db.collection('userflyers').findOne({ flyer: new Types.ObjectId(flyers[0]._id) })).toMatchObject({
       flyerName: '2026-03-00 Nowy [wideo] [DVD] [ulotka]',
@@ -184,16 +298,16 @@ integration('Catalogue writes (MongoDB)', () => {
     const { path, a, b } = await createFilm();
     const foreign = await createFilm();
     const flyer = await send<StoredFlyerDto>('POST', 'flyer', { ...input, releases: [a, b] });
-    await send('PUT', path, { title: 'Wrong', deletedReleaseIds: [a, b] }, 409);
-    await send('DELETE', path, { releaseIds: [a, b] }, 409);
-    await send('PUT', path, { deletedReleaseIds: [foreign.a] }, 409);
-    await send('PUT', path, { releases: [{ _id: foreign.a, ...first }] }, 409);
-    await send('PUT', path, { releases: [{ _id: a, ...first }], deletedReleaseIds: [a] }, 400);
+    await send('PUT', path, { revision: 0, title: 'Wrong', deletedReleaseIds: [a, b] }, 409);
+    await send('DELETE', path, { revision: 0, releaseIds: [a, b] }, 409);
+    await send('PUT', path, { revision: 0, deletedReleaseIds: [foreign.a] }, 409);
+    await send('PUT', path, { revision: 0, releases: [{ _id: foreign.a, ...first }] }, 409);
+    await send('PUT', path, { revision: 0, releases: [{ _id: a, ...first }], deletedReleaseIds: [a] }, 400);
     expect(await send('GET', path)).toMatchObject({ title: 'Alfa' });
-    await send('PUT', path, { releases: [], year: 2025 });
+    await send('PUT', path, { revision: 0, releases: [], year: 2025 });
     expect(await send('GET', 'release/' + a)).toMatchObject({ date: first.date });
-    await send('PUT', path, { deletedReleaseIds: [a] });
-    await send('DELETE', 'release/' + b, undefined, 409);
+    await send('PUT', path, { revision: 1, deletedReleaseIds: [a] });
+    await send('DELETE', 'release/' + b, { revision: 0 }, 409);
     expect(await send('GET', 'flyer/' + flyer._id)).toMatchObject({
       releases: [b],
       sortName: 'Alfa [wideo] [DVD] [ulotka]',
@@ -205,8 +319,8 @@ integration('Catalogue writes (MongoDB)', () => {
     const keep = await createFilm();
     const saved = await send<StoredFlyerDto>('POST', 'flyer', { ...input, releases: [a, keep.b] });
     await send('POST', 'user-flyer', { flyer: saved._id, status: 1 });
-    await send('DELETE', path, { releaseIds: [a] }, 409);
-    await send('DELETE', path, { releaseIds: [a, b] });
+    await send('DELETE', path, { revision: 0, releaseIds: [a] }, 409);
+    await send('DELETE', path, { revision: 0, releaseIds: [a, b] });
     await send('GET', path, undefined, 404);
     await send('GET', 'release/' + b, undefined, 404);
     expect(await send('GET', 'flyer/' + saved._id)).toMatchObject({ releases: [keep.b], sortDate: second.date });
@@ -220,17 +334,29 @@ integration('Catalogue writes (MongoDB)', () => {
     const { path, a } = await createFilm();
     const target = await createFilm();
     const selected = await distributor('Selected');
-    await send('PUT', target.path, { title: 'Beta' });
+    await send('PUT', target.path, { revision: 0, title: 'Beta' });
     const saved = await send<StoredFlyerDto>('POST', 'flyer', { ...input, releases: [a] });
     operations.length = 0;
-    await send('PUT', path, { year: 2025, releases: [{ ...first, _id: a, distributors: [selected._id] }] });
+    await send('PUT', path, {
+      revision: 0,
+      year: 2025,
+      releases: [{ ...first, _id: a, distributors: [selected._id] }],
+    });
     expect(operations).not.toContain('find flyers');
     operations.length = 0;
-    await send('PUT', path, { year: 2025, releases: [{ ...first, _id: a, distributors: [selected._id] }] });
+    await send('PUT', path, {
+      revision: 1,
+      year: 2025,
+      releases: [{ ...first, _id: a, distributors: [selected._id] }],
+    });
     expect(operations).not.toContain('update releases');
     expect(operations).not.toContain('update films');
-    await send('PUT', 'release/' + a, { film: target.id });
+    await send('PUT', 'release/' + a, { revision: 1, film: target.id });
     expect(await send('GET', 'flyer/' + saved._id)).toMatchObject({ sortName: 'Beta [ulotka]' });
+    for (const affected of [path, target.path]) {
+      await send('PUT', affected, { revision: 1, title: 'Stale' }, 409);
+    }
+    await send('PUT', 'flyer/' + saved._id, { revision: saved.revision, note: 'Stale' }, 409);
   });
 
   it('rolls back both parent edits and computed fields after a write failure on a replica set', async () => {
@@ -241,7 +367,7 @@ integration('Catalogue writes (MongoDB)', () => {
       .spyOn(app.get(FlyerMetadataService), 'syncNames')
       .mockRejectedValueOnce(new Error('test failure'));
     try {
-      await send('PUT', path, { title: 'Rollback', releases: [{ ...second, _id: a }] }, 500);
+      await send('PUT', path, { revision: 0, title: 'Rollback', releases: [{ ...second, _id: a }] }, 500);
       expect(fail).toHaveBeenCalled();
     } finally {
       fail.mockRestore();
@@ -265,7 +391,7 @@ integration('Catalogue writes (MongoDB)', () => {
         .spyOn(db.model(UserFlyer.name).collection, 'deleteMany')
         .mockRejectedValueOnce(new Error('test failure'));
       try {
-        await send('DELETE', path, undefined, 500);
+        await send('DELETE', path, { revision: 0 }, 500);
         expect(fail).toHaveBeenCalled();
       } finally {
         fail.mockRestore();
@@ -274,7 +400,7 @@ integration('Catalogue writes (MongoDB)', () => {
       expect(await statuses.countDocuments({ flyer })).toBe(2);
     }
     operations.length = 0;
-    await send('DELETE', path);
+    await send('DELETE', path, { revision: 0 });
     expect(operations).toEqual(['findAndModify flyers', 'delete userflyers', 'distinct releases']);
     expect(await statuses.countDocuments({ flyer })).toBe(0);
     expect(await statuses.countDocuments()).toBe(before - 2);
@@ -305,7 +431,7 @@ integration('Catalogue writes (MongoDB)', () => {
     const a = await distributor('Alpha');
     const b = await distributor('Beta');
     expect(a).toMatchObject({ releasesCount: 0, firstYear: null, lastYear: null, flyerProbability: 0 });
-    await send('PUT', 'distributor/' + a._id, { releasesCount: 10 }, 400);
+    await send('PUT', 'distributor/' + a._id, { revision: 0, releasesCount: 10 }, 400);
     const old = { ...first, date: '2001-02-00', distributors: [a._id, b._id] };
     const future = { ...first, date: '2999-01-01', distributors: [a._id] };
     operations.length = 0;
@@ -327,12 +453,14 @@ integration('Catalogue writes (MongoDB)', () => {
     const path = 'film/' + saved._id;
     operations.length = 0;
     await send('PUT', path, {
+      revision: 0,
       title: 'New name',
       releases: [{ ...old, _id: one, distributors: [b._id, a._id], note: 'New note' }],
     });
     expect(operations).not.toContain('update distributors');
     operations.length = 0;
     await send('PUT', path, {
+      revision: 1,
       deletedReleaseIds: [two],
       releases: [
         { ...old, _id: one, distributors: [b._id] },
@@ -351,7 +479,7 @@ integration('Catalogue writes (MongoDB)', () => {
     const releaseIds = (await db.collection('releases').distinct('_id', { film: new Types.ObjectId(saved._id) })).map(
       String
     );
-    await send('DELETE', path, { releaseIds });
+    await send('DELETE', path, { revision: 2, releaseIds });
     for (const id of [a._id, b._id])
       expect(await readStats(id)).toMatchObject({ releasesCount: 0, firstYear: null, lastYear: null });
   });
@@ -368,29 +496,29 @@ integration('Catalogue writes (MongoDB)', () => {
     const single = await send<StoredFlyerDto>('POST', 'flyer', { ...input, releases: [one._id] });
     expect(await readStats(a._id)).toMatchObject({ pastReleasesWithFlyersCount: 1, flyerProbability: 100 });
     operations.length = 0;
-    await send('PUT', 'flyer/' + shared._id, { note: 'Edited', releases: [two._id, one._id] });
+    await send('PUT', 'flyer/' + shared._id, { revision: 0, note: 'Edited', releases: [two._id, one._id] });
     expect(operations).not.toContain('distinct releases');
     expect(operations).not.toContain('update distributors');
-    await send('PUT', 'flyer/' + shared._id, { releases: [one._id] });
+    await send('PUT', 'flyer/' + shared._id, { revision: 1, releases: [one._id] });
     expect(await readStats(b._id)).toMatchObject({ pastReleasesWithFlyersCount: 0, flyerProbability: 0 });
-    await send('PUT', 'flyer/' + shared._id, { releases: [two._id] });
+    await send('PUT', 'flyer/' + shared._id, { revision: 2, releases: [two._id] });
     expect(await readStats(b._id)).toMatchObject({ pastReleasesWithFlyersCount: 1, flyerProbability: 100 });
-    await send('DELETE', 'flyer/' + single._id);
+    await send('DELETE', 'flyer/' + single._id, { revision: 0 });
     expect(await readStats(a._id)).toMatchObject({ pastReleasesWithFlyersCount: 0, flyerProbability: 0 });
-    await send('PUT', 'release/' + two._id, { distributors: [a._id] });
+    await send('PUT', 'release/' + two._id, { revision: 0, distributors: [a._id] });
     expect(await readStats(b._id)).toMatchObject({ releasesCount: 0, firstYear: null, lastYear: null });
     expect(await readStats(a._id)).toMatchObject({
       releasesCount: 2,
       pastReleasesWithFlyersPercent: 50,
       flyerProbability: 50,
     });
-    await send('PUT', 'release/' + two._id, { date: '2999-02-01' });
+    await send('PUT', 'release/' + two._id, { revision: 1, date: '2999-02-01' });
     expect(await readStats(a._id)).toMatchObject({
       pastReleasesCount: 1,
       pastReleasesWithFlyersCount: 0,
       flyerProbability: 0,
     });
-    await send('DELETE', 'release/' + one._id);
+    await send('DELETE', 'release/' + one._id, { revision: 0 });
     expect(await readStats(a._id)).toMatchObject({
       releasesCount: 1,
       pastReleasesCount: 0,

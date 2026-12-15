@@ -5,7 +5,7 @@ import type { CreateTagDto, PageResponseDto, TagDto, UpdateTagDto } from '@kinow
 
 import { AdminGuard } from '../utils/admin.guard';
 import { BodySchema, QuerySchema } from '../validation/request-validation';
-import { namedQuery, namedBodies } from '../validation/schemas';
+import { deleteCatalogBody, namedQuery, namedBodies } from '../validation/schemas';
 import { TagService } from './tag.service';
 
 @Controller('tag')
@@ -39,7 +39,8 @@ export class TagController {
 
   @Delete(':id')
   @UseGuards(AdminGuard)
-  async delete(@Param('id') id: string) {
-    return { message: 'tag deleted successfully', data: await this.tagService.delete(id) };
+  @BodySchema(deleteCatalogBody)
+  async delete(@Param('id') id: string, @Body() body: z.infer<typeof deleteCatalogBody>) {
+    return { message: 'tag deleted successfully', data: await this.tagService.delete(id, body.revision) };
   }
 }

@@ -4,10 +4,10 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 import { IftaLabelModule } from '@openng/optimus-ui/iftalabel';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 
-import type { ImageDto, ReleaseOptionDto } from '@kinowki/shared';
+import type { ReleaseOptionDto } from '@kinowki/shared';
 import { flyerImages } from './flyer-images';
 
-type ImageDraft = Required<ImageDto>;
+type ImageDraft = { original: string; thumbnail: string };
 
 @Component({
   selector: 'app-flyer-images',
@@ -22,7 +22,7 @@ export class FlyerImagesComponent implements FormValueControl<ImageDraft[]> {
   readonly readonly = input(false);
   readonly touch = output<void>();
   readonly locked = computed(() => this.disabled() || this.readonly());
-  readonly images = form(this.value, (path) => disabled(path, this.locked));
+  readonly images = form(this.value, (path) => disabled(path, { when: this.locked }));
 
   addImage() {
     if (this.locked()) return;

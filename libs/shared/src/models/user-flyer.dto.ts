@@ -16,7 +16,7 @@ export enum UserFlyerFilter {
 export interface CreateUserFlyerDto {
   flyer: string;
   status: UserFlyerStatus;
-  note?: string;
+  note?: string | null;
 }
 
 export type UpdateUserFlyerDto = Partial<Pick<CreateUserFlyerDto, 'status' | 'note'>>;

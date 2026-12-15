@@ -13,6 +13,7 @@ import { FilmApiService } from '../../../core/api';
 import { fieldClasses } from '../../../shared/dialogs/field-classes';
 import { injectCatalogForm } from '../../../shared/dialogs/catalog-dialog';
 import { CatalogDialogActionsComponent } from '../../../shared/dialogs/catalog-dialog-actions.component';
+import { optionalValue } from '../../../shared/utils/optional-value';
 import { OptimusFieldDirective } from '../../../shared/directives/optimus-field.directive';
 import { filmPayload, releaseValue, type ReleaseEditorValue } from './film-payload';
 import { FilmReleaseComponent } from './film-release.component';
@@ -100,19 +101,14 @@ export class FilmDialogComponent {
     const item = this.item;
     const value = this.value();
     if (item && this.removed().length && !value.releases.length && this.deleteFilm().value()) {
-      return this.dialog.save(
-        this.api.delete(
-          item._id,
-          item.releases.map((release) => release._id)
-        )
-      );
+      return this.dialog.save(this.api.delete(item));
     }
     const input = filmPayload(
       {
         ...value,
-        originalTitle: value.originalTitle || (item?.originalTitle ? '' : undefined),
-        imdb: value.imdb ?? undefined,
-        group: value.group ?? undefined,
+        originalTitle: optionalValue(value.originalTitle.trim(), item?.originalTitle),
+        imdb: optionalValue(value.imdb, item?.imdb),
+        group: optionalValue(value.group, item?.group),
       },
       item?.releases
     );
@@ -124,7 +120,7 @@ export class FilmDialogComponent {
       item
         ? this.api.update(item._id, {
             ...input,
-            imdb: item.imdb === undefined ? input.imdb : value.imdb,
+            revision: item.revision,
             deletedReleaseIds: this.removed().map((row) => row.id),
           })
         : this.api.create(input)

@@ -45,6 +45,9 @@ export class FilmController {
   @UseGuards(AdminGuard)
   @BodySchema(deleteFilmBody)
   async delete(@Param('id') id: string, @Body() body: z.infer<typeof deleteFilmBody>) {
-    return { message: 'Film deleted successfully', data: await this.filmService.delete(id, body.releaseIds) };
+    return {
+      message: 'Film deleted successfully',
+      data: await this.filmService.delete(id, body.revision, body.releaseIds),
+    };
   }
 }

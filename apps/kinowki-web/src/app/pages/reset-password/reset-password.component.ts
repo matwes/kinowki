@@ -34,7 +34,7 @@ export class ResetPasswordComponent {
     signal({ password: '', confirmPassword: '' }),
     (path) => {
       apply(path, newPasswordSchema);
-      disabled(path, () => !this.token || this.changed());
+      disabled(path, { when: () => !this.token || this.changed() });
     },
     { submission: { action: (fields) => this.reset(fields.password().value()) } }
   );

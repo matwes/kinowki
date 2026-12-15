@@ -7,6 +7,9 @@ export type FlyerDocument = HydratedDocument<Flyer>;
 
 @Schema({ timestamps: { createdAt: true, updatedAt: false } })
 export class Flyer {
+  @Prop({ type: Number, default: 0 })
+  revision?: number;
+
   @Prop({ required: true })
   declare sortName: string;
 
@@ -19,23 +22,23 @@ export class Flyer {
   @Prop({ required: true, default: 1 })
   declare kind: number;
 
-  @Prop()
-  kindNote?: string;
+  @Prop({ type: String })
+  kindNote?: string | null;
 
-  @Prop()
-  type?: number;
+  @Prop({ type: Number })
+  type?: number | null;
 
-  @Prop()
-  size?: number;
+  @Prop({ type: Number })
+  size?: number | null;
 
-  @Prop()
-  orientation?: number;
+  @Prop({ type: Number })
+  orientation?: number | null;
 
   @Prop({ required: true, type: [SchemaTypes.ObjectId], ref: 'Tag' })
   declare tags: Types.ObjectId[];
 
-  @Prop()
-  note?: string;
+  @Prop({ type: String })
+  note?: string | null;
 
   @Prop({ required: true, type: [SchemaTypes.ObjectId], ref: 'Release' })
   declare releases: Types.ObjectId[];
@@ -44,7 +47,7 @@ export class Flyer {
   declare images: Image[];
 
   @Prop()
-  declare createdAt: Date;
+  createdAt?: Date;
 
   @Prop()
   highlight?: boolean;

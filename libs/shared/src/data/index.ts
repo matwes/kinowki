@@ -1,3 +1,4 @@
+export * from './film-letters';
 export * from './flyer-kinds';
 export * from './flyer-sizes';
 export * from './flyer-types';

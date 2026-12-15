@@ -1,0 +1,87 @@
+import { flyer, partner, user } from './data';
+import { expect, test } from './fixtures';
+
+test('saving a status updates both release rows without fetching the list again', async ({ page, api }) => {
+  await page.goto('/premiery?r=2026&m=12');
+  const buttons = page.locator('app-user-flyer-status-button button');
+  await expect(buttons).toHaveCount(2);
+  await buttons.first().click();
+  const draft = page.locator('.p-popover form');
+  await draft.locator('.p-togglebutton').first().click();
+  await draft.locator('textarea').fill(' Moja notatka ');
+  const payload = { flyer: flyer._id, status: 0, note: 'Moja notatka' };
+  api.respond(
+    'POST /user-flyer',
+    { status: 503, json: { code: 'INTERNAL_ERROR' } },
+    {
+      status: 201,
+      json: {
+        data: { ...payload, _id: '9'.repeat(24), user: user._id, flyerName: flyer.sortName },
+        statuses: { have: [user._id, partner._id], trade: [], want: [] },
+      },
+    }
+  );
+  const save = draft.locator('button[type="submit"]');
+  await save.click();
+  await expect(draft.getByRole('alert')).toBeVisible();
+  await expect(draft.locator('textarea')).toHaveValue(' Moja notatka ');
+  await save.click();
+  await expect(page.locator('app-flyer .badge.status-have')).toHaveCount(2);
+  expect(api.calls('POST /user-flyer').map((request) => request.postDataJSON())).toEqual([payload, payload]);
+
+  await buttons.last().click();
+  await expect(draft.locator('textarea')).toHaveValue(payload.note);
+  await save.click();
+  await expect(draft).toBeHidden();
+  expect(api.calls('GET /release')).toHaveLength(1);
+  expect(api.calls('GET /user/names')).toHaveLength(0);
+
+  for (const button of await page.locator('app-user-flyer-user-statuses-button button').all()) {
+    await expect(button).toHaveText('2');
+    await button.click();
+    await expect(page.locator('.flyer-users')).toContainText(partner.name);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.flyer-users')).toBeHidden();
+  }
+  expect(api.calls('GET /user/names')).toHaveLength(1);
+});
+
+test('exchange sorts collectors, preserves matches in history and shares directory requests', async ({ page, api }) => {
+  await page.goto('/wymiana');
+  await expect(page.locator('app-collectors .user-name')).toHaveText([user.name, partner.name]);
+  const trade = page.getByRole('button', { name: 'Ulotki na wymianę Olek, których szukam: 2' });
+  await trade.click();
+  await expect(page.locator('app-flyer')).toBeVisible();
+  await expect(page).toHaveURL(/status=trade-match/);
+  await expect(trade).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Ulotki poszukiwane przez Olek, które mam na wymianę: 1' }).click();
+  await expect(page).toHaveURL(/status=want-match/);
+  await expect.poll(() => api.calls('GET /user-flyer').length).toBe(2);
+  await page.goBack();
+  await expect(trade).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('app-user-flyer-user-statuses-button button').click();
+  await expect(page.locator('.flyer-users')).toContainText(partner.name);
+  expect(api.calls('GET /user-flyer')).toHaveLength(3);
+  expect(api.calls('GET /user')).toHaveLength(1);
+  expect(api.calls('GET /user-offer')).toHaveLength(1);
+  expect(api.calls('GET /user/names')).toHaveLength(0);
+});
+
+test('film search resets offset, pagination and Back restore the filters', async ({ page, api }) => {
+  await page.goto('/filmy?p=20');
+  const row = page.locator('tr.table-row');
+  await expect(row).toContainText('Kino #20');
+  const search = page.getByPlaceholder('Szukaj wg tytułu...');
+  await search.fill('Mia');
+  await search.fill('Miasto');
+  await expect(row).toContainText('Miasto #0');
+  await expect(page).toHaveURL(/tytul=Miasto/);
+  await page.locator('.p-paginator-next').click();
+  await expect(row).toContainText('Miasto #20');
+  await page.goBack();
+  await expect(row).toContainText('Miasto #0');
+  await page.goBack();
+  await expect(row).toContainText('Kino #20');
+  await expect(search).toHaveValue('');
+  expect(api.calls('GET /film')).toHaveLength(5);
+});

@@ -3,6 +3,7 @@ import { inject, Service } from '@angular/core';
 
 import type {
   ApiResponseDto,
+  CatalogRecord,
   CreateFlyerDto,
   FlyerHighlightDto,
   FlyerQueryDto,
@@ -36,7 +37,7 @@ export class FlyerApiService {
     return this.http.put<ApiResponseDto<StoredFlyerDto>>(this.url + '/' + id, input);
   }
 
-  delete(id: string) {
-    return this.http.delete<ApiResponseDto<StoredFlyerDto>>(this.url + '/' + id);
+  delete({ _id: id, revision }: CatalogRecord) {
+    return this.http.delete<ApiResponseDto<StoredFlyerDto>>(this.url + '/' + id, { body: { revision } });
   }
 }

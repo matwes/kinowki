@@ -13,6 +13,7 @@ import { apiErrorMessage } from '../../core/errors/api-error';
 import { fieldClasses } from '../../shared/dialogs/field-classes';
 import { injectSubmission } from '../../shared/dialogs/submission';
 import { ListErrorComponent } from '../../shared/list/list-error.component';
+import { optionalValue } from '../../shared/utils/optional-value';
 import { UnmarkedFlyersComponent } from './unmarked-flyers.component';
 
 @Component({
@@ -56,7 +57,7 @@ export class UserSettingsComponent implements OnDestroy {
   readonly form = form(
     this.draft,
     (path) => {
-      readonly(path, () => !this.settings.hasValue() || this.profile.saving());
+      readonly(path, { when: () => !this.settings.hasValue() || this.profile.saving() });
       disabled(path.email);
       required(path.name);
       pattern(path.name, /\S/);
@@ -74,10 +75,11 @@ export class UserSettingsComponent implements OnDestroy {
   private async save() {
     if (!this.settings.hasValue() || !this.form().dirty()) return;
     const { name, email, city } = this.draft();
-    const changes = { name: name.trim(), city: city.trim() };
+    const changes = { name: name.trim(), city: optionalValue(city.trim(), this.settings.value().city) };
     await this.profile.submit(this.users.updateMe(changes), () => {
+      this.settings.set({ ...changes, email });
       this.session.updateProfile(changes);
-      this.form().reset({ ...changes, email });
+      this.form().reset({ ...changes, city: changes.city ?? '', email });
       this.saved.set(true);
       clearTimeout(this.savedTimer);
       this.savedTimer = setTimeout(() => this.saved.set(false), 5000);

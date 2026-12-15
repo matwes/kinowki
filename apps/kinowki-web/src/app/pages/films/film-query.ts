@@ -1,8 +1,5 @@
-import { genreMap, type FilmQueryDto } from '@kinowki/shared';
+import { filmLetters, genreMap, type FilmQueryDto } from '@kinowki/shared';
 import { offset, searchText, type QueryParams } from '../../shared/list/list-query';
-import { letters } from './letters';
-
-export const filmLetters = ['#', ...letters];
 
 export function readFilmQuery(params: QueryParams): FilmQueryDto {
   const letter = params.get('l')?.toUpperCase();

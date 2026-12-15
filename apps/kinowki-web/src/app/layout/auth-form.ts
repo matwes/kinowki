@@ -6,7 +6,12 @@ import type { ApiErrorCode } from '@kinowki/shared';
 import { apiErrorMessage } from '../core/errors/api-error';
 import { injectSubmission } from '../shared/dialogs/submission';
 
-type LoginAction = 'register' | 'forgot-password';
+export interface EmailLinkRequest {
+  type: 'forgot-password' | 'resend-activation';
+  email: string;
+}
+
+export type LoginAction = 'register' | EmailLinkRequest;
 
 export function injectAuthForm(fallback: string, messages?: Partial<Record<ApiErrorCode, string>>) {
   const ref = inject(DynamicDialogRef);

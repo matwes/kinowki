@@ -24,6 +24,7 @@ describe('Local flyer updates', () => {
     const other = { ...flyer, _id: 'other' };
     const film: FilmWithReleasesDto = {
       _id: 'film',
+      revision: 0,
       title: 'Film',
       firstLetter: 'F',
       year: 2026,
@@ -31,6 +32,7 @@ describe('Local flyer updates', () => {
       flyerCount: 3,
       releases: ['a', 'b', 'c'].map((_id) => ({
         _id,
+        revision: 0,
         film: 'film',
         date: '2026-03-01',
         releaseType: 1,

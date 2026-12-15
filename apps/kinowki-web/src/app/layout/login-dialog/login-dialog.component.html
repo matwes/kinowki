@@ -29,7 +29,13 @@
         label="Zapomniałem hasła"
         variant="text"
         [disabled]="dialog.saving()"
-        (onClick)="dialog.close('forgot-password')" />
+        (onClick)="dialog.close({ type: 'forgot-password', email: form.email().value() })" />
+      <p-button
+        label="Wyślij ponownie link aktywacyjny"
+        type="button"
+        variant="text"
+        [disabled]="dialog.saving()"
+        (onClick)="dialog.close({ type: 'resend-activation', email: form.email().value() })" />
     </div>
     <div class="field col-12 text-center text-300 my-3">
       Nie masz jeszcze konta?

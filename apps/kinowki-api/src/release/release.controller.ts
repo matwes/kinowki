@@ -12,7 +12,7 @@ import type {
 import { OptionalUser } from '../auth/current-user';
 import { AdminGuard } from '../utils/admin.guard';
 import { BodySchema, QuerySchema } from '../validation/request-validation';
-import { releaseQuery, releaseBodies, releaseOptionsQuery } from '../validation/schemas';
+import { deleteCatalogBody, releaseQuery, releaseBodies, releaseOptionsQuery } from '../validation/schemas';
 import { ReleaseService } from './release.service';
 
 @Controller('release')
@@ -55,7 +55,8 @@ export class ReleaseController {
 
   @Delete(':id')
   @UseGuards(AdminGuard)
-  async delete(@Param('id') id: string) {
-    return { message: 'release deleted successfully', data: await this.releaseService.delete(id) };
+  @BodySchema(deleteCatalogBody)
+  async delete(@Param('id') id: string, @Body() body: z.infer<typeof deleteCatalogBody>) {
+    return { message: 'release deleted successfully', data: await this.releaseService.delete(id, body.revision) };
   }
 }

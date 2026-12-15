@@ -1,4 +1,6 @@
 export * from './api-error.dto';
+export * from './auth.dto';
+export * from './catalog.dto';
 export * from './distributor.dto';
 export * from './film-group.dto';
 export * from './film.dto';

@@ -1,6 +1,8 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
 
+import { type UserRole, userRoles } from '@kinowki/shared';
+
 export type UserDocument = HydratedDocument<User>;
 
 @Schema()
@@ -17,11 +19,14 @@ export class User {
   @Prop({ type: String })
   city?: string | null;
 
-  @Prop({ required: true })
-  role!: string;
+  @Prop({ type: String, enum: userRoles, required: true })
+  role!: UserRole;
 
   @Prop({ default: false })
   isActive?: boolean;
+
+  @Prop({ default: false, select: false })
+  activationPending?: boolean;
 
   @Prop({ type: Number, default: 0, select: false })
   sessionVersion!: number;

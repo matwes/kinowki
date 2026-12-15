@@ -5,14 +5,13 @@ import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { TableModule } from '@openng/optimus-ui/table';
 import type { Observable } from 'rxjs';
 
-import type { NamedQueryDto, PageDto } from '@kinowki/shared';
+import type { CatalogRecord, NamedQueryDto, PageDto } from '@kinowki/shared';
 import { ListErrorComponent } from './list-error.component';
 import { readNamedQuery, writeNamedQuery } from './list-query';
 import { listRoute } from './list-route';
 import { pagedList, trackById } from './list-state';
 
-interface NamedItem {
-  _id: string;
+interface NamedItem extends CatalogRecord {
   name: string;
 }
 

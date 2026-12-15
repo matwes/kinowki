@@ -17,7 +17,7 @@ describe('Editing a flyer status', () => {
 
   it('skips unchanged entries and sends only the note when clearing it', () => {
     expect(statusChange(existing, HAVE, ' old ')).toBeNull();
-    expect(statusChange(existing, HAVE, ' ')).toEqual({ id: 'record', input: { note: '' } });
+    expect(statusChange(existing, HAVE, ' ')).toEqual({ id: 'record', input: { note: null } });
   });
 
   it('preserves the note on a status change and keeps the record ID out of the body', () => {

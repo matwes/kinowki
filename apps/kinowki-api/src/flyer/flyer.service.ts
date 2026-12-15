@@ -2,18 +2,13 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type FilterQuery, Model, type PipelineStage, Types } from 'mongoose';
 
-import type {
-  CreateFlyerDto,
-  FlyerHighlightDto,
-  FlyerQueryDto,
-  FlyerWithStatusesDto,
-  PageParams,
-  StoredFlyerDto,
-  UpdateFlyerDto,
-} from '@kinowki/shared';
+import type { CreateFlyerDto, FlyerQueryDto, PageParams, UpdateFlyerDto } from '@kinowki/shared';
 
+import { toFlyerDetails, toHighlight, toStoredFlyer } from '../catalog-read/catalog-dto';
+import type { FlyerDetailsRow, HighlightRow } from '../catalog-read/catalog.types';
 import { CatalogWrites, type WriteSession } from '../catalog-write/catalog-writes';
 import { FlyerMetadataService } from '../catalog-write/flyer-metadata.service';
+import { atRevision, missingOrChanged } from '../catalog-write/revision';
 import { requireReferences } from '../catalog-write/reference-ids';
 import { DistributorStatsService } from '../distributor/distributor-stats.service';
 import { releaseLink } from '../release/release-link';
@@ -58,7 +53,7 @@ const releaseDetails = orderedLookup('releases', [
   },
   { $set: { film: { $ifNull: [{ $first: '$film' }, null] } } },
   ...orderedLookup('distributors', [{ $project: { name: 1, flyerProbability: 1 } }]),
-  { $project: { date: 1, film: 1, distributors: 1, note: 1, releaseType: 1 } },
+  { $project: { revision: 1, date: 1, film: 1, distributors: 1, note: 1, releaseType: 1 } },
 ]);
 const tags = orderedLookup('tags', [{ $project: { name: 1 } }]);
 
@@ -73,12 +68,13 @@ export class FlyerService {
     private readonly writes: CatalogWrites
   ) {}
 
-  get(id: string) {
-    return this.model
+  async get(id: string) {
+    const row = await this.model
       .findById(id)
-      .lean<StoredFlyerDto>()
+      .lean()
       .orFail(() => new NotFoundException())
       .exec();
+    return toStoredFlyer(row);
   }
 
   private checkTags(ids: string[] | undefined, session: WriteSession) {
@@ -96,50 +92,51 @@ export class FlyerService {
       const metadata = await this.metadata.forNewFlyer(input, session);
       const saved = await new this.model({ ...input, ...metadata }).save({ session });
       await this.stats.forFlyer(saved.releases, session);
-      return saved.toObject<StoredFlyerDto>();
+      return toStoredFlyer(saved.toObject());
     });
   }
 
-  update(id: string | Types.ObjectId, input: UpdateFlyerDto) {
+  update(id: string | Types.ObjectId, { revision, ...input }: UpdateFlyerDto) {
     return this.writes.run(async (session) => {
       await this.checkTags(input.tags, session);
       const attributes = { ...input };
       delete attributes.releases;
       const update = await this.metadata.forEdit(id, input, session);
       const saved = await this.model
-        .findByIdAndUpdate(
-          id,
-          { $set: { ...attributes, ...update.fields } },
+        .findOneAndUpdate(
+          atRevision(id, revision),
+          { $set: { ...attributes, ...update.fields }, $inc: { revision: 1 } },
           { new: true, runValidators: true, session }
         )
-        .lean<StoredFlyerDto>()
+        .lean()
         .exec();
-      if (!saved) throw new NotFoundException('Nie znaleziono ulotki.');
+      if (!saved) return missingOrChanged(this.model, id, session);
       await this.metadata.syncNames([update], session);
       await this.stats.forFlyer(update.changedReleases, session);
-      return saved;
+      return toStoredFlyer(saved);
     });
   }
 
-  delete(id: string | Types.ObjectId) {
+  delete(id: string | Types.ObjectId, revision: number) {
     return this.writes.run(async (session) => {
-      const deleted = await this.model.findByIdAndDelete(id, { session }).lean<StoredFlyerDto>().exec();
-      if (!deleted) throw new NotFoundException('Nie znaleziono ulotki.');
+      const deleted = await this.model.findOneAndDelete(atRevision(id, revision), { session }).lean().exec();
+      if (!deleted) return missingOrChanged(this.model, id, session);
       await this.statuses.deleteMany({ flyer: id }, { session }).exec();
       await this.stats.forFlyer(deleted.releases, session);
-      return deleted;
+      return toStoredFlyer(deleted);
     });
   }
 
-  getHighlights() {
-    return this.model
-      .aggregate<FlyerHighlightDto>([
+  async getHighlights() {
+    const rows = await this.model
+      .aggregate<HighlightRow>([
         { $match: { highlight: true } },
         { $sort: { createdAt: -1, _id: 1 } },
         ...orderedLookup('releases', releaseLink),
         { $project: { images: { $slice: [{ $ifNull: ['$images', []] }, 1] }, releases: { $slice: ['$releases', 1] } } },
       ])
       .exec();
+    return rows.map(toHighlight);
   }
 
   async getPage(
@@ -166,7 +163,7 @@ export class FlyerService {
     return { data, totalRecords };
   }
 
-  private getAllWithReleases(
+  private async getAllWithReleases(
     { first, rows }: PageParams,
     filters: FilterQuery<Flyer>,
     sort: Record<string, 1 | -1>,
@@ -174,8 +171,8 @@ export class FlyerService {
   ) {
     // Mongoose does not cast IDs in aggregation stages.
     const match = filters.tags ? { ...filters, tags: new Types.ObjectId(filters.tags) } : filters;
-    return this.model
-      .aggregate<FlyerWithStatusesDto>([
+    const result = await this.model
+      .aggregate<FlyerDetailsRow>([
         { $match: match },
         { $sort: { ...sort, _id: 1 } },
         { $skip: first },
@@ -186,5 +183,6 @@ export class FlyerService {
       ])
       .collation({ locale: 'pl', strength: 1 })
       .exec();
+    return result.map(toFlyerDetails);
   }
 }

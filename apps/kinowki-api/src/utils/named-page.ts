@@ -1,13 +1,36 @@
-import type { Model, Types } from 'mongoose';
+import type { ClientSession, Model, Types } from 'mongoose';
 
 import type { NamedQueryDto } from '@kinowki/shared';
 
+import { atRevision, missingOrChanged } from '../catalog-write/revision';
 import { getRegex } from './regex';
 
+export function toNamedDto({ _id, name, revision }: { _id: Types.ObjectId; name: string; revision?: number }) {
+  return { _id: _id.toString(), name, revision: revision ?? 0 };
+}
+
+export async function rename<T extends { name: string }>(
+  model: Model<T>,
+  id: string,
+  { name, revision }: { name: string; revision: number },
+  session?: ClientSession
+) {
+  const row = await model
+    .findOneAndUpdate(
+      atRevision(id, revision),
+      { $set: { name }, $inc: { revision: 1 } },
+      { new: true, runValidators: true, session }
+    )
+    .lean<T & { _id: Types.ObjectId }>()
+    .exec();
+  return row ?? missingOrChanged(model, id, session);
+}
+
 // Tags, groups and distributors share Polish sorting and a stable tie breaker.
-export async function namedPage<T extends { name: string }>(
+export async function namedPage<T extends { name: string }, Dto>(
   model: Model<T>,
   { name, first, rows }: NamedQueryDto,
+  toDto: (row: T & { _id: Types.ObjectId }) => Dto,
   sort: Record<string, 1 | -1> = { name: 1 }
 ) {
   const filters = name ? { name: getRegex(name) } : {};
@@ -22,5 +45,5 @@ export async function namedPage<T extends { name: string }>(
       .exec(),
     model.countDocuments(filters).exec(),
   ]);
-  return { data: data.map((row) => ({ ...row, _id: row._id.toString() })), totalRecords };
+  return { data: data.map(toDto), totalRecords };
 }

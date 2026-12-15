@@ -11,7 +11,7 @@ import { fieldClasses } from '../../shared/dialogs/field-classes';
 import { LogoComponent } from '../logo';
 import { NewPasswordFieldsComponent } from '../new-password-fields.component';
 
-const duplicateEmail = 'Użytkownik o podanym adresie e-mail już istnieje';
+const duplicateRegistration = 'Nazwa użytkownika lub adres e-mail są już zajęte.';
 
 @Component({
   selector: 'app-register-dialog',
@@ -31,8 +31,10 @@ const duplicateEmail = 'Użytkownik o podanym adresie e-mail już istnieje';
 export class RegisterDialogComponent {
   private readonly api = inject(AuthApiService);
   readonly dialog = injectAuthForm('Wystąpił błąd podczas rejestracji', {
-    CONFLICT: duplicateEmail,
-    DUPLICATE_KEY: duplicateEmail,
+    CONFLICT: duplicateRegistration,
+    DUPLICATE_KEY: duplicateRegistration,
+    SERVICE_UNAVAILABLE:
+      'Nie udało się potwierdzić rejestracji. Jeśli nie otrzymasz wiadomości, poproś o nowy link aktywacyjny.',
   });
 
   readonly form = form(

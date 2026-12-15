@@ -15,7 +15,8 @@ export const sessionInterceptor: HttpInterceptorFn = (req, next) => {
         if (
           error instanceof HttpErrorResponse &&
           error.status === 401 &&
-          req.url !== environment.apiUrl + '/auth/login'
+          req.url !== environment.apiUrl + '/auth/login' &&
+          req.url !== environment.apiUrl + '/auth/check'
         ) {
           expire();
         }

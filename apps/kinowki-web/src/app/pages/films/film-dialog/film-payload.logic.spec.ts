@@ -16,7 +16,6 @@ describe('Film editor payload', () => {
     expect(result).toStrictEqual({
       title: 'Łowca',
       originalTitle: 'Hunter',
-      firstLetter: 'Ł',
       year: 2026,
       genres: [1, 3],
       releases: [
@@ -41,12 +40,13 @@ describe('Film editor payload', () => {
       [{ _id: 'clear', note: 'before' }, { _id: 'empty' }]
     );
     expect(result?.releases?.[0]).not.toHaveProperty('note');
-    expect(result?.releases?.[1]).toHaveProperty('note', '');
+    expect(result?.releases?.[1]).toHaveProperty('note', null);
   });
 
-  it('supports a film without releases and the fallback alphabet groups', () => {
-    expect(filmPayload({ ...film, title: 'Été', releases: [] })).toMatchObject({ firstLetter: 'E', releases: [] });
-    expect(filmPayload({ ...film, title: '12', releases: [] })?.firstLetter).toBe('#');
+  it('keeps an explicit original title reset on a film without releases', () => {
+    const input = filmPayload({ ...film, originalTitle: null, releases: [] });
+    expect(input).toMatchObject({ originalTitle: null, releases: [] });
+    expect(input).not.toHaveProperty('firstLetter');
   });
 
   it('never sends an incomplete release or whitespace title', () => {

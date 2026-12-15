@@ -1,6 +1,7 @@
 @let email = form.email();
 <form class="p-1" [formRoot]="form">
   <app-logo class="block ml-3" />
+  <p class="text-center">{{ activation ? 'Ponowna wysyłka linku aktywacyjnego' : 'Resetowanie hasła' }}</p>
   <div class="formgrid grid m-2">
     <div class="field col-12">
       <p-iftalabel>

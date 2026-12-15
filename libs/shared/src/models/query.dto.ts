@@ -31,3 +31,7 @@ export interface UserFlyerQueryDto extends PageParams {
   user: string;
   state: UserFlyerFilter;
 }
+
+export interface ReleaseOptionsQueryDto extends PageParams {
+  film: string;
+}

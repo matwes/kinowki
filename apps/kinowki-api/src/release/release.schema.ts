@@ -5,6 +5,9 @@ export type ReleaseDocument = HydratedDocument<Release>;
 
 @Schema()
 export class Release {
+  @Prop({ type: Number, default: 0 })
+  revision?: number;
+
   @Prop({ required: true, index: true })
   date!: string;
 
@@ -17,8 +20,8 @@ export class Release {
   @Prop({ required: true })
   releaseType!: number;
 
-  @Prop()
-  note?: string;
+  @Prop({ type: String })
+  note?: string | null;
 }
 
 export const ReleaseSchema = SchemaFactory.createForClass(Release)

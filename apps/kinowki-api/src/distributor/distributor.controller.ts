@@ -5,7 +5,7 @@ import type { CreateDistributorDto, DistributorDto, PageResponseDto, UpdateDistr
 
 import { AdminGuard } from '../utils/admin.guard';
 import { BodySchema, QuerySchema } from '../validation/request-validation';
-import { namedQuery, namedBodies } from '../validation/schemas';
+import { deleteCatalogBody, namedQuery, namedBodies } from '../validation/schemas';
 import { DistributorService } from './distributor.service';
 
 @Controller('distributor')
@@ -42,7 +42,11 @@ export class DistributorController {
 
   @Delete(':id')
   @UseGuards(AdminGuard)
-  async delete(@Param('id') id: string) {
-    return { message: 'distributor deleted successfully', data: await this.distributorService.delete(id) };
+  @BodySchema(deleteCatalogBody)
+  async delete(@Param('id') id: string, @Body() body: z.infer<typeof deleteCatalogBody>) {
+    return {
+      message: 'distributor deleted successfully',
+      data: await this.distributorService.delete(id, body.revision),
+    };
   }
 }

@@ -33,7 +33,7 @@ export class TagsComponent {
       header: 'Usuń tag',
       message: `Czy usunąć tag „${item.name}”? Tag zostanie odpięty od wszystkich ulotek.`,
       success: `Usunięto tag „${item.name}”`,
-      request: this.api.delete(item._id),
+      request: this.api.delete(item),
       onDeleted: this.table().list.reload,
     });
   }
