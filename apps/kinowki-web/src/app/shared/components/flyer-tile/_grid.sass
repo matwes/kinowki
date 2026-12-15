@@ -20,7 +20,20 @@
   gap: 0
   overflow: clip
 
-  // Each tile draws its separators outside its top and left edges.
-  // Clipping the grid removes the first row and column's outer lines.
+  // The grid clips the top and right separators at its outer edges.
   .slot
-    box-shadow: -1px 0 var(--grid-line), 0 -1px var(--grid-line)
+    box-shadow: 1px 0 var(--grid-line), 0 -1px var(--grid-line)
+
+    // Continue the separator above a partial last row through the empty columns.
+    &:last-child
+      position: relative
+
+      &::after
+        content: ''
+        position: absolute
+        top: -1px
+        left: 100%
+        width: 100vw
+        height: 1px
+        background: var(--grid-line)
+        pointer-events: none
