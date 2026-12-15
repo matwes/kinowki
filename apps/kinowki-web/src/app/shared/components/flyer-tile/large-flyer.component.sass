@@ -1,0 +1,118 @@
+:host
+  // Align scans and controls within each row even with multiple releases or long notes.
+  display: grid
+  grid-row: span 4
+  grid-template-rows: subgrid
+  grid-template-columns: minmax(0, 1fr)
+  padding-inline: 10px
+  text-align: center
+  overflow-wrap: anywhere
+  font-variant-numeric: tabular-nums
+
+  &:hover
+    background: color-mix(in srgb, currentColor 2%, transparent)
+
+header
+  display: grid
+  align-content: center
+  gap: 6px
+  padding: 12px 6px 10px
+  font-weight: 600
+  font-size: 14px
+  line-height: 18px
+  text-wrap: balance
+
+.release
+  color: var(--p-text-muted-color)
+  font-size: 12px
+  font-weight: 400
+  line-height: 16px
+
+.scans
+  --scan-gap: 3px
+  container-type: var(--scan-container, inline-size)
+  display: grid
+  place-items: center
+  width: min(100%, 400px)
+  justify-self: center
+
+  // Keep the A6 pair inside whichever dimension is limiting.
+  app-flyer-scans
+    width: min(100cqw, 100cqh * 210 / 148 + var(--scan-gap))
+    height: min(100cqh, (100cqw - var(--scan-gap)) * 148 / 210)
+
+app-flyer-metadata
+  align-self: center
+  padding-top: 8px
+
+.actions
+  container-type: inline-size
+  display: grid
+  grid-template-columns: 1fr auto 1fr
+  align-items: center
+  gap: 4px
+  padding-block: 6px
+
+app-user-flyer-status-button
+  --action-height: 32px
+  --action-width: 32px
+  --action-icon: 16px
+  justify-self: start
+
+app-flyer-users-popover
+  position: absolute
+
+button
+  display: flex
+  align-items: center
+  justify-content: center
+  height: 32px
+  min-width: 28px
+  border: none
+  border-radius: 6px
+  color: inherit
+  background: transparent
+  font-size: 13px
+  padding: 0
+  cursor: pointer
+
+  .pi
+    font-size: 13px
+
+  &:is(:hover, :focus-visible):enabled
+    background: var(--p-surface-800)
+
+  &:disabled
+    opacity: .5
+    cursor: default
+
+.users
+  grid-column: 2
+
+  span
+    display: flex
+    align-items: center
+    gap: 5px
+    padding-inline: 8px
+
+    + span
+      border-left: 1px solid var(--p-content-border-color)
+
+  .pi
+    color: var(--p-text-muted-color)
+
+.admin
+  display: flex
+  justify-self: end
+  color: var(--p-text-muted-color)
+
+  .pi-trash
+    color: var(--p-red-400)
+
+@media (hover: hover) and (pointer: fine)
+  :host:not(:hover):not(:focus-within) .admin
+    opacity: 0
+
+@container (max-width: 280px)
+  .users span
+    padding-inline: 4px

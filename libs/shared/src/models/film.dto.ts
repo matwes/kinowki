@@ -28,7 +28,7 @@ export interface FilmDto extends CreateFilmDto, CatalogRecord {
 }
 
 export type CatalogFilmDto = Omit<FilmDto, 'description'>;
-export type FilmSummaryDto = Pick<FilmDto, '_id' | 'title' | 'originalTitle' | 'year' | 'imdb'>;
+export type FilmSummaryDto = Pick<FilmDto, '_id' | 'title' | 'originalTitle' | 'year' | 'imdb' | 'genres'>;
 
 export interface FilmWithReleasesDto extends CatalogFilmDto {
   releases: FilmReleaseDto[];

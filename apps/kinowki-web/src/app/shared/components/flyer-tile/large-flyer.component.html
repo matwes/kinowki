@@ -1,0 +1,50 @@
+@let item = flyer();
+<header>
+  @for (release of releases(); track release._id) {
+    <div>
+      @if (release.film) {
+        <a class="film-link" [routerLink]="['/film', release.film._id]">{{ release.film.title }}</a>
+      } @else {
+        Brak filmu
+      }
+      <div class="release">
+        <time>{{ release.date | releaseDate: 'short' }}</time>
+        {{ release.distributorsLabel }}
+        @if (release.note) {
+          <i> ({{ release.note }})</i>
+        } @else if (release.releaseType === 6) {
+          <i> (wycofana)</i>
+        }
+      </div>
+    </div>
+  } @empty {
+    {{ item.filterName || 'Brak filmu' }}
+  }
+</header>
+<div class="scans">
+  <app-flyer-scans [images]="item.images" size="large" [orientation]="item.orientation" />
+</div>
+<app-flyer-metadata [flyer]="item" [summary]="true" />
+<div class="actions">
+  <app-user-flyer-status-button *appVisibleTo="'member'" [flyer]="item" (statusChanged)="statusChanged.emit($event)" />
+  <button
+    type="button"
+    class="users"
+    aria-label="Pokaż użytkowników według statusu"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="users.popover.visible()"
+    (click)="users.toggle($event)">
+    <span><i class="pi pi-check"></i>{{ item.have.length }}</span>
+    <span><i class="pi pi-arrow-right-arrow-left"></i>{{ item.trade.length }}</span>
+    <span><i class="pi pi-search"></i>{{ item.want.length }}</span>
+  </button>
+  <div class="admin" *appVisibleTo="'admin'">
+    <button type="button" aria-label="Edytuj ulotkę" [disabled]="editDisabled()" (click)="edit.emit()">
+      <i class="pi pi-pencil"></i>
+    </button>
+    <button type="button" aria-label="Usuń ulotkę" (click)="remove.emit()">
+      <i class="pi pi-trash"></i>
+    </button>
+  </div>
+  <app-flyer-users-popover #users [flyer]="item" />
+</div>

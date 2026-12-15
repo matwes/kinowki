@@ -16,7 +16,7 @@ test('saving a status updates both release rows without fetching the list again'
     {
       status: 201,
       json: {
-        data: { ...payload, _id: '9'.repeat(24), user: user._id, flyerName: flyer.sortName },
+        data: { ...payload, _id: '9'.repeat(24), user: user._id, flyerName: flyer.filterName },
         statuses: { have: [user._id, partner._id], trade: [], want: [] },
       },
     }
@@ -26,7 +26,7 @@ test('saving a status updates both release rows without fetching the list again'
   await expect(draft.getByRole('alert')).toBeVisible();
   await expect(draft.locator('textarea')).toHaveValue(' Moja notatka ');
   await save.click();
-  await expect(page.locator('app-flyer .badge.status-have')).toHaveCount(2);
+  await expect(page.locator('app-flyer-tile [data-status="status-have"]')).toHaveCount(2);
   expect(api.calls('POST /user-flyer').map((request) => request.postDataJSON())).toEqual([payload, payload]);
 
   await buttons.last().click();
@@ -36,7 +36,7 @@ test('saving a status updates both release rows without fetching the list again'
   expect(api.calls('GET /release')).toHaveLength(1);
   expect(api.calls('GET /user/names')).toHaveLength(0);
 
-  for (const button of await page.locator('app-user-flyer-user-statuses-button button').all()) {
+  for (const button of await page.locator('app-flyer-tile .users').all()) {
     await expect(button).toHaveText('2');
     await button.click();
     await expect(page.locator('.flyer-users')).toContainText(partner.name);

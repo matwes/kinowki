@@ -1,15 +1,10 @@
-import type { CatalogFlyerDto, FilmWithReleasesDto, SavedFlyerStatusDto } from '@kinowki/shared';
+import type { SmallFlyerDto, FilmWithReleasesDto, SavedFlyerStatusDto } from '@kinowki/shared';
 
 import { applyFlyerUpdate, updateFilm, updateFlyer } from './flyer-updates';
 
-const flyer: CatalogFlyerDto = {
+const flyer: SmallFlyerDto = {
   _id: 'shared',
-  sortDate: '2026-03-01',
-  sortName: 'Flyer',
-  releases: ['a', 'b'],
-  kind: 1,
   images: [],
-  tags: [],
   have: [],
   trade: ['me'],
   want: ['other'],

@@ -2,9 +2,11 @@
 @let showDate = showReleaseDate();
 
 <div class="badge">
-  <i class="mr-2" [class]="releaseType() | releaseTypeIcon"></i>
+  @if (showTypeIcon()) {
+    <i class="mr-2" [class]="releaseType() | releaseTypeIcon"></i>
+  }
   @if (showDate) {
-    <span class="badge-date">{{ date() }}</span>
+    <span class="badge-date" [title]="releaseTypes[releaseType()]">{{ date() }}</span>
     @if (distributorName) {
       <span> | </span>
     }

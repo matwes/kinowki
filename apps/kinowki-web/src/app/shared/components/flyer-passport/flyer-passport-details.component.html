@@ -1,0 +1,55 @@
+<header>
+  Paszport ulotki
+  <button type="button" aria-label="Zamknij paszport" #closeButton (click)="closeRequested.emit()">
+    <i class="pi pi-times" aria-hidden="true"></i>
+  </button>
+</header>
+<div class="content">
+  @if (error(); as message) {
+    <app-list-error [message]="message" (retry)="passport.reload()" />
+  } @else if (passport.value(); as item) {
+    @for (release of item.releases; track release._id) {
+      <section>
+        @if (release.film; as film) {
+          <div class="title">
+            <a class="film-link" [routerLink]="['/film', film._id]">{{ film.title }}</a>
+            @if (film.year) {
+              <span class="muted">({{ film.year }})</span>
+            }
+          </div>
+          @if (film.originalTitle && film.originalTitle !== film.title) {
+            <div class="muted">{{ film.originalTitle }}</div>
+          }
+        } @else {
+          <div class="title">Brak filmu</div>
+        }
+        <div class="release">
+          <i class="pi pi-calendar" title="Premiera" aria-hidden="true"></i>
+          <time>{{ release.date | releaseDate: 'short' }}</time>
+          @if (releaseTypes[release.releaseType]; as type) {
+            <span class="muted"> · {{ type }}</span>
+          }
+        </div>
+        @if (release.distributors.length) {
+          <div>
+            <i class="pi pi-building" title="Dystrybutor" aria-hidden="true"></i>
+            @for (distributor of release.distributors; track distributor._id) {
+              {{ distributor.name }}{{ $last ? '' : ', ' }}
+            }
+          </div>
+        }
+        @if (release.note) {
+          <div class="muted">
+            <i class="pi pi-comment" title="Komentarz do premiery" aria-hidden="true"></i>
+            {{ release.note }}
+          </div>
+        }
+      </section>
+    } @empty {
+      <section class="muted">Brak powiązanych premier</section>
+    }
+    <app-flyer-metadata [flyer]="item" />
+  } @else {
+    <div role="status" class="muted">Ładowanie…</div>
+  }
+</div>

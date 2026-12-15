@@ -112,11 +112,12 @@
           (onClick)="openFlyerDialog()" />
       </div>
     </ng-template>
-    <ng-template #list let-flyers>
+    <ng-template #list>
       <div class="flyer-grid">
-        @for (flyer of flyers; track flyer._id) {
-          <app-flyer-card
-            [item]="flyer"
+        @for (flyer of flyersPage.state().data; track flyer._id) {
+          <app-large-flyer
+            class="slot"
+            [flyer]="flyer"
             [editDisabled]="tagsUnavailable()"
             (edit)="openFlyerDialog(flyer)"
             (remove)="deleteFlyer(flyer)"

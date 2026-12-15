@@ -4,14 +4,12 @@ import { fromEvent } from 'rxjs';
 
 import { FlyerApiService } from '../../core/api';
 import { SessionService } from '../../core/auth/session.service';
-import { FlyerTileComponent } from '../../shared/components/flyer-tile/flyer-tile.component';
+import { FlyerTileComponent, type TileSize } from '../../shared/components/flyer-tile/flyer-tile.component';
 import { flyerStatusSubmissions } from '../../shared/components/user-flyer-status-button';
 import { ListErrorComponent, listState, queryRoute } from '../../shared/list';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
 import { type CollectionQuery, collectionStats, collectionView, readCollection, writeCollection } from './collection';
 import { CollectionHeaderComponent } from './collection-header.component';
-
-const densityKey = 'collection-density';
 
 function readPreference(key: string) {
   try {
@@ -40,14 +38,16 @@ export class CollectionComponent {
   private readonly viewport = viewChild.required<ElementRef<HTMLElement>>('viewport');
   private readonly header = viewChild.required('header', { read: ElementRef<HTMLElement> });
   private readonly mobile = matchMedia('(max-width: 760px), (max-height: 500px) and (pointer: coarse)');
-  private readonly sortKey = 'collection-sort:' + inject(SessionService).userId();
+  private readonly userId = inject(SessionService).userId();
+  private readonly sortKey = 'collection-sort:' + this.userId;
+  private readonly sizeKey = 'collection-density:' + this.userId;
   readonly route = queryRoute((params) => readCollection(params, readPreference(this.sortKey)), writeCollection, 200);
   private readonly year = computed(() => this.route.query().year);
   readonly collection = listState(() => this.api.getCollection(this.year()), updateFlyer);
   readonly statusFor = flyerStatusSubmissions(this.collection.saved);
   readonly stats = computed(() => collectionStats(this.collection.state().data));
   readonly results = computed(() => collectionView(this.collection.state().data, this.route.query()));
-  readonly compact = signal(readPreference(densityKey) === 'compact');
+  readonly size = signal<TileSize>(readPreference(this.sizeKey) === 'small' ? 'small' : 'medium');
   readonly collapsed = signal(false);
 
   constructor() {
@@ -67,9 +67,9 @@ export class CollectionComponent {
       .subscribe(() => this.collapsed.set(false));
   }
 
-  density(compact: boolean) {
-    this.compact.set(compact);
-    savePreference(densityKey, compact ? 'compact' : 'standard');
+  resize(size: TileSize) {
+    this.size.set(size);
+    savePreference(this.sizeKey, size);
   }
 
   changeQuery(patch: Partial<CollectionQuery>) {

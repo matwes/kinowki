@@ -7,7 +7,7 @@ describe('Editing a flyer status', () => {
   const flyer = { _id: 'flyer' };
   const existing = {
     ...flyer,
-    userFlyer: { _id: 'record', user: 'user', flyer: flyer._id, status: HAVE, note: 'old', flyerName: 'Film' },
+    userFlyer: { _id: 'record', user: 'user', status: HAVE, note: 'old' },
   };
 
   it('creates status zero for a new flyer and ignores an empty selection', () => {

@@ -1,7 +1,6 @@
 import { Component, linkedSignal, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { form, FormField } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
 import { ConfirmationService } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
@@ -11,15 +10,13 @@ import { MultiSelectModule } from '@openng/optimus-ui/multiselect';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { TableModule } from '@openng/optimus-ui/table';
-import { TagModule } from '@openng/optimus-ui/tag';
 
 import { filmLetters, type FilmQueryDto, type FilmWithReleasesDto, genres } from '@kinowki/shared';
 import { FilmApiService } from '../../core/api';
 import { trackById, ListErrorComponent, listRoute, pagedList } from '../../shared/list';
 import { DistributorBadgeComponent } from '../../shared/components/distributor-badge';
-import { FlyerComponent } from '../../shared/components/flyer';
-import { GenreNamePipe } from '../../shared/pipes/genre-name';
-import { ImdbPipe } from '../../shared/pipes/imdb';
+import { FilmSummaryComponent } from '../../shared/components/film-summary/film-summary.component';
+import { ReleaseFlyersComponent } from '../../shared/components/flyer-tile/release-flyers.component';
 import { OptimusFieldDirective } from '../../shared/directives/optimus-field.directive';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
@@ -35,19 +32,16 @@ import { readFilmQuery, writeFilmQuery } from './film-query';
     ButtonModule,
     ConfirmDialogModule,
     DistributorBadgeComponent,
-    FlyerComponent,
+    FilmSummaryComponent,
+    ReleaseFlyersComponent,
     FormField,
-    GenreNamePipe,
-    ImdbPipe,
     InputTextModule,
     ListErrorComponent,
     MultiSelectModule,
     OptimusFieldDirective,
-    RouterLink,
     SelectButtonModule,
     SelectModule,
     TableModule,
-    TagModule,
     VisibleToDirective,
   ],
   providers: [ConfirmationService, DialogService, CatalogDeleteService, FilmDialogService],

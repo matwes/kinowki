@@ -1,5 +1,5 @@
 import type { PipelineStage } from 'mongoose';
-import { catalogFields } from '../flyer/catalog-fields';
+import { exchangeFields } from '../flyer/catalog-fields';
 import { releaseLink } from '../release/release-link';
 import { flyerStatuses } from './flyer-statuses';
 
@@ -16,9 +16,8 @@ export function flyerPage(first: number, rows: number, userId?: string): Pipelin
           { $lookup: { from: 'flyers', localField: 'flyer', foreignField: '_id', as: 'flyer' } },
           { $unwind: '$flyer' },
           { $replaceWith: '$flyer' },
-          { $project: catalogFields },
+          { $project: exchangeFields },
           ...flyerStatuses(userId),
-          { $lookup: { from: 'tags', localField: 'tags', foreignField: '_id', as: 'tags' } },
           {
             $lookup: {
               from: 'releases',

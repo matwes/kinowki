@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
+import { map } from 'rxjs';
 
 import type {
   ApiResponseDto,
@@ -8,23 +9,36 @@ import type {
   CollectionQueryDto,
   CreateFlyerDto,
   FlyerHighlightDto,
+  FlyerPassportDto,
   FlyerQueryDto,
-  FlyerWithStatusesDto,
+  LargeFlyerDto,
   PageResponseDto,
   StoredFlyerDto,
   UpdateFlyerDto,
 } from '@kinowki/shared';
 
 import { apiUrl } from './api-url';
+import { FlyerPassportCache } from './flyer-passport-cache';
 import { allPages, queryParams } from './pagination';
 
 @Service()
 export class FlyerApiService {
   private readonly http = inject(HttpClient);
   private readonly url = apiUrl('flyer');
+  private readonly passports = new FlyerPassportCache();
+
+  getPassport(id: string) {
+    return this.passports.get(id, () =>
+      this.http.get<ApiResponseDto<FlyerPassportDto>>(`${this.url}/${id}/passport`).pipe(map(({ data }) => data))
+    );
+  }
+
+  invalidatePassports() {
+    this.passports.clear();
+  }
 
   getPage(params: FlyerQueryDto) {
-    return this.http.get<PageResponseDto<FlyerWithStatusesDto>>(this.url, { params: queryParams(params) });
+    return this.http.get<PageResponseDto<LargeFlyerDto>>(this.url, { params: queryParams(params) });
   }
 
   getCollection(year: number) {

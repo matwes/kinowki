@@ -1,21 +1,4 @@
-@mixin tiles
-  --card-inset: 7px
-  --scan-gap: 3px
-  display: grid
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--width)), 1fr))
-
-  // Reserve the final height before a deferred tile enters the viewport.
-  // Two A6 sides (105 × 148 mm) share the available width.
-  .slot
-    min-width: 0
-    container-type: inline-size
-    --scan-height: calc((100cqw - 2 * var(--card-inset) - var(--scan-gap)) * 148 / 210)
-    --card-height: calc(2 * var(--card-inset) + var(--scan-height) + var(--details-height) + var(--actions-height))
-
-@mixin compact
-  --width: 144px
-  --details-height: 40px
-  --actions-height: 30px
+@mixin lines
   --grid-line: color-mix(in srgb, currentColor 12%, transparent)
   gap: 0
   overflow: clip
@@ -37,3 +20,36 @@
         height: 1px
         background: var(--grid-line)
         pointer-events: none
+
+@mixin tiles
+  @include lines
+  --width: 144px
+  --details-height: 40px
+  --actions-height: 30px
+  --card-inset: 7px
+  --scan-gap: 3px
+  display: grid
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--width)), 1fr))
+
+  // Reserve the final height before a deferred tile enters the viewport.
+  // Two A6 sides (105 × 148 mm) share the available width.
+  .slot
+    min-width: 0
+    container-type: inline-size
+    --scan-width: min(var(--scan-limit, 100cqw), 100cqw - 2 * var(--card-inset) - var(--controls-space, 0px))
+    --scan-height: calc((var(--scan-width) - var(--scan-gap)) * 148 / 210)
+    --card-height: calc(2 * var(--card-inset) + var(--scan-height) + var(--details-height) + var(--actions-height))
+
+@mixin small
+  --width: 140px
+  --card-inset: 7px
+  --block-inset: 5px
+  --action-width: 40px
+  --action-height: 26px
+  --action-icon: 14px
+  --action-gap: 6px
+  --controls-space: calc(var(--action-width) + var(--action-gap))
+
+  .slot
+    // Keep room for the three controls even when a narrow cell shrinks the scans.
+    --card-height: calc(2 * var(--block-inset) + max(var(--scan-height), 3 * var(--action-height)))

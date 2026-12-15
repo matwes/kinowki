@@ -34,16 +34,14 @@
               [releaseDate]="release.date"
               [releaseNote]="release.note"
               [showReleaseDate]="true" />
-            <div class="flyers">
-              @for (flyer of release.flyers; track flyer._id) {
-                <app-big-flyer [flyer]="flyer" (statusChanged)="films.saved($event)" />
-              } @empty {
-                <div class="no-flyers">
-                  <i class="pi pi-times"></i>
-                  brak ulotek
-                </div>
-              }
-            </div>
+            @if (release.flyers.length) {
+              <app-release-flyers [release]="release" [film]="film" (statusChanged)="films.saved($event)" />
+            } @else {
+              <div class="no-flyers">
+                <i class="pi pi-times"></i>
+                brak ulotek
+              </div>
+            }
           </section>
         }
       </div>

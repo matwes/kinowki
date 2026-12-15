@@ -1,6 +1,7 @@
 import type { CatalogRecord, CatalogRevision } from './catalog.dto';
+import type { FilmSummaryDto } from './film.dto';
 import type { ImageDto } from './image.dto';
-import type { ReleaseLinkDto, ReleaseDto } from './release.dto';
+import type { ReleaseLinkDto, FlyerReleaseDto } from './release.dto';
 import type { TagDto } from './tag.dto';
 import type { FlyerStatusesDto } from './user-flyer.dto';
 
@@ -37,18 +38,30 @@ export interface StoredFlyerDto extends CreateFlyerDto, FlyerMetadata, CatalogRe
   createdAt?: string;
 }
 
-export interface FlyerDto<TRelease = ReleaseDto> extends Omit<StoredFlyerDto, 'releases' | 'tags'> {
-  releases: TRelease[];
+export interface SmallFlyerDto extends Pick<StoredFlyerDto, '_id' | 'images' | 'orientation'>, FlyerStatusesDto {}
+
+export interface MediumFlyerDto extends SmallFlyerDto {
+  film: Pick<FilmSummaryDto, '_id' | 'title'> | null;
+  sortDate: string;
+}
+
+export interface ExchangeFlyerDto extends SmallFlyerDto {
+  releases: ReleaseLinkDto[];
+  sortDate: string;
+}
+
+export interface FlyerPassportDto extends Pick<
+  StoredFlyerDto,
+  '_id' | 'kind' | 'kindNote' | 'note' | 'type' | 'size' | 'orientation'
+> {
+  releases: FlyerReleaseDto[];
   tags: Pick<TagDto, '_id' | 'name'>[];
 }
 
-export type FlyerWithStatusesDto<TRelease = ReleaseDto> = FlyerDto<TRelease> & FlyerStatusesDto;
+export interface FlyerDto
+  extends FlyerPassportDto, Pick<StoredFlyerDto, 'images' | 'revision' | 'highlight' | 'filterName'> {}
 
-export type CatalogFlyerDto = Omit<FlyerWithStatusesDto<string>, 'filterName' | 'highlight' | 'createdAt' | 'revision'>;
-export type FlyerDisplayDto = Omit<CatalogFlyerDto, 'releases'>;
-export interface ExchangeFlyerDto extends FlyerDisplayDto {
-  releases: ReleaseLinkDto[];
-}
+export type LargeFlyerDto = FlyerDto & FlyerStatusesDto;
 
 export interface FlyerHighlightDto extends Pick<StoredFlyerDto, '_id' | 'images'> {
   releases: ReleaseLinkDto[];

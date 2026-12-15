@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { TooltipModule } from '@openng/optimus-ui/tooltip';
 
-import type { DistributorSummaryDto } from '@kinowki/shared';
+import { type DistributorSummaryDto, releaseTypeMap } from '@kinowki/shared';
 import { ReleaseTypeIconPipe } from '../../pipes/release-type-icon';
 import { flyerProbability } from '../../utils/flyer-probability';
 
@@ -17,6 +17,8 @@ export class DistributorBadgeComponent {
   readonly releaseDate = input.required<string>();
   readonly releaseType = input.required<number>();
   readonly releaseNote = input<string | null>();
+  readonly showTypeIcon = input(true);
+  readonly releaseTypes = releaseTypeMap;
   readonly showReleaseDate = input(false);
 
   readonly date = computed(() => this.releaseDate().replace(/-00$/, ''));

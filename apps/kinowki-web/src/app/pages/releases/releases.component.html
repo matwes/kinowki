@@ -30,6 +30,7 @@
   </div>
   <p-table
     class="flex-auto overflow-hidden"
+    [tableStyle]="{ 'table-layout': 'fixed' }"
     dataKey="_id"
     [rowTrackBy]="trackById"
     rowGroupMode="subheader"
@@ -41,7 +42,7 @@
     [rowHover]="true">
     <ng-template #groupheader let-release>
       <tr pRowGroupHeader>
-        <td colspan="5" class="text-center">
+        <td class="text-center">
           <span class="group-header">{{ release?.date | releaseDate }}</span>
         </td>
       </tr>
@@ -49,58 +50,40 @@
     <ng-template #emptymessage>
       @if (releases.state().error; as error) {
         <tr>
-          <td colspan="5"><app-list-error [message]="error" (retry)="releases.reload()" /></td>
+          <td><app-list-error [message]="error" (retry)="releases.reload()" /></td>
         </tr>
       }
     </ng-template>
     <ng-template #body let-release>
       @let passed = release.date < today;
-      <tr class="table-row" [class.no-flyer]="!release.flyers?.length && passed">
-        <td class="text-center" [style.width]="'5%'">
-          @if (release.film?.imdb) {
-            <a [href]="release.film.imdb | imdb" target="_blank">
-              <img [style.width.rem]="2.5" src="imdb.svg" alt="logo" />
-            </a>
-          }
-        </td>
-        <td [style.width]="'35%'">
-          @if (release.info) {
-            <div class="release-info">{{ release.info }}</div>
-          }
-          <div class="flex gap-2">
-            @if (release.film; as film) {
-              <a class="film-link" [routerLink]="['/film', film._id]">
-                <b>{{ film.title }} ({{ film.year }})</b>
-              </a>
-            } @else {
-              <span>Brak filmu</span>
-            }
+      <tr class="table-row" [class.no-flyer]="!release.flyers.length && passed">
+        <td>
+          <div class="film-row">
+            <app-film-summary [film]="release.film" [info]="release.info" />
+            <div class="releases">
+              @if (release.flyers.length) {
+                <app-release-flyers [release]="release" (statusChanged)="releases.saved($event)" />
+              } @else {
+                <span class="ml-2">
+                  @if (passed) {
+                    brak ulotki
+                  } @else {
+                    <app-probability-badge [distributors]="release.distributors" />
+                  }
+                </span>
+              }
+            </div>
+            <div class="admin" *appVisibleTo="'admin'">
+              <p-button
+                icon="pi pi-trash"
+                severity="danger"
+                size="small"
+                [rounded]="true"
+                [outlined]="true"
+                ariaLabel="Usuń premierę"
+                (click)="deleteRelease(release)" />
+            </div>
           </div>
-          <div [style.opacity]="0.75">{{ release.film?.originalTitle }}</div>
-        </td>
-        <td [style.width]="'55%'" [style.padding]="'0.25rem 1rem'">
-          <div class="flyers">
-            @for (flyer of release.flyers; track flyer._id) {
-              <app-flyer [flyer]="flyer" (statusChanged)="releases.saved($event)" />
-            } @empty {
-              <span class="ml-2">
-                @if (passed) {
-                  brak ulotki
-                } @else {
-                  <app-probability-badge [distributors]="release.distributors" />
-                }
-              </span>
-            }
-          </div>
-        </td>
-        <td [style.width]="'5%'" class="text-right" *appVisibleTo="'admin'">
-          <p-button
-            icon="pi pi-trash"
-            severity="danger"
-            size="small"
-            [rounded]="true"
-            [outlined]="true"
-            (click)="deleteRelease(release)" />
         </td>
       </tr>
     </ng-template>

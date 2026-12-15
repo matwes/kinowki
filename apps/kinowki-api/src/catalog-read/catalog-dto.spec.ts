@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import { UserFlyerStatus } from '@kinowki/shared';
 
-import { toExchangeFlyer, toFlyerDetails, toStoredFlyer } from './catalog-dto';
+import { toExchangeFlyer, toFlyerDetails, toFlyerPassport, toStoredFlyer } from './catalog-dto';
 
 describe('Catalogue DTOs before HTTP serialization', () => {
   const film = { _id: new Types.ObjectId(), title: 'Film', year: 2026, imdb: null };
@@ -57,14 +57,27 @@ describe('Catalogue DTOs before HTTP serialization', () => {
       releases: [
         {
           _id: String(release._id),
-          film: { _id: String(film._id), imdb: null },
+          film: { _id: String(film._id), title: 'Film', year: 2026 },
           distributors: [{ _id: String(distributor._id) }],
         },
       ],
       trade: [String(userFlyer.user)],
-      userFlyer: { _id: String(userFlyer._id), user: String(userFlyer.user), flyer: String(flyer._id), note: null },
     });
+    expect(detail.userFlyer).toEqual({
+      _id: String(userFlyer._id),
+      user: String(userFlyer.user),
+      status: UserFlyerStatus.TRADE,
+      note: null,
+    });
+    const passport = toFlyerPassport(joined);
+    expect(passport.releases[0].film).not.toHaveProperty('imdb');
+    expect(passport.releases[0]).not.toHaveProperty('revision');
+    expect(passport).not.toHaveProperty('userFlyer');
+    expect(passport).not.toHaveProperty('images');
+    expect(passport).not.toHaveProperty('filterName');
     const exchange = toExchangeFlyer(joined);
+    expect(exchange).not.toHaveProperty('tags');
+    expect(exchange).not.toHaveProperty('kind');
     expect(exchange).not.toHaveProperty('filterName');
     expect(exchange).not.toHaveProperty('createdAt');
     expect(exchange.releases[0].film).toEqual({ _id: String(film._id), title: 'Film' });

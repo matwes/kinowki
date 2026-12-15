@@ -1,8 +1,22 @@
 import type { Types } from 'mongoose';
 
-import type { DistributorSummaryDto, FilmSummaryDto, PageDto, ReleaseOptionDto, TagDto } from '@kinowki/shared';
+import type {
+  DistributorSummaryDto,
+  FilmSummaryDto,
+  PageDto,
+  ReleaseOptionDto,
+  TagDto,
+  ViewerFlyerStatusDto,
+} from '@kinowki/shared';
 
-import type { CatalogFlyer } from '../flyer/catalog-fields';
+import type {
+  catalogFields,
+  collectionFields,
+  exchangeFields,
+  largeFields,
+  passportFields,
+  scanFields,
+} from '../flyer/catalog-fields';
 import type { Flyer } from '../flyer/flyer.schema';
 import type { Release } from '../release/release.schema';
 import type { UserFlyer } from '../user-flyer/user-flyer.schema';
@@ -29,26 +43,31 @@ export interface PublicStatusesRow {
   want: Types.ObjectId[];
 }
 export interface StatusesRow extends PublicStatusesRow {
-  userFlyer?: UserFlyerRow;
+  userFlyer?: Pick<UserFlyerRow, keyof ViewerFlyerStatusDto>;
 }
 
 export type StoredFlyerRow = MongoDoc<Flyer>;
-export type DisplayFieldsRow = Omit<MongoDoc<CatalogFlyer>, 'tags' | 'releases'>;
-export type FlyerRow = MongoDoc<CatalogFlyer> & StatusesRow & { tagDocs: TagRow[] };
+export type ScanRow = Pick<StoredFlyerRow, keyof typeof scanFields>;
+export type FlyerRow = Pick<StoredFlyerRow, keyof typeof catalogFields> & StatusesRow;
 export type HighlightRow = Pick<StoredFlyerRow, '_id' | 'images'> & { releases: ReleaseLinkRow[] };
-export type FlyerDetailsRow = Omit<StoredFlyerRow, 'tags' | 'releases'> &
-  StatusesRow & {
-    tags: TagRow[];
-    releases: ReleaseDetailsRow[];
-  };
-type CollectionFlyerRow = DisplayFieldsRow & Pick<StoredFlyerRow, 'releases' | 'filterName' | 'tags'>;
+type FlyerReleaseRow = Pick<MongoDoc<Release>, '_id' | 'date' | 'releaseType' | 'note'> & {
+  film: MongoDoc<Pick<FilmSummaryDto, '_id' | 'title' | 'originalTitle' | 'year'>> | null;
+  distributors: Pick<DistributorRow, '_id' | 'name'>[];
+};
+export type FlyerPassportRow = Omit<Pick<StoredFlyerRow, keyof typeof passportFields>, 'tags' | 'releases'> & {
+  tags: TagRow[];
+  releases: FlyerReleaseRow[];
+};
+export type FlyerDetailsRow = FlyerPassportRow &
+  StatusesRow &
+  Pick<StoredFlyerRow, Exclude<keyof typeof largeFields, keyof typeof passportFields>>;
+type CollectionFlyerRow = Pick<StoredFlyerRow, keyof typeof collectionFields>;
 export interface CollectionPageRow extends PageDto<CollectionFlyerRow> {
   releases: Pick<MongoDoc<Release>, '_id' | 'date' | 'film'>[];
   films: NonNullable<ReleaseLinkRow['film']>[];
-  tags: TagRow[];
   statuses: MongoDoc<StatusesRow>[];
 }
-export interface ExchangeFlyerRow extends DisplayFieldsRow, StatusesRow {
-  tags: TagRow[];
-  releases: ReleaseLinkRow[];
-}
+export type ExchangeFlyerRow = Omit<Pick<StoredFlyerRow, keyof typeof exchangeFields>, 'releases'> &
+  StatusesRow & {
+    releases: ReleaseLinkRow[];
+  };

@@ -97,18 +97,18 @@
   <div class="view">
     <button
       type="button"
-      title="Widok standardowy"
-      aria-label="Widok standardowy"
-      [attr.aria-pressed]="!compact()"
-      (click)="compact.set(false)">
+      title="Średnie ulotki"
+      aria-label="Średnie ulotki"
+      [attr.aria-pressed]="size() === 'medium'"
+      (click)="size.set('medium')">
       <i class="pi pi-th-large"></i>
     </button>
     <button
       type="button"
-      title="Widok kompaktowy"
-      aria-label="Widok kompaktowy"
-      [attr.aria-pressed]="compact()"
-      (click)="compact.set(true)">
+      title="Małe ulotki"
+      aria-label="Małe ulotki"
+      [attr.aria-pressed]="size() === 'small'"
+      (click)="size.set('small')">
       <i class="pi pi-table"></i>
     </button>
   </div>

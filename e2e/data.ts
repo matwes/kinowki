@@ -1,8 +1,10 @@
 import type {
-  CatalogFlyerDto,
+  SmallFlyerDto,
   CollectorDto,
+  ExchangeFlyerDto,
+  FlyerPassportDto,
   FilmWithReleasesDto,
-  FlyerWithStatusesDto,
+  LargeFlyerDto,
   ReleaseWithFlyersDto,
   UserDto,
 } from '@kinowki/shared';
@@ -33,21 +35,20 @@ const links = dates.map((date, index) => ({
   releaseType: 1,
 }));
 
-const card: CatalogFlyerDto = {
+const card: SmallFlyerDto = {
   _id: 'f'.repeat(24),
-  sortDate: dates[0],
-  sortName: movie.title,
-  kind: 1,
   orientation: 0,
-  tags: [],
   images: [{ original: '/scan.jpg', thumbnail: '/thumb.jpg' }],
   have: [partner._id],
   trade: [],
   want: [],
-  releases: links.map(({ _id }) => _id),
 };
 
-export const releases: ReleaseWithFlyersDto[] = links.map((row) => ({ ...row, film: movie, flyers: [card] }));
+export const releases: ReleaseWithFlyersDto[] = links.map((row) => ({
+  ...row,
+  film: { ...movie, genres: [5] },
+  flyers: [card],
+}));
 export const film: FilmWithReleasesDto = {
   ...movie,
   revision: 5,
@@ -56,9 +57,27 @@ export const film: FilmWithReleasesDto = {
   flyerCount: 1,
   releases: links.map((row) => ({ ...row, film: movie._id, flyers: [card] })),
 };
-export const flyer: FlyerWithStatusesDto = {
+export const passport: FlyerPassportDto = {
+  _id: card._id,
+  kind: 1,
+  orientation: card.orientation,
+  tags: [],
+  releases: links.map(({ _id, date, distributors, releaseType }) => ({
+    _id,
+    date,
+    distributors,
+    releaseType,
+    film: movie,
+  })),
+};
+export const offer: ExchangeFlyerDto = {
   ...card,
+  sortDate: dates[0],
+  releases: links.map(({ _id, date }) => ({ _id, date, film: { _id: movie._id, title: movie.title } })),
+};
+export const flyer: LargeFlyerDto = {
+  ...card,
+  ...passport,
   revision: 3,
   filterName: movie.title,
-  releases: links.map((row) => ({ ...row, film: movie })),
 };

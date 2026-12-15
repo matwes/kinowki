@@ -1,7 +1,7 @@
 import type { CatalogRecord, CatalogRevision } from './catalog.dto';
 import type { DistributorSummaryDto } from './distributor.dto';
 import type { FilmSummaryDto } from './film.dto';
-import type { CatalogFlyerDto } from './flyer.dto';
+import type { SmallFlyerDto } from './flyer.dto';
 
 export interface CreateReleaseDto {
   film: string;
@@ -21,7 +21,7 @@ export interface ReleaseDto<TFilm = FilmSummaryDto | null> extends Omit<StoredRe
 }
 
 export interface ReleaseWithFlyersDto<TFilm = FilmSummaryDto | null> extends ReleaseDto<TFilm> {
-  flyers: CatalogFlyerDto[];
+  flyers: SmallFlyerDto[];
 }
 
 export interface ReleaseOptionDto extends Pick<StoredReleaseDto, '_id' | 'date' | 'releaseType' | 'note'> {
@@ -31,4 +31,9 @@ export interface ReleaseOptionDto extends Pick<StoredReleaseDto, '_id' | 'date' 
 export type FilmReleaseDto = ReleaseWithFlyersDto<string>;
 export interface ReleaseLinkDto extends Pick<StoredReleaseDto, '_id' | 'date'> {
   film: Pick<FilmSummaryDto, '_id' | 'title'> | null;
+}
+
+export interface FlyerReleaseDto extends Pick<StoredReleaseDto, '_id' | 'date' | 'releaseType' | 'note'> {
+  film: Pick<FilmSummaryDto, '_id' | 'title' | 'originalTitle' | 'year'> | null;
+  distributors: Pick<DistributorSummaryDto, '_id' | 'name'>[];
 }

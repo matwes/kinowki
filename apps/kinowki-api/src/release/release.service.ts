@@ -101,7 +101,7 @@ export class ReleaseService {
     const source: PipelineStage[] = title
       ? [
           { $match: { title } },
-          { $project: { title: 1, originalTitle: 1, year: 1, imdb: 1 } },
+          { $project: { title: 1, originalTitle: 1, year: 1, imdb: 1, genres: 1 } },
           { $lookup: { from: 'releases', localField: '_id', foreignField: 'film', as: 'release' } },
           { $unwind: '$release' },
           {
@@ -109,7 +109,14 @@ export class ReleaseService {
               $mergeObjects: [
                 '$release',
                 {
-                  film: { _id: '$_id', title: '$title', originalTitle: '$originalTitle', year: '$year', imdb: '$imdb' },
+                  film: {
+                    _id: '$_id',
+                    title: '$title',
+                    originalTitle: '$originalTitle',
+                    year: '$year',
+                    imdb: '$imdb',
+                    genres: '$genres',
+                  },
                 },
               ],
             },
@@ -121,7 +128,7 @@ export class ReleaseService {
           { $lookup: { from: 'films', localField: 'film', foreignField: '_id', as: 'film' } },
           { $set: { film: { $ifNull: [{ $first: '$film' }, null] } } },
           {
-            $unset: ['film.description', 'film.firstLetter', 'film.group', 'film.genres', 'film.__v', 'film.revision'],
+            $unset: ['film.description', 'film.firstLetter', 'film.group', 'film.__v', 'film.revision'],
           },
         ];
     const pipeline: PipelineStage[] = [

@@ -23,3 +23,26 @@
 
     &.high-probability
       background: var(--p-green-800)
+
+:host(.caption)
+  max-width: min(100%, 24rem)
+
+  .badge
+    font-size: .875rem
+    line-height: 1.45
+    font-weight: 400
+    color: var(--p-text-muted-color)
+    background: transparent
+    padding: 0
+    overflow-wrap: anywhere
+
+  .badge-date, .badge-probability
+    color: var(--p-text-color)
+    font-weight: 600
+    white-space: nowrap
+
+  .badge-probability
+    margin-right: 0
+
+  .badge-name
+    color: var(--p-text-color)

@@ -23,6 +23,12 @@ The web client lives in `apps/kinowki-web/src/app`.
 - `shared/list` uses `rxResource` to cancel superseded requests and handle retry and pagination after deletion. `shared/dialogs` handles pending submissions and keeps forms open after a failed save. `core/errors` maps API error codes to Polish messages.
 - `shared/utils/flyer-updates.ts` applies a saved status to every occurrence on the loaded page. Exchange additionally reloads affected counts and collections when their membership can change.
 
+## Flyer views
+
+Films, releases and distributors use small tiles. Film groups and exchange use medium tiles. The annual collection switches between both sizes locally and remembers the selection per account in this browser. The full flyer list uses large tiles with visible metadata and editing controls for admins.
+
+Small and medium tiles request public details from `GET /flyer/:id/passport` only when opened. Duplicate tiles share the request. Successful responses are cached for five minutes and cleared after a successful local edit to a flyer, film, release, distributor or tag. Private notes stay with the viewer's status.
+
 ## Annual collection
 
 The admin-only page `/kolekcja?r=2025` uses `GET /flyer/collection?year=2025&first=0`. Both the route and the endpoint require an administrator. The API uses the indexed earliest release date (`sortDate`) to assign a flyer to one year. If several films share that date, the first title in Polish alphabetical order supplies the link. Dates ending in `-00` have an unknown day.

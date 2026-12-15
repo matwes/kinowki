@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { expect, test as base, type Request } from '@playwright/test';
 
 import type { UserRole } from '@kinowki/shared';
-import { collectors, distributor, film, flyer, partner, releases, user } from './data';
+import { collectors, distributor, film, flyer, offer, passport, partner, releases, user } from './data';
 
 const browser = resolve('dist/apps/kinowki-web/browser');
 
@@ -62,7 +62,12 @@ class Api {
             },
           },
         };
+      case 'GET /film-group/film/' + film._id:
+        return { json: { data: { films: [film] } } };
+      case 'GET /flyer/' + flyer._id + '/passport':
+        return { json: { data: passport } };
       case 'GET /user-flyer':
+        return { json: list([offer]) };
       case 'GET /flyer':
         return { json: list([flyer]) };
       case 'GET /tag':

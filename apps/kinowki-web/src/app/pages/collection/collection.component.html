@@ -9,8 +9,8 @@
     [stats]="stats()"
     [count]="results().length"
     [busy]="state.loading || !!state.error"
-    [compact]="compact()"
-    (compactChange)="density($event)"
+    [size]="size()"
+    (sizeChange)="resize($event)"
     (changeQuery)="changeQuery($event)"
     (titleChanged)="route.search({ title: $event })"
     (resetFilters)="reset()" />
@@ -19,11 +19,11 @@
   } @else if (state.loading) {
     <div class="empty" role="status"><i class="pi pi-spin pi-spinner"></i> Wczytywanie kolekcji…</div>
   } @else if (results().length) {
-    <div class="collection-grid" [class.compact]="compact()">
+    <div class="collection-grid" [class.small]="size() === 'small'">
       @for (flyer of results(); track flyer._id) {
         <div class="slot">
           @defer (on viewport) {
-            <app-flyer-tile [flyer]="flyer" [compact]="compact()" [submission]="statusFor(flyer._id)" />
+            <app-flyer-tile [flyer]="flyer" [size]="size()" [submission]="statusFor(flyer._id)" />
           } @placeholder {
             <div class="placeholder"></div>
           }

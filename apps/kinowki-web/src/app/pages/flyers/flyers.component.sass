@@ -1,8 +1,11 @@
+@use '../../shared/components/flyer-tile/grid'
+
 :host ::ng-deep
   .p-dataview-header
     padding: 0 0.5rem 0.75rem
 
   .p-dataview-content
+    container-type: inline-size
     overflow-x: hidden
 
   .p-dataview-empty-message
@@ -12,14 +15,21 @@
     text-overflow: clip
 
 .flyer-grid
-  display: flex
-  flex-wrap: wrap
-  margin: 0
-  justify-content: center
-  align-items: flex-end
-  gap: 1rem
-  padding: 0.25rem
-  padding-bottom: 0rem
+  @include grid.lines
+  display: grid
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr))
+  max-width: 1800px
+  margin-inline: auto
+
+  @container (min-width: 1450px)
+    grid-template-columns: repeat(5, minmax(0, 1fr))
+
+    // Only a second row needs to share the available height. Let long text grow the grid.
+    &:has(.slot:nth-child(6))
+      --scan-container: size
+      grid-auto-rows: max-content minmax(140px, 1fr) max-content max-content
+      height: min(100%, 54rem)
+      min-height: min-content
 
 .filter-bar
   container-type: inline-size

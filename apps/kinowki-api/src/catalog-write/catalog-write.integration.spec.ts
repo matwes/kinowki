@@ -196,6 +196,10 @@ integration('Catalogue writes (MongoDB)', () => {
       filterName: 'Gamma',
       sortName: 'Gamma',
     });
+    expect(await send('GET', flyerPath + '/passport')).toMatchObject({ size: null, note: null });
+    expect(await send('GET', 'flyer?filterName=Gamma')).toContainEqual(
+      expect.objectContaining({ _id: saved._id, size: null, note: null })
+    );
     expect(await send('GET', 'film?title=Gamma')).toContainEqual(
       expect.objectContaining({
         _id: id,
@@ -204,9 +208,7 @@ integration('Catalogue writes (MongoDB)', () => {
         releases: expect.arrayContaining([
           expect.objectContaining({
             _id: a,
-            flyers: [
-              expect.objectContaining({ size: null, note: null, userFlyer: expect.objectContaining({ note: null }) }),
-            ],
+            flyers: [expect.objectContaining({ _id: saved._id, userFlyer: expect.objectContaining({ note: null }) })],
           }),
         ]),
       })

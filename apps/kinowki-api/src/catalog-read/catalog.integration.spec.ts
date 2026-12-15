@@ -7,9 +7,12 @@ import { type Connection, Types } from 'mongoose';
 
 import {
   collectionPageSize,
+  type ApiResponseDto,
   type CollectionFlyerDto,
+  type FlyerPassportDto,
+  FlyerOrientation,
   type FilmGroupDetailsDto,
-  type FlyerWithStatusesDto,
+  type LargeFlyerDto,
   type FlyerHighlightDto,
   type ExchangeFlyerDto,
   type SavedFlyerStatusDto,
@@ -46,7 +49,8 @@ integration('Film catalogue (MongoDB)', () => {
     year: 2020 - i,
     firstLetter: 'F',
     group,
-    genres: [],
+    genres: [6, 36],
+    imdb: 10000 + i,
   }));
   const releases = films.flatMap((film, i) =>
     ['2026-03-01', '2026-02-00'].map((date, j) => ({
@@ -74,6 +78,11 @@ integration('Film catalogue (MongoDB)', () => {
     _id: id(400),
     releases: [id(200), id(201), id(202)],
     kind: 1,
+    kindNote: 'Cinema only',
+    note: 'Second edition',
+    orientation: FlyerOrientation.PORTRAIT,
+    type: 1,
+    size: 500,
     highlight: true,
     images: [{ original: 'first' }, { original: 'second' }],
   };
@@ -207,10 +216,11 @@ integration('Film catalogue (MongoDB)', () => {
     expect(first.releases[0].date).toBe('2026-02-00');
     expect(first.releases[0].distributors).toMatchObject([{ name: 'B' }, { name: 'A' }]);
     for (const release of [...first.releases, second.releases[1]]) {
-      expect(release.flyers[0]).toMatchObject({
+      expect(release.flyers[0]).toEqual({
         _id: shared._id.toString(),
-        tags: [{ name: 'Y' }, { name: 'X' }],
-        userFlyer: { note: 'mine' },
+        images: shared.images,
+        orientation: shared.orientation,
+        userFlyer: expect.objectContaining({ note: 'mine' }),
         trade: [me.toString()],
         have: [],
         want: [other.toString()],
@@ -250,9 +260,28 @@ integration('Film catalogue (MongoDB)', () => {
     const result = await get<PageResponseDto<ReleaseWithFlyersDto>>('release?year=2026&month=2&rows=20');
     expect(reads).toBeLessThanOrEqual(2);
     expect(result.totalRecords).toBe(20);
+    const summary = {
+      _id: films[0]._id.toString(),
+      year: 2020,
+      title: 'Film 00',
+      originalTitle: 'Original 0',
+      genres: [6, 36],
+      imdb: 10000,
+    };
+    expect(result.data[0].film).toEqual(summary);
     expect(result.data[0].flyers[0].userFlyer?.note).toBe('mine');
+    const distributor = await get<PageResponseDto<ReleaseWithFlyersDto>>(
+      'release?first=0&rows=10&distributor=' + id(111)
+    );
+    expect(reads).toBeLessThanOrEqual(2);
+    expect(distributor.data[0]).toMatchObject({ date: '2026-03-01', film: summary });
+    expect(distributor.data.map((release) => release.film?.genres)).toEqual(
+      films.slice(0, 10).map((film) => film.genres)
+    );
+
     const page = await get<PageResponseDto<ReleaseWithFlyersDto>>('release?film=Film%2000&distributor=' + id(111));
     expect(page.data).toMatchObject([{ date: '2026-03-01' }, { date: '2026-02-00' }]);
+    expect(page.data[0].film).toEqual(summary);
   });
 
   it('only loads the fields used for selecting releases and generating flyer names', async () => {
@@ -272,7 +301,7 @@ integration('Film catalogue (MongoDB)', () => {
 
   it('pages flyers before hydration, preserves editor data and excludes private notes', async () => {
     const path = 'flyer?flyerTags=' + id(114) + '&flyerKind=1&rows=1';
-    const page = await get<PageResponseDto<FlyerWithStatusesDto>>(path);
+    const page = await get<PageResponseDto<LargeFlyerDto>>(path);
     expect(reads).toBeLessThanOrEqual(2);
     expect(page.totalRecords).toBe(1);
     const [flyer] = page.data;
@@ -286,10 +315,54 @@ integration('Film catalogue (MongoDB)', () => {
     expect(flyer.releases.map((r) => r._id)).toEqual(shared.releases.map(String));
     expect(flyer.releases[0].distributors.map((d) => d.name)).toEqual(['B', 'A']);
     expect(flyer.releases[0].film).not.toHaveProperty('description');
+    expect(flyer).not.toHaveProperty('sortName');
+    expect(flyer).not.toHaveProperty('sortDate');
+    expect(flyer).toMatchObject({ revision: 0, highlight: true, note: shared.note });
     expect(JSON.stringify(page)).not.toContain('private');
-    const anonymous = await get<PageResponseDto<FlyerWithStatusesDto>>(path, false);
+    const anonymous = await get<PageResponseDto<LargeFlyerDto>>(path, false);
     expect(anonymous.data[0].userFlyer).toBeUndefined();
     expect(anonymous.data[0].trade).toEqual([me.toString()]);
+  });
+
+  it('returns an ordered public passport in one query without images, editor fields or user data', async () => {
+    const path = 'flyer/' + shared._id + '/passport';
+    const { data } = await get<ApiResponseDto<FlyerPassportDto>>(path, false);
+    expect(reads).toBe(1);
+    expect(data).toEqual({
+      _id: String(shared._id),
+      kind: shared.kind,
+      kindNote: shared.kindNote,
+      note: shared.note,
+      orientation: shared.orientation,
+      type: shared.type,
+      size: shared.size,
+      tags: [
+        { _id: String(id(114)), name: 'Y' },
+        { _id: String(id(113)), name: 'X' },
+      ],
+      releases: releases.slice(0, 3).map((release, index) => {
+        const { _id, title, originalTitle, year } = films[Math.floor(index / 2)];
+        return {
+          _id: String(release._id),
+          date: release.date,
+          releaseType: release.releaseType,
+          note: release.note,
+          distributors: [
+            { _id: String(id(112)), name: 'B' },
+            { _id: String(id(111)), name: 'A' },
+          ],
+          film: { _id: String(_id), title, originalTitle, year },
+        };
+      }),
+    });
+    expect((await get<ApiResponseDto<FlyerPassportDto>>(path, 'admin')).data).toEqual(data);
+    expect(reads).toBe(1);
+  });
+
+  it('validates passport ids and returns 404 for absent flyers', async () => {
+    const base = (await app.getUrl()) + '/flyer/';
+    expect((await fetch(base + 'invalid/passport')).status).toBe(400);
+    expect((await fetch(base + id(999) + '/passport')).status).toBe(404);
   });
 
   it('uses the first stored release for highlights and date order for exchanges', async () => {
@@ -307,7 +380,9 @@ integration('Film catalogue (MongoDB)', () => {
     expect(reads).toBe(1);
     expect(exchange.data[0].releases[0]).toEqual({ _id: String(id(201)), date: '2026-02-00', film });
     expect(exchange.data[0]).toMatchObject({ userFlyer: { note: 'mine' }, want: [String(other)], trade: [String(me)] });
-    expect(exchange.data[0]).not.toHaveProperty('filterName');
+    expect(Object.keys(exchange.data[0]).sort()).toEqual(
+      ['_id', 'images', 'orientation', 'userFlyer', 'have', 'trade', 'want', 'sortDate', 'releases'].sort()
+    );
     expect(JSON.stringify(exchange)).not.toContain('private');
   });
 
@@ -376,6 +451,7 @@ integration('Film catalogue (MongoDB)', () => {
     await db.collection('flyers').insertOne({ _id: id(992), filterName: 'Orphan', tags: [], releases: [id(990)] });
     expect(await get('release?year=2027&month=1')).toMatchObject({ totalRecords: 1, data: [{ film: null }] });
     expect(await get('flyer?filterName=Orphan')).toMatchObject({ data: [{ releases: [{ film: null }] }] });
+    expect(await get('flyer/' + id(992) + '/passport')).toMatchObject({ data: { releases: [{ film: null }] } });
   });
 
   it('keeps empty releases and does not duplicate a flyer with repeated references', async () => {
@@ -435,12 +511,8 @@ integration('Film catalogue (MongoDB)', () => {
         sortDate: '1997-01-00',
         sortName: 'Łódź | Mewa | Aktor',
         filterName: 'Łódź;Mewa;Aktor',
-        kind: shared.kind,
+        orientation: shared.orientation,
         images: shared.images,
-        tags: [
-          { _id: String(id(114)), name: 'Y' },
-          { _id: String(id(113)), name: 'X' },
-        ],
         film: { _id: String(id(801)), title: 'Łódź' },
         have: [],
         trade: [String(me)],
@@ -448,7 +520,6 @@ integration('Film catalogue (MongoDB)', () => {
         userFlyer: {
           _id: String(id(807)),
           user: String(me),
-          flyer: String(id(806)),
           status: UserFlyerStatus.TRADE,
           note: 'mine',
         },

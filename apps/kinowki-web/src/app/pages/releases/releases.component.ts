@@ -2,7 +2,7 @@ import { formatDate } from '@angular/common';
 import { Component, linkedSignal, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { form, FormField } from '@angular/forms/signals';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ConfirmationService } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
@@ -14,8 +14,8 @@ import { map } from 'rxjs';
 import { type ReleaseWithFlyersDto, months } from '@kinowki/shared';
 import { ReleaseApiService } from '../../core/api';
 import { trackById, ListErrorComponent, listState } from '../../shared/list';
-import { FlyerComponent } from '../../shared/components/flyer';
-import { ImdbPipe } from '../../shared/pipes/imdb';
+import { FilmSummaryComponent } from '../../shared/components/film-summary/film-summary.component';
+import { ReleaseFlyersComponent } from '../../shared/components/flyer-tile/release-flyers.component';
 import { ProbabilityBadgeComponent } from '../../shared/components/probability-badge';
 import { ReleaseDatePipe } from '../../shared/pipes/release-date';
 import { OptimusFieldDirective } from '../../shared/directives/optimus-field.directive';
@@ -44,14 +44,13 @@ function releaseRow(release: ReleaseWithFlyersDto): ReleaseRow {
   imports: [
     ButtonModule,
     ConfirmDialogModule,
-    FlyerComponent,
+    FilmSummaryComponent,
+    ReleaseFlyersComponent,
     FormField,
-    ImdbPipe,
     ListErrorComponent,
     OptimusFieldDirective,
     ProbabilityBadgeComponent,
     ReleaseDatePipe,
-    RouterLink,
     SelectButtonModule,
     SelectModule,
     TableModule,

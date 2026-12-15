@@ -4,6 +4,7 @@ import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
 
 import { months } from '@kinowki/shared';
+import type { TileSize } from '../../shared/components/flyer-tile/flyer-tile.component';
 import { OptimusFieldDirective } from '../../shared/directives/optimus-field.directive';
 import { years } from '../../shared/utils/calendar-years';
 import { categories, type CollectionQuery, type collectionStats, sorts } from './collection';
@@ -19,7 +20,7 @@ export class CollectionHeaderComponent {
   readonly stats = input.required<ReturnType<typeof collectionStats>>();
   readonly count = input.required<number>();
   readonly busy = input.required<boolean>();
-  readonly compact = model.required<boolean>();
+  readonly size = model.required<TileSize>();
   readonly changeQuery = output<Partial<CollectionQuery>>();
   readonly titleChanged = output<string>();
   readonly resetFilters = output<void>();

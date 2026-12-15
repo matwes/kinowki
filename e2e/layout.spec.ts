@@ -36,7 +36,7 @@ for (const width of [1920, 1024, 375]) {
       { json: { data: [], totalRecords: 0 } }
     );
     await page.goto('/ulotki');
-    const cards = page.locator('app-flyer-card');
+    const cards = page.locator('app-large-flyer');
     const search = page.getByPlaceholder('Tytuł filmu');
     const positions = () =>
       page.locator('.filter-bar > *').evaluateAll((controls) =>
@@ -69,8 +69,80 @@ test('calendar keeps the year at heading size', async ({ page }) => {
 test('mobile flyer list fits the viewport', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 720 });
   await page.goto('/ulotki');
-  await expect(page.locator('app-big-flyer img').first()).toBeVisible();
+  await expect(page.locator('app-large-flyer img').first()).toBeVisible();
   await expect(page.locator('.p-dataview-paginator-bottom')).toBeInViewport({ ratio: 0.99 });
   await fixSnapshotFont(page);
   await expect(page).toHaveScreenshot('mobile-flyers.png', { maxDiffPixelRatio: 0.005 });
+});
+
+test('large flyers align scans and actions across different releases and visible notes', async ({ api, page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const note = 'Wydanie specjalne z informacją o przedsprzedaży i inną wersją rewersu';
+  const data = Array.from({ length: 7 }, (_, index) => ({
+    ...flyer,
+    _id: String(index).repeat(24),
+    releases: index === 0 ? flyer.releases : flyer.releases.slice(0, 1),
+    size: 500,
+    note: index === 1 ? note : null,
+    tags: index === 1 ? [{ _id: '8'.repeat(24), name: 'Festiwal' }] : [],
+  }));
+  api.respond('GET /flyer', { json: { data, totalRecords: data.length } });
+  api.role = null;
+  await page.goto('/ulotki');
+  const tiles = page.locator('app-large-flyer');
+  await expect(tiles).toHaveCount(data.length);
+  await expect(tiles.first().getByRole('link')).toHaveCount(flyer.releases.length);
+  await expect(tiles.first()).toContainText('Dystrybucja');
+  await expect(tiles.nth(1).getByText(note)).toBeVisible();
+  await expect(tiles.nth(1)).toContainText('Festiwal');
+  await expect(tiles.nth(1)).toContainText('A6');
+  await expect(tiles.getByRole('button', { name: /Edytuj|Usuń|Zmień status/ })).toHaveCount(0);
+
+  const scans = await tiles.locator('app-flyer-scans').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return { x, y, width, height };
+    })
+  );
+  expect(scans.filter(({ y }) => y === scans[0].y)).toHaveLength(5);
+  expect(scans[5].x).toBe(scans[0].x);
+  expect(scans[0].height).toBeCloseTo(((scans[0].width - 3) * 148) / 210, 1);
+  const users = tiles.getByRole('button', { name: 'Pokaż użytkowników według statusu' });
+  const tops = await users.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().y));
+  expect(tops[0]).toBe(tops[1]);
+  await users.first().click();
+  await expect(page.locator('.flyer-users')).toContainText('Olek');
+  expect(api.calls('GET /flyer')).toHaveLength(1);
+});
+
+test('ten large flyers fit below the filters at Full HD and scroll when space runs out', async ({ api, page }) => {
+  const data = Array.from({ length: 10 }, (_, index) => ({
+    ...flyer,
+    _id: String(index).repeat(24),
+    images: [{ original: '/front.jpg' }, { original: '/back.jpg' }],
+    releases: index % 5 === 0 ? flyer.releases : flyer.releases.slice(0, 1),
+    size: 500,
+    note: index % 5 === 1 ? 'Pocztówka z zestawu ulotek' : null,
+  }));
+  api.respond('GET /flyer', { json: { data, totalRecords: 90 } });
+  await page.setViewportSize({ width: 1920, height: 940 });
+  await page.goto('/ulotki');
+  const cards = page.locator('app-large-flyer');
+  await expect(cards).toHaveCount(10);
+  const list = page.locator('.p-dataview-content');
+  const overflow = () => list.evaluate((el) => el.scrollHeight - el.clientHeight);
+  for (const height of [940, 900]) {
+    await page.setViewportSize({ width: 1920, height });
+    const tops = await cards.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
+    expect(new Set(tops).size).toBe(2);
+    expect(tops[4]).toBe(tops[0]);
+    expect(tops[5]).toBeGreaterThan(tops[0]);
+    expect(await overflow()).toBe(0);
+    await expect(cards.last().locator('.actions')).toBeInViewport({ ratio: 0.99 });
+    await expect(page.locator('.p-dataview-paginator-bottom')).toBeInViewport({ ratio: 0.99 });
+  }
+  await page.setViewportSize({ width: 1920, height: 600 });
+  expect(await overflow()).toBeGreaterThan(0);
+  await cards.last().scrollIntoViewIfNeeded();
+  await expect(cards.last().locator('.actions')).toBeInViewport({ ratio: 0.99 });
 });

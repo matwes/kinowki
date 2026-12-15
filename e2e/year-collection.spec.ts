@@ -24,8 +24,6 @@ function album(count: number): CollectionFlyerDto[] {
       filterName: title,
       sortName: title,
       sortDate: '2025-0' + ((i % 5) + 1) + '-01',
-      kind: 1,
-      tags: [],
       images: ['front', 'back'].map((side) => ({
         original: '/' + id + '-' + side + '.jpg',
         thumbnail: '/thumb-' + id + '-' + side + '.jpg',
@@ -39,8 +37,6 @@ function album(count: number): CollectionFlyerDto[] {
           : {
               _id: id,
               user: user._id,
-              flyer: id,
-              flyerName: title,
               status,
               note: 'Moja notatka',
             },
@@ -57,7 +53,7 @@ for (const role of ['user', null] as const) {
     api.role = role;
     await page.goto('/kolekcja?r=2025');
     await expect(page).toHaveURL(/\/ulotki$/);
-    await expect(page.locator('app-big-flyer')).toBeVisible();
+    await expect(page.locator('app-large-flyer')).toBeVisible();
     await expect(page.locator('app-sidebar a[href="/kolekcja"]')).toHaveCount(0);
     expect(api.calls(endpoint)).toHaveLength(0);
   });
@@ -159,7 +155,6 @@ test('the collection restores local filters and fetches new data only when the y
 
 test('both densities size scans for two A6 sides and align a landscape pair at the middle', async ({ api, page }) => {
   const data = album(3);
-  data[0].size = 500;
   data[1].images = data[1].images.slice(0, 1);
   data[2].orientation = FlyerOrientation.LANDSCAPE;
   await page.route('**/*003-*.jpg', (route) =>
@@ -173,11 +168,11 @@ test('both densities size scans for two A6 sides and align a landscape pair at t
   const scans = page.locator('app-flyer-tile .scans');
   await expect(scans).toHaveCount(3);
   for (const compact of [false, true]) {
-    const view = compact ? 'Widok kompaktowy' : 'Widok standardowy';
+    const view = compact ? 'Małe ulotki' : 'Średnie ulotki';
     const button = page.getByRole('button', { name: view });
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('app-flyer-tile.compact')).toHaveCount(compact ? data.length : 0);
+    await expect(page.locator('app-flyer-tile.small')).toHaveCount(compact ? data.length : 0);
     const [pair, postcard, bookmark] = await scans.evaluateAll((elements) =>
       elements.map((el) => el.getBoundingClientRect().height)
     );
@@ -190,10 +185,30 @@ test('both densities size scans for two A6 sides and align a landscape pair at t
     expect(Math.abs(pair - (side * 148) / 105)).toBeLessThan(1);
     expect(postcard).toBeCloseTo(pair, 0);
     expect(bookmark).toBeCloseTo(pair, 0);
+    if (compact) {
+      const margins = await page
+        .locator('app-flyer-tile.small')
+        .first()
+        .evaluate((tile) => {
+          const scan = tile.querySelector('.scans');
+          const count = tile.querySelector('.users span');
+          if (!scan || !count) throw new Error('Missing scan or user count');
+          const bounds = tile.getBoundingClientRect();
+          return {
+            left: scan.getBoundingClientRect().left - bounds.left,
+            right: bounds.right - count.getBoundingClientRect().right,
+          };
+        });
+      expect(Math.abs(margins.left - margins.right)).toBeLessThan(4);
+    }
     const images = scans.last().locator('img');
     await expect(images.first()).toHaveCSS('object-position', '50% 100%');
     await expect(images.last()).toHaveCSS('object-position', '50% 0%');
   }
+  expect(api.calls(endpoint)).toHaveLength(1);
+  await expect(page.locator('app-flyer-tile .title')).toHaveCount(0);
+  await expect(page.locator('app-flyer-tile time')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Szczegóły ulotki' })).toHaveCount(data.length);
   await scans.nth(1).locator('.p-image-preview-mask').click();
   await expect(page.locator('.p-image-original')).toBeInViewport();
 });
@@ -214,7 +229,7 @@ test.describe('editing a collection status', () => {
     api.respond(endpoint, { json: { data, totalRecords: data.length } });
     api.respond(update, {
       json: {
-        data: { ...target.userFlyer, status: UserFlyerStatus.HAVE },
+        data: { ...target.userFlyer, flyer: target._id, flyerName: target.sortName, status: UserFlyerStatus.HAVE },
         statuses: { have: [user._id], trade: [partner._id], want: [] },
       },
     });
@@ -291,7 +306,7 @@ test('mobile remembers density and lets the user retry a failed status update', 
     }
   );
   await page.goto('/kolekcja?r=2025');
-  const compact = page.getByRole('button', { name: 'Widok kompaktowy' });
+  const compact = page.getByRole('button', { name: 'Małe ulotki' });
   await compact.click();
   await page.reload();
   await expect(compact).toHaveAttribute('aria-pressed', 'true');

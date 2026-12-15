@@ -6,13 +6,23 @@ import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { TextareaModule } from '@openng/optimus-ui/textarea';
 import { TooltipModule } from '@openng/optimus-ui/tooltip';
 
-import { type UserFlyerDto, UserFlyerStatus } from '@kinowki/shared';
+import { type ViewerFlyerStatusDto, UserFlyerStatus } from '@kinowki/shared';
 
 export const statusOptions = [
-  { icon: OpenngIcons.CHECK, value: UserFlyerStatus.HAVE, tooltip: 'Mam w kolekcji' },
-  { icon: OpenngIcons.ARROW_RIGHT_ARROW_LEFT, value: UserFlyerStatus.TRADE, tooltip: 'Mam na wymianę' },
-  { icon: OpenngIcons.SEARCH, value: UserFlyerStatus.WANT, tooltip: 'Szukam' },
-  { icon: OpenngIcons.BAN, value: UserFlyerStatus.UNWANTED, tooltip: 'Nie jestem zainteresowany' },
+  { icon: OpenngIcons.CHECK, value: UserFlyerStatus.HAVE, key: 'status-have', tooltip: 'Mam w kolekcji' },
+  {
+    icon: OpenngIcons.ARROW_RIGHT_ARROW_LEFT,
+    value: UserFlyerStatus.TRADE,
+    key: 'status-trade',
+    tooltip: 'Mam na wymianę',
+  },
+  { icon: OpenngIcons.SEARCH, value: UserFlyerStatus.WANT, key: 'status-want', tooltip: 'Szukam' },
+  {
+    icon: OpenngIcons.BAN,
+    value: UserFlyerStatus.UNWANTED,
+    key: 'status-unwanted',
+    tooltip: 'Nie jestem zainteresowany',
+  },
 ];
 
 export interface StatusDraft {
@@ -26,7 +36,7 @@ export interface StatusDraft {
   imports: [ButtonModule, FormField, FormRoot, SelectButtonModule, TextareaModule, TooltipModule],
 })
 export class StatusEditorComponent {
-  readonly userFlyer = input<UserFlyerDto>();
+  readonly userFlyer = input<ViewerFlyerStatusDto>();
   readonly saving = input.required<boolean>();
   readonly error = input.required<string>();
   readonly save = output<StatusDraft>();

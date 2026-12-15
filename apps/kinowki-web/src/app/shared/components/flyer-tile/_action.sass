@@ -1,0 +1,25 @@
+@mixin trigger
+  display: inline-flex
+  align-items: center
+  justify-content: var(--action-align, center)
+  gap: 3px
+  box-sizing: border-box
+  min-width: var(--action-width, 28px)
+  height: var(--action-height, 28px)
+  padding: 0 var(--action-inset, 0px)
+  border: none
+  border-radius: 6px
+  background: transparent
+  color: var(--p-text-muted-color)
+  font: inherit
+  cursor: pointer
+
+  .pi
+    font-size: var(--action-icon, 13px)
+
+  &:is(:hover, :focus-visible, [aria-expanded=true]):enabled
+    background: var(--p-surface-700)
+
+  &:focus-visible
+    outline: 1px solid var(--p-primary-color)
+    outline-offset: -1px

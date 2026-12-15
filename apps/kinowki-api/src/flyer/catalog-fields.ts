@@ -1,22 +1,9 @@
-import type { Flyer } from './flyer.schema';
+export const scanFields = { _id: 1, images: 1, orientation: 1 } as const;
 
-export type CatalogFlyer = Omit<Flyer, 'filterName' | 'highlight' | 'createdAt' | 'revision'>;
+export const flyerSortFields = { kind: 1, type: 1, size: 1, kindNote: 1, note: 1 } as const;
 
-export const displayProjection = {
-  _id: 1,
-  sortDate: 1,
-  sortName: 1,
-  images: 1,
-  kind: 1,
-  kindNote: 1,
-  note: 1,
-  orientation: 1,
-  size: 1,
-  type: 1,
-} as const;
-
-export const catalogFields = {
-  ...displayProjection,
-  releases: 1,
-  tags: 1,
-} as const satisfies Record<keyof CatalogFlyer | '_id', 1>;
+export const catalogFields = { ...scanFields, ...flyerSortFields, releases: 1 } as const;
+export const exchangeFields = { ...scanFields, releases: 1, sortDate: 1 } as const;
+export const collectionFields = { ...exchangeFields, sortName: 1, filterName: 1 } as const;
+export const passportFields = { ...flyerSortFields, _id: 1, orientation: 1, tags: 1, releases: 1 } as const;
+export const largeFields = { ...passportFields, images: 1, filterName: 1, revision: 1, highlight: 1 } as const;

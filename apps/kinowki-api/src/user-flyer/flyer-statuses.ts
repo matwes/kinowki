@@ -17,7 +17,7 @@ export const publicStatuses = {
   want: owners(UserFlyerStatus.WANT),
 };
 
-// Only the signed-in user may receive their complete status, including the private note.
+// Only the signed-in user may receive their own status, including the private note.
 function visibleStatus(userId?: string) {
   return {
     $cond: [
@@ -26,8 +26,6 @@ function visibleStatus(userId?: string) {
         _id: '$_id',
         user: '$user',
         status: '$status',
-        flyer: '$flyer',
-        flyerName: '$flyerName',
         note: '$note',
       },
       { user: '$user', status: '$status' },

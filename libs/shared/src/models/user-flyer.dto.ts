@@ -33,8 +33,10 @@ export interface PublicFlyerStatusesDto {
   want: string[];
 }
 
+export type ViewerFlyerStatusDto = Pick<UserFlyerDto, '_id' | 'user' | 'status' | 'note'>;
+
 export interface FlyerStatusesDto extends PublicFlyerStatusesDto {
-  userFlyer?: UserFlyerDto;
+  userFlyer?: ViewerFlyerStatusDto;
 }
 
 export interface SavedFlyerStatusDto {

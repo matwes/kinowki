@@ -1,26 +1,56 @@
-.table-row
-  &:hover p-button
-    visibility: visible
+@use '../../shared/components/film-summary/layout'
 
-  p-button
-    visibility: hidden
+@include layout.rows
 
-.no-flyer
-  opacity: 0.5
-
-.release
+.filters
   display: flex
-  flex-direction: column
-  gap: 0.25rem
-  align-items: start
+  align-items: center
+  gap: .75rem
 
-.flyers
+.title-filter, .genre-filter
+  width: 19rem
+  min-width: 0
+
+.add
+  margin-left: auto
+
+.releases
   display: flex
   flex-wrap: wrap
-  align-items: flex-start
-  gap: 0.5rem
-  overflow: hidden
-  max-width: 50rem
+  gap: 1rem 1.5rem
+  overflow: clip
+
+.release
+  position: relative
+  display: flex
+  flex-direction: column
+  align-items: start
+  gap: .3rem
+  max-width: 100%
+  min-width: 0
+
+  app-release-flyers
+    width: var(--row-width)
+
+  // The list clips the divider before the first release on each line.
+  &::before
+    content: ''
+    position: absolute
+    inset: 0 auto 0 -.75rem
+    width: 1px
+    background: var(--p-content-border-color)
+
+@media (max-width: 760px)
+  .filters
+    display: grid
+    grid-template-columns: auto minmax(0, 1fr) auto
+
+  .title-filter, .genre-filter
+    width: 100%
+
+  .genre-filter
+    grid-row: 2
+    grid-column: 1 / -1
 
 .alphabet-header
   display: flex

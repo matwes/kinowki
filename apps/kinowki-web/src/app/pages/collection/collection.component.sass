@@ -23,20 +23,10 @@
 
 .collection-grid
   @include grid.tiles
-  --width: 166px
-  --details-height: 62px
-  --actions-height: 30px
-  gap: .75rem
-  padding: .125rem .125rem 1rem
+  margin: .125rem .125rem 1rem
 
-  &.compact
-    @include grid.compact
-    padding: 0
-    margin: .125rem .125rem 1rem
-
-  &:not(.compact) .placeholder
-    background-color: var(--p-surface-900)
-    border-radius: .75rem
+  &.small
+    @include grid.small
 
 .placeholder
   height: var(--card-height)
@@ -62,14 +52,6 @@
 
     &.collapsed
       transform: translateY(-100%)
-
-  .collection-grid:not(.compact)
-    --width: 148px
-    gap: .5rem
-
-@media (max-width: 365px)
-  .collection-grid
-    grid-template-columns: repeat(2, minmax(0, 1fr))
 
 @media (prefers-reduced-motion: reduce)
   .collection-header

@@ -8,13 +8,14 @@ import { provideOptimus } from '@openng/optimus-ui/config';
 
 import { appRoutes } from './app.routes';
 import { SessionService } from './core/auth/session.service';
+import { flyerPassportInterceptor } from './core/interceptors/flyer-passport.interceptor';
 import { sessionInterceptor } from './core/interceptors/session.interceptor';
 
 registerLocaleData(localePl);
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideHttpClient(withXhr(), withInterceptors([sessionInterceptor])),
+    provideHttpClient(withXhr(), withInterceptors([sessionInterceptor, flyerPassportInterceptor])),
     provideRouter(appRoutes),
     provideAppInitializer(() => inject(SessionService).restoreSession()),
     provideOptimus({

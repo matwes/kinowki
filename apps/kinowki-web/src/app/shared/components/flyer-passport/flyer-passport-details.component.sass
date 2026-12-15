@@ -1,0 +1,61 @@
+:host
+  display: block
+  width: min(310px, 100vw - 56px)
+  font-size: 13px
+  line-height: 1.4
+  overflow-wrap: anywhere
+  text-align: left
+
+header
+  display: flex
+  align-items: center
+  justify-content: space-between
+  margin-top: -6px
+  margin-bottom: 6px
+  color: var(--p-primary-color)
+  font-size: 11px
+  font-weight: 600
+  text-transform: uppercase
+  letter-spacing: 0.08em
+
+button
+  width: 28px
+  height: 28px
+  margin-right: -6px
+  cursor: pointer
+  border: none
+  background: transparent
+  border-radius: 50%
+
+  &:hover, &:focus-visible
+    background: var(--p-content-hover-background)
+
+.content
+  max-height: clamp(125px, 50dvh - 90px, 390px)
+  overflow-y: auto
+  overscroll-behavior: contain
+
+section
+  display: grid
+  gap: 3px
+  border-bottom: 1px solid var(--p-content-border-color)
+  margin-bottom: 10px
+  padding-bottom: 10px
+
+.title
+  font-size: 16px
+  font-weight: 600
+
+  .muted
+    margin-inline-start: 4px
+
+.release
+  margin-top: 4px
+
+.pi
+  font-size: 12px
+  margin-right: 3px
+
+.muted, .pi
+  color: var(--p-text-muted-color)
+  font-weight: 400

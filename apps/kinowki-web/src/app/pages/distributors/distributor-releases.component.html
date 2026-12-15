@@ -1,6 +1,7 @@
 <p-table
   class="flex-none border-round-2xl overflow-hidden"
   [style.width.%]="68"
+  [tableStyle]="{ 'table-layout': 'fixed' }"
   dataKey="_id"
   [rowTrackBy]="trackById"
   [value]="page.state().data"
@@ -15,62 +16,36 @@
   currentPageReportTemplate="{first}-{last} z {totalRecords}"
   [showCurrentPageReport]="true"
   (onPage)="changePage.emit({ first: $event.first })">
-  <ng-template #header>
-    <tr [style.height.px]="53">
-      <th [style.width]="'15%'" class="text-center">Data premiery</th>
-      <th [style.width]="'10%'" class="text-center">IMDb</th>
-      <th [style.width]="'30%'">Film</th>
-      <th [style.width]="'45%'">Ulotki</th>
-    </tr>
-  </ng-template>
   <ng-template #emptymessage>
     @if (page.state().error; as error) {
       <tr>
-        <td colspan="4"><app-list-error [message]="error" (retry)="page.reload()" /></td>
+        <td><app-list-error [message]="error" (retry)="page.reload()" /></td>
       </tr>
     }
   </ng-template>
   <ng-template #body let-release>
     @let passed = release.date < today;
-    <tr class="table-row" [class.no-flyer]="!release.flyers?.length && passed">
-      <td class="text-center">
-        <div class="badge">
-          <i class="mr-2" [class]="release.releaseType | releaseTypeIcon"></i>
-          <span class="badge-date">{{ release.date | releaseDate: 'short' }}</span>
-        </div>
-      </td>
-      <td class="text-center">
-        @if (release.film?.imdb) {
-          <a [href]="release.film.imdb | imdb" target="_blank">
-            <img [style.width.rem]="2.5" src="imdb.svg" alt="logo" />
-          </a>
-        }
-      </td>
+    <tr class="table-row" [class.no-flyer]="!release.flyers.length && passed">
       <td>
-        <div class="flex gap-2">
-          @if (release.film; as film) {
-            <a class="film-link" [routerLink]="['/film', film._id]">
-              <b>{{ film.title }} ({{ film.year }})</b>
-            </a>
-          } @else {
-            <span>Brak filmu</span>
-          }
-        </div>
-        <div [style.opacity]="0.75">{{ release.film?.originalTitle }}</div>
-      </td>
-      <td [style.padding]="'0.25rem 1rem'">
-        <div class="flyers">
-          @for (flyer of release.flyers; track flyer._id) {
-            <app-flyer [flyer]="flyer" (statusChanged)="page.saved($event)" />
-          } @empty {
-            <span class="ml-1">
-              @if (passed) {
-                brak ulotki
-              } @else {
-                na razie brak ulotki
-              }
-            </span>
-          }
+        <div class="film-row">
+          <app-film-summary [film]="release.film">
+            <span class="date" [title]="releaseTypes[release.releaseType]">{{
+              release.date | releaseDate: 'short'
+            }}</span>
+          </app-film-summary>
+          <div class="flyers">
+            @if (release.flyers.length) {
+              <app-release-flyers [release]="release" (statusChanged)="page.saved($event)" />
+            } @else {
+              <span class="ml-1">
+                @if (passed) {
+                  brak ulotki
+                } @else {
+                  na razie brak ulotki
+                }
+              </span>
+            }
+          </div>
         </div>
       </td>
     </tr>

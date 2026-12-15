@@ -1,5 +1,4 @@
-import type { FilmSummaryDto } from './film.dto';
-import type { FlyerDisplayDto } from './flyer.dto';
+import type { MediumFlyerDto } from './flyer.dto';
 
 export const collectionPageSize = 500;
 
@@ -8,7 +7,7 @@ export interface CollectionQueryDto {
   first: number;
 }
 
-export interface CollectionFlyerDto extends FlyerDisplayDto {
-  film: Pick<FilmSummaryDto, '_id' | 'title'> | null;
+export interface CollectionFlyerDto extends MediumFlyerDto {
+  sortName: string;
   filterName: string;
 }

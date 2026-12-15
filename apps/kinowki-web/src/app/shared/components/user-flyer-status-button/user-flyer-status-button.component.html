@@ -1,14 +1,15 @@
-<p-button
-  [icon]="current().saving() ? 'pi pi-spin pi-spinner' : buttonIcon()"
+<button
+  type="button"
+  aria-label="Zmień status ulotki"
+  aria-haspopup="dialog"
+  [attr.aria-expanded]="popover.visible()"
+  [class.has-note]="flyer().userFlyer?.note"
+  [title]="flyer().userFlyer?.note || 'Zmień status lub dodaj notatkę'"
+  [attr.data-status]="status()?.key"
   [disabled]="current().saving()"
-  [styleClass]="plain() ? '' : buttonClass()"
-  [class.plain]="plain()"
-  [attr.data-status]="plain() ? buttonClass() : null"
-  [class.small]="small()"
-  ariaLabel="Zmień status ulotki"
-  size="small"
-  [rounded]="true"
-  (onClick)="popover.toggle($event)" />
+  (click)="popover.toggle($event)">
+  <i aria-hidden="true" [class]="current().saving() ? 'pi pi-spin pi-spinner' : buttonIcon()"></i>
+</button>
 @if (popover.visible()) {
   <p-popover #panel (onShow)="keepOpenOnScroll(panel)" (onHide)="hide()" [dismissable]="!current().saving()">
     <app-status-editor

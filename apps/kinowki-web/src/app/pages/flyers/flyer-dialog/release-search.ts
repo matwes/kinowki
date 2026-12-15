@@ -17,7 +17,7 @@ import { disabled, form, FormField, type FormValueControl } from '@angular/forms
 import { MultiSelectModule } from '@openng/optimus-ui/multiselect';
 import { fromEvent, map, of, switchMap, tap, timer } from 'rxjs';
 
-import { maxFlyerReleases, type ReleaseDto, type ReleaseOptionDto } from '@kinowki/shared';
+import { maxFlyerReleases, type FlyerReleaseDto, type ReleaseOptionDto } from '@kinowki/shared';
 import { ReleaseApiService } from '../../../core/api';
 import { apiErrorMessage } from '../../../core/errors/api-error';
 
@@ -53,7 +53,7 @@ interface Search {
 export class ReleaseSearchComponent implements FormValueControl<string[]> {
   private readonly api = inject(ReleaseApiService);
   readonly limit = maxFlyerReleases;
-  readonly initial = input.required<ReleaseDto[]>();
+  readonly initial = input.required<FlyerReleaseDto[]>();
   readonly value = model<string[]>([]);
   readonly disabled = input(false);
   readonly readonly = input(false);

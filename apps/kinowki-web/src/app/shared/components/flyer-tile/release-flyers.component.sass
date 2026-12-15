@@ -1,0 +1,23 @@
+@use 'grid'
+
+:host
+  @include grid.tiles
+  width: calc(var(--count) * 166px)
+  max-width: 100%
+
+  &.small
+    @include grid.small
+    --width: 164px
+    --action-gap: 8px
+    --card-inset: 13px
+    --scan-limit: 112px
+    --row-width: calc(var(--count) * 186px)
+    // Let the table determine the column width even for a release with many flyers.
+    min-width: 144px
+    width: auto
+    max-width: min(100%, var(--row-width))
+
+    @media (max-width: 760px)
+      --width: 142px
+      --card-inset: 7px
+      --action-gap: 5px

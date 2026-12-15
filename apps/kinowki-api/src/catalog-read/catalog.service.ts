@@ -5,7 +5,7 @@ import { type Model, Types } from 'mongoose';
 import type {
   CatalogFilmDto,
   FilmWithReleasesDto,
-  CatalogFlyerDto,
+  SmallFlyerDto,
   ReleaseDto,
   ReleaseWithFlyersDto,
 } from '@kinowki/shared';
@@ -16,7 +16,7 @@ import { Release } from '../release/release.schema';
 import { flyerStatuses } from '../user-flyer/flyer-statuses';
 import { sortFlyers } from '../utils';
 import { withStringId } from '../utils/string-id';
-import { displayFields } from './catalog-dto';
+import { toSmallFlyer } from './catalog-dto';
 import type { FlyerRow, ReleaseRow } from './catalog.types';
 
 // $lookup returns a set. Preserve the reference order and skip missing documents as populate did.
@@ -28,14 +28,6 @@ function inReferenceOrder<T extends { _id: Types.ObjectId }>(ids: Types.ObjectId
     })
   );
   return (ids ?? []).flatMap((id) => byId.get(String(id)) ?? []);
-}
-
-function catalogFlyer(row: FlyerRow): CatalogFlyerDto {
-  return {
-    ...displayFields(row),
-    tags: inReferenceOrder(row.tags, row.tagDocs),
-    releases: row.releases.map(String),
-  };
 }
 
 @Injectable()
@@ -89,7 +81,7 @@ export class CatalogService {
 
   async withFlyers<TFilm>(releases: ReleaseDto<TFilm>[], userId?: string): Promise<ReleaseWithFlyersDto<TFilm>[]> {
     if (!releases.length) return [];
-    const byRelease = new Map<string, CatalogFlyerDto[]>();
+    const byRelease = new Map<string, SmallFlyerDto[]>();
     for (const release of releases) byRelease.set(release._id.toString(), []);
 
     const rows = await this.flyers
@@ -97,28 +89,19 @@ export class CatalogService {
         { $match: { releases: { $in: releases.map((release) => new Types.ObjectId(release._id)) } } },
         { $sort: { createdAt: -1 } },
         { $project: catalogFields },
-        {
-          $lookup: {
-            from: 'tags',
-            localField: 'tags',
-            foreignField: '_id',
-            pipeline: [{ $project: { name: 1 } }],
-            as: 'tagDocs',
-          },
-        },
         ...flyerStatuses(userId),
       ])
       .exec();
 
     // Enrich each flyer once, even when it belongs to multiple releases on the page.
-    for (const row of rows) {
-      const flyer = catalogFlyer(row);
-      for (const id of new Set(flyer.releases)) byRelease.get(id)?.push(flyer);
+    for (const row of rows.sort(sortFlyers)) {
+      const flyer = toSmallFlyer(row);
+      for (const id of new Set(row.releases.map(String))) byRelease.get(id)?.push(flyer);
     }
     return releases.map((release) => ({
       ...release,
       revision: release.revision ?? 0,
-      flyers: (byRelease.get(release._id.toString()) ?? []).sort(sortFlyers),
+      flyers: byRelease.get(release._id.toString()) ?? [],
     }));
   }
 }

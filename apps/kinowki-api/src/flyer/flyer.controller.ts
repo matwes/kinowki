@@ -2,9 +2,11 @@ import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } fro
 import type { z } from 'zod';
 
 import type {
+  ApiResponseDto,
   CollectionFlyerDto,
   CreateFlyerDto,
-  FlyerWithStatusesDto,
+  FlyerPassportDto,
+  LargeFlyerDto,
   PageResponseDto,
   UpdateFlyerDto,
   UserDto,
@@ -25,7 +27,7 @@ export class FlyerController {
   async getAll(
     @Query() query: z.infer<typeof flyerQuery>,
     @OptionalUser() user: UserDto | null
-  ): Promise<PageResponseDto<FlyerWithStatusesDto>> {
+  ): Promise<PageResponseDto<LargeFlyerDto>> {
     return { message: 'All flyer data found successfully', ...(await this.flyerService.getPage(query, user?._id)) };
   }
 
@@ -42,6 +44,11 @@ export class FlyerController {
     @CurrentUser() user: UserDto
   ): Promise<PageResponseDto<CollectionFlyerDto>> {
     return { message: 'Collection found successfully', ...(await this.flyerService.getCollection(query, user._id)) };
+  }
+
+  @Get(':id/passport')
+  async getPassport(@Param('id') id: string): Promise<ApiResponseDto<FlyerPassportDto>> {
+    return { message: 'Flyer passport found successfully', data: await this.flyerService.getPassport(id) };
   }
 
   @Get(':id')

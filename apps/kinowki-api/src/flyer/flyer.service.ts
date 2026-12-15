@@ -4,8 +4,14 @@ import { type FilterQuery, Model, type PipelineStage, Types } from 'mongoose';
 
 import type { CollectionQueryDto, CreateFlyerDto, FlyerQueryDto, PageParams, UpdateFlyerDto } from '@kinowki/shared';
 
-import { toCollectionPage, toFlyerDetails, toHighlight, toStoredFlyer } from '../catalog-read/catalog-dto';
-import type { CollectionPageRow, FlyerDetailsRow, HighlightRow } from '../catalog-read/catalog.types';
+import {
+  toCollectionPage,
+  toFlyerDetails,
+  toFlyerPassport,
+  toHighlight,
+  toStoredFlyer,
+} from '../catalog-read/catalog-dto';
+import type { CollectionPageRow, FlyerDetailsRow, FlyerPassportRow, HighlightRow } from '../catalog-read/catalog.types';
 import { CatalogWrites, type WriteSession } from '../catalog-write/catalog-writes';
 import { FlyerMetadataService } from '../catalog-write/flyer-metadata.service';
 import { atRevision, missingOrChanged } from '../catalog-write/revision';
@@ -16,6 +22,7 @@ import { Tag } from '../tag/tag.schema';
 import { flyerStatuses } from '../user-flyer/flyer-statuses';
 import { UserFlyer } from '../user-flyer/user-flyer.schema';
 import { getRegex } from '../utils/regex';
+import { largeFields, passportFields } from './catalog-fields';
 import { collectionPage } from './collection-page';
 import { Flyer } from './flyer.schema';
 
@@ -49,14 +56,14 @@ const releaseDetails = orderedLookup('releases', [
       localField: 'film',
       foreignField: '_id',
       as: 'film',
-      pipeline: [{ $project: { title: 1, originalTitle: 1, year: 1, imdb: 1 } }],
+      pipeline: [{ $project: { title: 1, originalTitle: 1, year: 1 } }],
     },
   },
   { $set: { film: { $ifNull: [{ $first: '$film' }, null] } } },
-  ...orderedLookup('distributors', [{ $project: { name: 1, flyerProbability: 1 } }]),
-  { $project: { revision: 1, date: 1, film: 1, distributors: 1, note: 1, releaseType: 1 } },
+  ...orderedLookup('distributors', [{ $project: { name: 1 } }]),
+  { $project: { date: 1, film: 1, distributors: 1, note: 1, releaseType: 1 } },
 ]);
-const tags = orderedLookup('tags', [{ $project: { name: 1 } }]);
+const flyerDetails = [...orderedLookup('tags', [{ $project: { name: 1 } }]), ...releaseDetails];
 
 @Injectable()
 export class FlyerService {
@@ -76,6 +83,18 @@ export class FlyerService {
       .orFail(() => new NotFoundException())
       .exec();
     return toStoredFlyer(row);
+  }
+
+  async getPassport(id: string) {
+    const [row] = await this.model
+      .aggregate<FlyerPassportRow>([
+        { $match: { _id: new Types.ObjectId(id) } },
+        { $project: passportFields },
+        ...flyerDetails,
+      ])
+      .exec();
+    if (!row) throw new NotFoundException();
+    return toFlyerPassport(row);
   }
 
   private checkTags(ids: string[] | undefined, session: WriteSession) {
@@ -183,8 +202,8 @@ export class FlyerService {
         { $sort: { ...sort, _id: 1 } },
         { $skip: first },
         { $limit: rows },
-        ...tags,
-        ...releaseDetails,
+        { $project: largeFields },
+        ...flyerDetails,
         ...flyerStatuses(userId),
       ])
       .collation({ locale: 'pl', strength: 1 })

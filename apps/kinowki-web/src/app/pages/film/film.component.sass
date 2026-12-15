@@ -5,12 +5,6 @@
   height: 100%
   overflow-y: auto
 
-:host ::ng-deep app-big-flyer
-  flex: 0 0 auto !important
-
-  .badge
-    align-items: end !important
-
 :host ::ng-deep app-distributor-badge .badge
   font-weight: bold
   padding: 0.25rem 0.5rem
@@ -21,7 +15,7 @@
   flex-direction: row
   column-gap: 8px
   flex-wrap: wrap
-  width: max-content
+  width: fit-content
   align-items: center
   font-size: 15px
 
@@ -66,26 +60,6 @@
   gap: 10px
   margin-top: 8px
 
-.genre
-  padding: 6px 14px
-  border-radius: 999px
-  background: var(--surface-200)
-  font-size: .9rem
-
-.imdb
-  display: inline-block
-  margin-top: 22px
-  padding: 8px 18px
-  border-radius: 999px
-  background: #f5c518
-  color: black
-  font-weight: 600
-  text-decoration: none
-  transition: .2s
-
-  &:hover
-    transform: translateY(-2px)
-
 .releases
   margin-top: 40px
   display: flex
@@ -94,37 +68,20 @@
   justify-content: center
 
 .release
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)
-  background: var(--p-surface-900)
-  padding: 28px 28px 8px
-  border-radius: 8px
-  position: relative
-
-  &-top
-    display: flex
-    justify-content: space-between
-    align-items: center
-    gap: 20px
-
-.flyers
-  display: flex
-  justify-content: center
-  flex-wrap: wrap
-  gap: 8px
-
-.distributor-badge
-  position: absolute
-  top: -14px
-  left: -14px
-  right: 0
+  display: grid
+  justify-items: start
+  align-content: start
+  min-width: 0
+  max-width: 100%
+  gap: 6px
 
 .no-flyers
   display: flex
   flex-direction: column
   align-items: center
   justify-content: center
-  width: 21rem
-  height: 18rem
+  width: 100%
+  min-height: 10rem
   gap: 0.5rem
   color: var(--p-text-muted-color)
   font-family: monospace

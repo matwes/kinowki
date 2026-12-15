@@ -8,7 +8,7 @@ import { FilmGroupApiService } from '../../core/api';
 import { ListErrorComponent, listState } from '../../shared/list';
 import { GenreNamePipe } from '../../shared/pipes/genre-name';
 import { ImdbPipe } from '../../shared/pipes/imdb';
-import { BigFlyerComponent } from '../../shared/components/big-flyer';
+import { ReleaseFlyersComponent } from '../../shared/components/flyer-tile/release-flyers.component';
 import { DistributorBadgeComponent } from '../../shared/components/distributor-badge';
 import { updateFilm } from '../../shared/utils/flyer-updates';
 
@@ -16,7 +16,7 @@ import { updateFilm } from '../../shared/utils/flyer-updates';
   selector: 'app-film',
   templateUrl: './film.component.html',
   styleUrl: './film.component.sass',
-  imports: [GenreNamePipe, TagModule, ImdbPipe, BigFlyerComponent, DistributorBadgeComponent, ListErrorComponent],
+  imports: [GenreNamePipe, TagModule, ImdbPipe, ReleaseFlyersComponent, DistributorBadgeComponent, ListErrorComponent],
 })
 export class FilmComponent {
   private readonly api = inject(FilmGroupApiService);

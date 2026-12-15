@@ -32,7 +32,7 @@
       <div class="flyers-grid">
         @for (flyer of flyers.state().data; track flyer._id) {
           <div class="slot">
-            <app-flyer-tile [flyer]="flyer" [compact]="true" (statusChanged)="saved(flyer, $event)" />
+            <app-flyer-tile [flyer]="flyer" size="medium" (statusChanged)="saved(flyer, $event)" />
           </div>
         }
       </div>

@@ -1,0 +1,53 @@
+:host
+  display: grid
+  grid-column: span 2
+  grid-template-columns: subgrid
+  align-items: center
+
+.dates
+  display: grid
+  gap: .25rem
+  text-align: var(--date-alignment, center)
+  font-variant-numeric: tabular-nums
+
+.year
+  color: var(--p-text-muted-color)
+  font-size: 0.875rem
+  font-weight: 600
+  letter-spacing: 1px
+
+.release-info
+  text-transform: uppercase
+  font-size: .675rem
+  letter-spacing: 1px
+  color: var(--p-text-muted-color)
+  margin-bottom: .15rem
+
+.film-info
+  overflow-wrap: anywhere
+
+.original
+  color: var(--p-text-muted-color)
+  font-size: .9rem
+  margin-top: .15rem
+
+.attributes
+  display: flex
+  flex-wrap: wrap
+  gap: .35rem
+  align-items: center
+  margin-top: .5rem
+
+  img
+    display: block
+    width: 2.4rem
+
+  span
+    color: var(--p-tag-secondary-color)
+    background: var(--p-surface-800)
+    padding: .2rem .45rem
+    border-radius: .3rem
+    font-size: .8rem
+
+  &:empty
+    display: none

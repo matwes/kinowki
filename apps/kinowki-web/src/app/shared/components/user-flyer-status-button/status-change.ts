@@ -1,6 +1,6 @@
-import type { CreateUserFlyerDto, FlyerDisplayDto, UpdateUserFlyerDto, UserFlyerStatus } from '@kinowki/shared';
+import type { CreateUserFlyerDto, SmallFlyerDto, UpdateUserFlyerDto, UserFlyerStatus } from '@kinowki/shared';
 
-export type StatusFlyer = Pick<FlyerDisplayDto, '_id' | 'userFlyer'>;
+export type StatusFlyer = Pick<SmallFlyerDto, '_id' | 'userFlyer'>;
 type StatusChange = { id: string; input: UpdateUserFlyerDto } | { input: CreateUserFlyerDto };
 
 export function statusChange(

@@ -17,7 +17,7 @@ test('a regular user cannot load admin pages directly', async ({ api, page }) =>
   api.role = 'user';
   await page.goto('/admin/grupy');
   await expect(page).toHaveURL(/\/ulotki$/);
-  await expect(page.locator('app-big-flyer')).toBeVisible();
+  await expect(page.locator('app-large-flyer')).toBeVisible();
   await expect(page.locator('app-sidebar a[href="/admin"]')).toHaveCount(0);
   expect(api.calls('GET /film-group')).toHaveLength(0);
 });
@@ -104,12 +104,21 @@ test('deleting a film explicitly includes the revision and the full release list
 
 async function editFlyer(page: Page) {
   await page.goto('/ulotki');
-  const footer = page.locator('.flyer-cell-footer');
-  await footer.hover();
-  await footer.locator('.pi-pencil').click();
+  const tile = page.locator('app-large-flyer');
+  await tile.hover();
+  await tile.getByRole('button', { name: 'Edytuj ulotkę' }).click();
   const dialog = page.locator('app-flyer-dialog');
   await dialog.locator('#releases').click();
   return dialog;
+}
+
+async function searchReleases(page: Page, title: string) {
+  // Let the overlay finish opening before the dialog can redirect focus to the combobox.
+  const search = page.getByRole('searchbox');
+  await search.click();
+  await expect(search).toBeFocused();
+  await search.fill(title);
+  return search;
 }
 
 function options(count: number) {
@@ -125,8 +134,7 @@ test('large release searches keep previous selections and block oversized select
   const dialog = await editFlyer(page);
   const data = options(50);
   api.respond('GET /release/options', { json: { data, totalRecords: 99 } });
-  const search = page.locator('.p-multiselect-filter');
-  await search.fill('Nowy');
+  const search = await searchReleases(page, 'Nowy');
   await expect(page.getByText(/Zawęź wyszukiwanie/)).toBeVisible();
   await expect(page.locator('.p-multiselect-header input[type=checkbox]')).toBeHidden();
   await dialog.locator('#releases [role=combobox]').press('Control+a');
@@ -151,8 +159,7 @@ test('select all fills the remaining 98 places with two bounded requests', async
     { json: { data: data.slice(0, 50), totalRecords: data.length } },
     { json: { data: data.slice(50), totalRecords: data.length } }
   );
-  const search = page.locator('.p-multiselect-filter');
-  await search.fill('Nowy');
+  const search = await searchReleases(page, 'Nowy');
   await expect(page.locator('.p-multiselect-option')).toHaveCount(50);
   const toggle = page.locator('.p-multiselect-header input[type=checkbox]');
   await toggle.click();
@@ -166,4 +173,19 @@ test('select all fills the remaining 98 places with two bounded requests', async
     releases: [...flyer.releases, ...data].map((r) => r._id),
   });
   expect(api.calls('GET /release/options')).toHaveLength(2);
+});
+
+test('deleting a large flyer requires confirmation and refreshes the list', async ({ api, page }) => {
+  await page.goto('/ulotki');
+  const tile = page.locator('app-large-flyer');
+  const key = 'DELETE /flyer/' + flyer._id;
+  await tile.hover();
+  await tile.getByRole('button', { name: 'Usuń ulotkę' }).click();
+  await expect(page.locator('.p-confirmdialog-message')).toContainText(flyer.filterName);
+  expect(api.calls(key)).toHaveLength(0);
+  api.respond(key, { json: { data: flyer } });
+  api.respond('GET /flyer', { json: { data: [], totalRecords: 0 } });
+  await page.locator('.p-confirmdialog-accept-button').click();
+  await expect(page.getByText('Nie znaleziono pasujących ulotek')).toBeVisible();
+  expect(api.calls(key)[0].postDataJSON()).toEqual({ revision: flyer.revision });
 });

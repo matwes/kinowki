@@ -1,3 +1,7 @@
+@use '../../shared/components/film-summary/layout'
+
+@include layout.rows
+
 :host ::ng-deep
   #release-year
     background: inherit
@@ -10,30 +14,12 @@
     flex-wrap: wrap
     justify-content: center
 
-.table-row
-  &:hover p-button
-    visibility: visible
-
-  p-button
-    visibility: hidden
-
 .group-header
   color: var(--p-text-muted-color)
   letter-spacing: 1px
   text-transform: uppercase
   margin-left: 0.5rem
   font-size: 1.125rem
-
-.no-flyer
-  opacity: 0.5
-
-.flyers
-  display: flex
-  flex-wrap: wrap
-  align-items: flex-start
-  gap: 0.5rem
-  overflow: hidden
-  max-width: 50rem
 
 .releases-header
   display: flex
@@ -44,12 +30,6 @@
   border: none
   padding: 0 0.5rem 0.75rem
   gap: 1rem
-
-.release-info
-  text-transform: uppercase
-  font-size: .625rem
-  letter-spacing: 1px
-  color: var(--p-text-muted-color)
 
 @media (max-width: 1399px)
   #select-button-month

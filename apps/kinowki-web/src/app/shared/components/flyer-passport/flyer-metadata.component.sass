@@ -1,0 +1,37 @@
+:host
+  display: flex
+  flex-wrap: wrap
+  gap: 5px
+  font-size: 13px
+  line-height: 1.4
+  overflow-wrap: anywhere
+
+:host(.summary)
+  justify-content: center
+  text-align: center
+  gap: 3px
+  font-size: 12px
+  color: var(--p-text-muted-color)
+
+  span
+    padding: 2px 6px
+
+span
+  max-width: 100%
+  padding: 3px 7px
+  border-radius: 6px
+  background: color-mix(in srgb, currentColor 7%, transparent)
+
+.pi
+  margin-inline-end: 2px
+  font-size: 0.9em
+  color: var(--p-text-muted-color)
+
+.tag .pi
+  color: var(--p-primary-color)
+
+.note
+  width: 100%
+  background: transparent
+  padding: 4px 0 0
+  white-space: pre-line

@@ -1,0 +1,37 @@
+@let item = flyer();
+@if (item.size) {
+  <span title="Rozmiar">
+    <i class="pi pi-arrow-up-right-and-arrow-down-left-from-center" aria-hidden="true"></i>
+    {{ item.size | flyerSizeName }}
+  </span>
+}
+@if (orientation(); as direction) {
+  <span title="Orientacja">
+    <i class="pi" [class]="direction.icon" aria-hidden="true"></i>
+    {{ direction.name }}
+  </span>
+}
+@if (item.type && (!summary() || item.type !== 1)) {
+  <span title="Typ">
+    <i class="pi pi-objects-column" aria-hidden="true"></i>
+    {{ item.type | flyerTypeName }}
+  </span>
+}
+@if (circulation(); as description) {
+  <span title="Obieg">
+    <i [class]="(item.kind | flyerKindIcon) || 'pi pi-globe'" aria-hidden="true"></i>
+    {{ description }}
+  </span>
+}
+@for (tag of item.tags; track tag._id) {
+  <span class="tag" title="Tag">
+    <i class="pi pi-tag" aria-hidden="true"></i>
+    {{ tag.name }}
+  </span>
+}
+@if (item.note) {
+  <span class="note" title="Komentarz">
+    <i class="pi pi-comment" aria-hidden="true"></i>
+    {{ item.note }}
+  </span>
+}

@@ -1,13 +1,15 @@
 import type {
   CollectionFlyerDto,
   ExchangeFlyerDto,
-  FlyerDisplayDto,
   FlyerHighlightDto,
-  FlyerWithStatusesDto,
+  FlyerPassportDto,
+  LargeFlyerDto,
   PageDto,
+  FlyerStatusesDto,
   PublicFlyerStatusesDto,
   ReleaseDto,
   ReleaseLinkDto,
+  SmallFlyerDto,
   StoredFlyerDto,
   UserFlyerDto,
 } from '@kinowki/shared';
@@ -15,13 +17,14 @@ import type {
 import { withStringId } from '../utils/string-id';
 import type {
   CollectionPageRow,
-  DisplayFieldsRow,
   ExchangeFlyerRow,
   FlyerDetailsRow,
+  FlyerPassportRow,
   HighlightRow,
   PublicStatusesRow,
   ReleaseDetailsRow,
   ReleaseLinkRow,
+  ScanRow,
   StatusesRow,
   StoredFlyerRow,
   UserFlyerRow,
@@ -35,8 +38,17 @@ export function toPublicStatuses({ have, trade, want }: PublicStatusesRow): Publ
   return { have: have.map(String), trade: trade.map(String), want: want.map(String) };
 }
 
-function toStatuses(row: StatusesRow) {
-  return { ...toPublicStatuses(row), userFlyer: row.userFlyer && toUserFlyer(row.userFlyer) };
+function toStatuses(row: StatusesRow): FlyerStatusesDto {
+  const { userFlyer } = row;
+  return {
+    ...toPublicStatuses(row),
+    userFlyer: userFlyer && {
+      _id: String(userFlyer._id),
+      user: String(userFlyer.user),
+      status: userFlyer.status,
+      note: userFlyer.note,
+    },
+  };
 }
 
 export function toRelease({ _id, film, distributors, ...release }: ReleaseDetailsRow): ReleaseDto {
@@ -53,53 +65,67 @@ function toReleaseLink({ _id, date, film }: ReleaseLinkRow): ReleaseLinkDto {
   return { _id: _id.toString(), date, film: film && { _id: film._id.toString(), title: film.title } };
 }
 
-function flyerFields(row: DisplayFieldsRow) {
+function flyerAttributes(row: StoredFlyerRow | FlyerPassportRow) {
   return {
     _id: row._id.toString(),
-    sortName: row.sortName,
-    sortDate: row.sortDate,
     kind: row.kind,
     kindNote: row.kindNote,
     note: row.note,
     type: row.type,
     size: row.size,
     orientation: row.orientation,
-    images: row.images ?? [],
   };
 }
 
 function editorFields(row: StoredFlyerRow | FlyerDetailsRow) {
   return {
-    ...flyerFields(row),
+    images: row.images ?? [],
     revision: row.revision ?? 0,
-    createdAt: row.createdAt?.toISOString(),
     filterName: row.filterName,
     highlight: row.highlight,
   };
 }
 
 export function toStoredFlyer(row: StoredFlyerRow): StoredFlyerDto {
-  return { ...editorFields(row), tags: (row.tags ?? []).map(String), releases: (row.releases ?? []).map(String) };
+  return {
+    ...flyerAttributes(row),
+    ...editorFields(row),
+    sortDate: row.sortDate,
+    sortName: row.sortName,
+    createdAt: row.createdAt?.toISOString(),
+    tags: (row.tags ?? []).map(String),
+    releases: (row.releases ?? []).map(String),
+  };
 }
 
-export function toFlyerDetails(row: FlyerDetailsRow): FlyerWithStatusesDto {
+export function toFlyerPassport(row: FlyerPassportRow): FlyerPassportDto {
   return {
-    ...editorFields(row),
-    ...toStatuses(row),
+    ...flyerAttributes(row),
     tags: row.tags.map(({ _id, name }) => ({ _id: String(_id), name })),
-    releases: row.releases.map(toRelease),
+    releases: row.releases.map(({ _id, date, releaseType, note, film, distributors }) => ({
+      _id: String(_id),
+      date,
+      releaseType,
+      note,
+      film: film && { _id: String(film._id), title: film.title, originalTitle: film.originalTitle, year: film.year },
+      distributors: distributors.map(({ _id, name }) => ({ _id: String(_id), name })),
+    })),
   };
+}
+
+export function toFlyerDetails(row: FlyerDetailsRow): LargeFlyerDto {
+  return { ...toFlyerPassport(row), ...editorFields(row), ...toStatuses(row) };
 }
 
 export function toHighlight({ _id, images, releases }: HighlightRow): FlyerHighlightDto {
   return { _id: _id.toString(), images, releases: releases.map(toReleaseLink) };
 }
 
-export function displayFields(row: DisplayFieldsRow & StatusesRow): Omit<FlyerDisplayDto, 'tags'> {
-  return { ...flyerFields(row), ...toStatuses(row) };
+export function toSmallFlyer(row: ScanRow & StatusesRow): SmallFlyerDto {
+  return { _id: String(row._id), images: row.images ?? [], orientation: row.orientation, ...toStatuses(row) };
 }
 
-function byId<T extends { _id: StoredFlyerRow['_id'] | string }>(rows: T[]) {
+function byId<T extends { _id: StoredFlyerRow['_id'] }>(rows: T[]) {
   return new Map(rows.map((row) => [String(row._id), row]));
 }
 
@@ -107,7 +133,6 @@ export function toCollectionPage(page: CollectionPageRow): PageDto<CollectionFly
   const releases = byId(page.releases);
   const films = byId(page.films);
   const statuses = byId(page.statuses);
-  const tags = byId(page.tags.map(withStringId));
   const data = page.data.map((row) => {
     // Break ties here so MongoDB can use the existing binary sortDate index.
     const candidates = (row.releases ?? []).flatMap((id) => {
@@ -119,10 +144,10 @@ export function toCollectionPage(page: CollectionPageRow): PageDto<CollectionFly
     );
     const owners = statuses.get(String(row._id)) ?? { have: [], trade: [], want: [] };
     return {
-      ...flyerFields(row),
-      ...toStatuses(owners),
+      ...toSmallFlyer({ ...row, ...owners }),
+      sortDate: row.sortDate,
+      sortName: row.sortName,
       filterName: row.filterName,
-      tags: (row.tags ?? []).flatMap((id) => tags.get(String(id)) ?? []),
       film: film ? withStringId(film) : null,
     };
   });
@@ -131,8 +156,8 @@ export function toCollectionPage(page: CollectionPageRow): PageDto<CollectionFly
 
 export function toExchangeFlyer(row: ExchangeFlyerRow): ExchangeFlyerDto {
   return {
-    ...displayFields(row),
-    tags: row.tags.map(({ _id, name }) => ({ _id: String(_id), name })),
+    ...toSmallFlyer(row),
+    sortDate: row.sortDate,
     releases: row.releases.map(toReleaseLink),
   };
 }

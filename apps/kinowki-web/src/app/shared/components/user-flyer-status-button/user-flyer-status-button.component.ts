@@ -1,13 +1,11 @@
 import { Component, computed, DestroyRef, inject, input, output, viewChild } from '@angular/core';
 import { OpenngIcons } from '@openng/optimus-ui/api';
-import { ButtonModule } from '@openng/optimus-ui/button';
 import { ConnectedOverlayScrollHandler } from '@openng/optimus-ui/dom';
 import { Popover } from '@openng/optimus-ui/popover';
 
 import type { SavedFlyerStatusDto } from '@kinowki/shared';
 
 import { UserFlyerApiService } from '../../../core/api';
-import { getClassForStatus } from '../../utils/user-status-color';
 import { flyerPopover } from '../flyer-popover';
 import { statusChange, type StatusFlyer } from './status-change';
 import { flyerStatusSubmission, type FlyerStatusSubmission } from './status-submission';
@@ -15,10 +13,9 @@ import { type StatusDraft, StatusEditorComponent, statusOptions } from './status
 
 @Component({
   selector: 'app-user-flyer-status-button',
+  imports: [Popover, StatusEditorComponent],
   templateUrl: './user-flyer-status-button.component.html',
   styleUrl: './user-flyer-status-button.component.sass',
-  imports: [ButtonModule, Popover, StatusEditorComponent],
-  host: { '[class.visible]': 'popover.visible()' },
 })
 export class UserFlyerStatusButtonComponent {
   private readonly destroyRef = inject(DestroyRef);
@@ -27,18 +24,14 @@ export class UserFlyerStatusButtonComponent {
   private scroll?: ConnectedOverlayScrollHandler;
 
   readonly flyer = input.required<StatusFlyer>();
-  readonly small = input(false);
-  readonly plain = input(false);
   readonly statusChanged = output<SavedFlyerStatusDto>();
   readonly popover = flyerPopover(this.panel);
   readonly submission = input<FlyerStatusSubmission>();
   readonly current = computed(
     () => this.submission() ?? flyerStatusSubmission((saved) => this.statusChanged.emit(saved), this.destroyRef)
   );
-  readonly buttonIcon = computed(
-    () => statusOptions.find(({ value }) => value === this.flyer().userFlyer?.status)?.icon ?? OpenngIcons.PLUS
-  );
-  readonly buttonClass = computed(() => getClassForStatus(this.flyer().userFlyer?.status, !this.plain()));
+  readonly status = computed(() => statusOptions.find(({ value }) => value === this.flyer().userFlyer?.status));
+  readonly buttonIcon = computed(() => this.status()?.icon ?? OpenngIcons.PLUS);
 
   constructor() {
     this.destroyRef.onDestroy(() => this.scroll?.destroy());

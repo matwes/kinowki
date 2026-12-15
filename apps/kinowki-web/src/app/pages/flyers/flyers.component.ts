@@ -11,12 +11,12 @@ import { SelectModule } from '@openng/optimus-ui/select';
 
 import { type FlyerDto, type FlyerQueryDto, flyerKinds, flyerSizes, flyerTypes } from '@kinowki/shared';
 import { FlyerApiService, TagApiService } from '../../core/api';
-import { ListErrorComponent, listRoute, listState, pagedList } from '../../shared/list';
+import { LargeFlyerComponent } from '../../shared/components/flyer-tile/large-flyer.component';
+import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
 import { OptimusFieldDirective } from '../../shared/directives/optimus-field.directive';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
-import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
+import { ListErrorComponent, listRoute, listState, pagedList } from '../../shared/list';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
-import { FlyerCardComponent } from './flyer-card.component';
 import { FlyerDialogService } from './flyer-dialog';
 import { flyerSorts, readFlyerQuery, writeFlyerQuery } from './flyer-query';
 
@@ -28,8 +28,8 @@ import { flyerSorts, readFlyerQuery, writeFlyerQuery } from './flyer-query';
     ButtonModule,
     ConfirmDialogModule,
     DataViewModule,
-    FlyerCardComponent,
     InputTextModule,
+    LargeFlyerComponent,
     ListErrorComponent,
     OptimusFieldDirective,
     SelectModule,

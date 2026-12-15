@@ -8,6 +8,7 @@
   </div>
   <p-table
     class="flex-auto overflow-hidden"
+    [tableStyle]="{ 'table-layout': 'fixed' }"
     dataKey="_id"
     [rowTrackBy]="trackById"
     [value]="filmsPage.state().data"
@@ -24,9 +25,8 @@
     (onPage)="route.page($event.first)">
     <ng-template #header>
       <tr>
-        <th [style.width]="'5%'"></th>
-        <th [style.width]="'35%'">
-          <div class="flex align-items-center gap-3">
+        <th>
+          <div class="filters">
             <p-select
               id="select-letter"
               styleClass="w-6rem"
@@ -38,96 +38,80 @@
               placeholder="Lit." />
             <input
               pInputText
-              styleClass="w-20rem"
+              class="title-filter"
               type="text"
               placeholder="Szukaj wg tytułu..."
               maxlength="250"
               #search
               [value]="route.query().title ?? ''"
               (input)="route.search({ title: search.value })" />
-          </div>
-        </th>
-        <th [style.width]="'15%'">
-          <div class="flex align-items-center gap-3">
             <p-multiselect
-              styleClass="w-20rem"
+              class="genre-filter"
+              fluid
               [options]="genres"
               placeholder="Szukaj wg gatunku..."
               [showClear]="true"
               [formField]="filters.genres"
               (onChange)="route.filter({ genres: $event.value })" />
+            <p-button
+              *appVisibleTo="'admin'"
+              class="add"
+              severity="primary"
+              icon="pi pi-plus"
+              ariaLabel="Dodaj film"
+              (onClick)="openFilmDialog()" />
           </div>
-        </th>
-        <th [style.width]="'35%'">Premiery</th>
-        <th [style.width]="'10%'" class="text-right" *appVisibleTo="'admin'">
-          <p-button severity="primary" icon="pi pi-plus" (onClick)="openFilmDialog()" />
         </th>
       </tr>
     </ng-template>
     <ng-template #emptymessage>
       @if (filmsPage.state().error; as error) {
         <tr>
-          <td colspan="5"><app-list-error [message]="error" (retry)="filmsPage.reload()" /></td>
+          <td><app-list-error [message]="error" (retry)="filmsPage.reload()" /></td>
         </tr>
       }
     </ng-template>
     <ng-template #body let-film>
       <tr class="table-row" [class.no-flyer]="!film.flyerCount">
-        <td class="text-center">
-          @if (film.imdb) {
-            <a [href]="film.imdb | imdb" target="_blank">
-              <img [style.width.rem]="2.5" src="imdb.svg" alt="logo" />
-            </a>
-          }
-        </td>
         <td>
-          <a class="film-link" [routerLink]="['/film', film._id]">
-            <b>{{ film.title }} ({{ film.year }})</b>
-          </a>
-          <div [style.opacity]="0.75">{{ film.originalTitle }}</div>
-        </td>
-        <td>
-          <div class="flex flex-wrap gap-2">
-            @for (genre of film.genres; track genre) {
-              <p-tag [value]="genre | genreName" severity="secondary" />
-            }
-          </div>
-        </td>
-        <td [style.padding]="'0.25rem 1rem'">
-          <div class="flex flex-column align-items-baseline gap-2">
-            @for (release of film.releases; track release._id) {
-              <div class="release">
-                <app-distributor-badge
-                  [distributors]="release.distributors"
-                  [releaseType]="release.releaseType"
-                  [hasFlyers]="release.flyers.length > 0"
-                  [releaseDate]="release.date"
-                  [releaseNote]="release.note"
-                  [showReleaseDate]="true" />
-                <div class="flyers">
-                  @for (flyer of release.flyers; track flyer._id) {
-                    <app-flyer [flyer]="flyer" (statusChanged)="filmsPage.saved($event)" />
+          <div class="film-row">
+            <app-film-summary [film]="film" />
+            <div class="releases" role="group" aria-label="Premiery">
+              @for (release of film.releases; track release._id) {
+                <div class="release">
+                  <app-distributor-badge
+                    class="caption"
+                    [showTypeIcon]="false"
+                    [distributors]="release.distributors"
+                    [releaseType]="release.releaseType"
+                    [hasFlyers]="release.flyers.length > 0"
+                    [releaseDate]="release.date"
+                    [releaseNote]="release.note"
+                    [showReleaseDate]="true" />
+                  @if (release.flyers.length) {
+                    <app-release-flyers [release]="release" (statusChanged)="filmsPage.saved($event)" />
                   }
                 </div>
-              </div>
-            }
+              }
+            </div>
+            <div class="admin" *appVisibleTo="'admin'">
+              <p-button
+                icon="pi pi-pencil"
+                [ariaLabel]="'Edytuj ' + film.title"
+                size="small"
+                [rounded]="true"
+                [outlined]="true"
+                (click)="openFilmDialog(film)" />
+              <p-button
+                icon="pi pi-trash"
+                [ariaLabel]="'Usuń ' + film.title"
+                severity="danger"
+                size="small"
+                [rounded]="true"
+                [outlined]="true"
+                (click)="deleteFilm(film)" />
+            </div>
           </div>
-        </td>
-        <td class="text-right" *appVisibleTo="'admin'">
-          <p-button
-            icon="pi pi-pencil"
-            class="mr-2"
-            size="small"
-            [rounded]="true"
-            [outlined]="true"
-            (click)="openFilmDialog(film)" />
-          <p-button
-            icon="pi pi-trash"
-            severity="danger"
-            size="small"
-            [rounded]="true"
-            [outlined]="true"
-            (click)="deleteFilm(film)" />
         </td>
       </tr>
     </ng-template>
