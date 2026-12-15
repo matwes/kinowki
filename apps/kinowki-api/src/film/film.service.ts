@@ -1,14 +1,20 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { FilterQuery, Model, PipelineStage, Types } from 'mongoose';
-import type { z } from 'zod';
 
-import type { CatalogFilmDto, SaveFilmDto, FilmDto, PageDto, PageParams, UpdateFilmDto } from '@kinowki/shared';
+import type {
+  CatalogFilmDto,
+  FilmDto,
+  FilmQueryDto,
+  PageDto,
+  PageParams,
+  SaveFilmDto,
+  UpdateFilmDto,
+} from '@kinowki/shared';
 
 import { CatalogService } from '../catalog-read/catalog.service';
 import { FilmEditorService } from '../catalog-write/film-editor.service';
 import { getRegex } from '../utils/regex';
-import type { filmQuery } from '../validation/schemas';
 import { Film } from './film.schema';
 
 type CatalogFilmRow = Omit<Film, 'description'> & { _id: Types.ObjectId };
@@ -49,7 +55,7 @@ export class FilmService {
     return this.editor.create(input);
   }
 
-  update(id: string | Types.ObjectId, input: Omit<UpdateFilmDto, '_id'>) {
+  update(id: string | Types.ObjectId, input: UpdateFilmDto) {
     return this.editor.update(id, input);
   }
 
@@ -57,7 +63,7 @@ export class FilmService {
     return this.editor.deleteFilm(id, releaseIds);
   }
 
-  async getPage({ title, genres, letter, ...params }: z.infer<typeof filmQuery>, userId?: string) {
+  async getPage({ title, genres, letter, ...params }: FilmQueryDto, userId?: string) {
     const filters: FilterQuery<Film> = {
       ...(letter ? { firstLetter: letter.toUpperCase() } : {}),
       ...(title

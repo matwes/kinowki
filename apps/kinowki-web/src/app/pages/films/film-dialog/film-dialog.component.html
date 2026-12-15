@@ -1,26 +1,26 @@
-<form [formGroup]="form" (ngSubmit)="onSave()">
+<form [attr.inert]="dialog.saving() ? '' : null" [formGroup]="form" (ngSubmit)="onSave()">
   <div class="formgrid grid m-2">
     <div class="field col-6">
       <p-iftalabel>
-        <input pInputText fluid id="title" [formControl]="title" />
+        <input pInputText fluid id="title" formControlName="title" />
         <label for="title">Tytuł</label>
       </p-iftalabel>
     </div>
     <div class="field col-6">
       <p-iftalabel>
-        <input pInputText fluid id="originalTitle" [formControl]="originalTitle" />
+        <input pInputText fluid id="originalTitle" formControlName="originalTitle" />
         <label for="originalTitle">Tytuł oryginalny</label>
       </p-iftalabel>
     </div>
     <div class="field col-3">
       <p-iftalabel>
-        <p-inputNumber inputId="year" fluid [formControl]="year" [useGrouping]="false" />
+        <p-inputNumber inputId="year" fluid formControlName="year" [useGrouping]="false" />
         <label for="year">Rok</label>
       </p-iftalabel>
     </div>
     <div class="field col-3">
       <p-iftalabel>
-        <p-inputNumber inputId="imdb" fluid [formControl]="imdb" [useGrouping]="false" />
+        <p-inputNumber inputId="imdb" fluid formControlName="imdb" [useGrouping]="false" />
         <label for="imdb">IMDb</label>
       </p-iftalabel>
     </div>
@@ -33,7 +33,7 @@
           [filter]="true"
           filterBy="label"
           [options]="options.genres"
-          [formControl]="genres"
+          formControlName="genres"
           appendTo="body" />
         <label for="genres">Gatunek</label>
       </p-iftalabel>
@@ -46,7 +46,7 @@
           [filter]="true"
           filterBy="name"
           [options]="options.groups"
-          [formControl]="group"
+          formControlName="group"
           scrollHeight="30rem"
           appendTo="body"
           optionLabel="name"
@@ -73,7 +73,7 @@
             fluid
             [formControl]="release.controls.date"
             appendTo="body" />
-          <label for="genres">Data</label>
+          <label for="release-date-{{ $index }}">Data</label>
         </p-iftalabel>
       </div>
       <div class="field-checkbox col-1">
@@ -82,7 +82,7 @@
           [formControl]="release.controls.noDay"
           appendTo="body"
           [binary]="true" />
-        <label for="noDay">Sam miesiąc</label>
+        <label for="release-noDay-{{ $index }}">Sam miesiąc</label>
       </div>
       <div class="field col-3">
         <p-iftalabel>
@@ -97,7 +97,7 @@
             [options]="options.distributors"
             [formControl]="release.controls.distributors"
             appendTo="body" />
-          <label for="genres">Dystrybutorzy</label>
+          <label for="release-distributors-{{ $index }}">Dystrybutorzy</label>
         </p-iftalabel>
       </div>
       <div class="field col-3">
@@ -109,13 +109,13 @@
             [formControl]="release.controls.releaseType"
             scrollHeight="30rem"
             appendTo="body" />
-          <label for="genres">Typ premiery</label>
+          <label for="release-type-{{ $index }}">Typ premiery</label>
         </p-iftalabel>
       </div>
       <div class="field col-2">
         <p-iftalabel>
           <input pInputText fluid id="release-note-{{ $index }}" [formControl]="release.controls.note" />
-          <label for="title">Notka</label>
+          <label for="release-note-{{ $index }}">Notka</label>
         </p-iftalabel>
       </div>
       <div class="field col-1 flex align-items-center justify-content-center">
@@ -140,15 +140,5 @@
       }
     </div>
   }
-  @if (error()) {
-    <p role="alert" class="text-red-500">{{ error() }}</p>
-  }
-  <div class="flex flex-row-reverse gap-3">
-    <p-button
-      [label]="deleteFilm.value ? 'Usuń film i premiery' : 'Zapisz'"
-      [severity]="deleteFilm.value ? 'danger' : 'primary'"
-      type="submit"
-      [loading]="saving()" />
-    <p-button [disabled]="saving()" label="Anuluj" severity="secondary" (onClick)="onCancel()" />
-  </div>
+  <app-catalog-dialog-actions [dialog]="dialog" [deleteLabel]="deleteFilm.value ? 'Usuń film i premiery' : ''" />
 </form>

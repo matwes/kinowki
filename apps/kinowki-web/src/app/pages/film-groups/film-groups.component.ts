@@ -1,80 +1,40 @@
-import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
+import { Component, DestroyRef, inject, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ConfirmationService } from '@openng/optimus-ui/api';
-import { ButtonModule } from '@openng/optimus-ui/button';
-import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
-import { InputTextModule } from '@openng/optimus-ui/inputtext';
-import { type TableLazyLoadEvent, TableModule } from '@openng/optimus-ui/table';
-import { ToolbarModule } from '@openng/optimus-ui/toolbar';
-import { filter, map, shareReplay, Subject, switchMap, tap } from 'rxjs';
 
-import { CatalogDeleteService } from '../../utils/catalog-delete.service';
-import { FilmGroupDto } from '@kinowki/shared';
-import { FilmGroupService } from '../../services';
-import { notEmpty } from '../../utils';
-import { FilmGroupDialogComponent } from './film-group-dialog';
+import type { FilmGroupDto, NamedQueryDto } from '@kinowki/shared';
+import { FilmGroupApiService } from '../../core/api';
+import { NameTableComponent } from '../../shared/list/name-table.component';
+import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
+import { FilmGroupDialogService } from './film-group-dialog';
 
-@UntilDestroy()
 @Component({
   selector: 'app-film-groups',
-  templateUrl: './film-groups.component.html',
-  styleUrl: './film-groups.component.sass',
-  imports: [ButtonModule, CommonModule, ConfirmDialogModule, FormsModule, InputTextModule, TableModule, ToolbarModule],
-  providers: [ConfirmationService, DialogService, CatalogDeleteService],
+  imports: [NameTableComponent],
+  template: `<app-name-table [load]="load" (edit)="edit($event)" (remove)="remove($event)" />`,
+  providers: [ConfirmationService, DialogService, CatalogDeleteService, FilmGroupDialogService],
 })
 export class FilmGroupsComponent {
+  private readonly api = inject(FilmGroupApiService);
+  private readonly dialog = inject(FilmGroupDialogService);
   private readonly deletion = inject(CatalogDeleteService);
-  private readonly dialogService = inject(DialogService);
-  private readonly filmGroupService = inject(FilmGroupService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly table = viewChild.required(NameTableComponent);
 
-  event?: TableLazyLoadEvent;
-  lazyEvent = new Subject<TableLazyLoadEvent>();
+  readonly load = (query: NamedQueryDto) => this.api.getPage(query);
 
-  data$ = this.lazyEvent.pipe(
-    switchMap((lazyEvent) => this.filmGroupService.getAll(lazyEvent)),
-    shareReplay(1)
-  );
-
-  value$ = this.data$.pipe(map((res) => res.data));
-  totalRecords$ = this.data$.pipe(map((res) => res.totalRecords));
-
-  lazyLoad(event?: TableLazyLoadEvent) {
-    if (event) {
-      this.event = event;
-    }
-    if (this.event) {
-      this.lazyEvent.next(this.event);
-    }
+  edit(item?: FilmGroupDto) {
+    this.dialog.open(item).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(this.table().list.reload);
   }
 
-  openFilmGroupDialog(item?: FilmGroupDto) {
-    this.dialogService
-      .open(FilmGroupDialogComponent, {
-        data: { item },
-        header: item ? 'Edytuj grupę' : 'Dodaj grupę',
-        width: '40%',
-        closeOnEscape: false,
-        modal: true,
-      })
-      ?.onClose.pipe(
-        untilDestroyed(this),
-        filter(notEmpty),
-        switchMap((data) => (item ? this.filmGroupService.update(item._id, data) : this.filmGroupService.create(data))),
-        tap(() => this.lazyLoad())
-      )
-      .subscribe();
-  }
-
-  deleteFilmGroup(item: FilmGroupDto) {
+  remove(item: FilmGroupDto) {
     this.deletion.confirm({
       header: 'Usuń grupę',
       message: `Czy usunąć grupę „${item.name}”? Filmy z tej grupy pozostaną w katalogu.`,
       success: `Usunięto grupę „${item.name}”`,
-      request: this.filmGroupService.delete(item._id),
-      onDeleted: () => this.lazyLoad(),
+      request: this.api.delete(item._id),
+      onDeleted: this.table().list.reload,
     });
   }
 }

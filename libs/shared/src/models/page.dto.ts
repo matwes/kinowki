@@ -11,3 +11,8 @@ export interface PageDto<T> {
 export interface PageResponseDto<T> extends PageDto<T> {
   message: string;
 }
+
+export interface ApiResponseDto<T> {
+  message: string;
+  data: T;
+}

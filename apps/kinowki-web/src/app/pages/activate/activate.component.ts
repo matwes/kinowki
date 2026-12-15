@@ -1,10 +1,10 @@
-import { HttpClient, type HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { switchMap, tap, timer } from 'rxjs';
 
-import { environment } from '../../../environments/environment';
+import { AuthApiService } from '../../core/api/auth-api.service';
+import { apiErrorMessage } from '../../core/errors/api-error';
 
 type ActivationState = { status: 'loading' } | { status: 'success' } | { status: 'error'; message: string };
 
@@ -23,8 +23,9 @@ export class ActivateComponent {
     }
 
     const router = inject(Router);
-    inject(HttpClient)
-      .post(`${environment.apiUrl}/auth/activate`, { token })
+    const invalidLink = 'Link aktywacyjny jest błędny lub stracił ważność.';
+    inject(AuthApiService)
+      .activate(token)
       .pipe(
         tap(() => this.state.set({ status: 'success' })),
         switchMap(() => timer(3000)),
@@ -32,10 +33,14 @@ export class ActivateComponent {
       )
       .subscribe({
         next: () => router.navigate(['/ulotki']),
-        error: (err: HttpErrorResponse) =>
+        error: (error: unknown) =>
           this.state.set({
             status: 'error',
-            message: err.error?.message || 'Link aktywacyjny jest błędny lub stracił ważność.',
+            message: apiErrorMessage(error, 'Nie udało się aktywować konta. Spróbuj ponownie.', {
+              INVALID_REQUEST: invalidLink,
+              UNAUTHORIZED: invalidLink,
+              NOT_FOUND: invalidLink,
+            }),
           }),
       });
   }

@@ -1,0 +1,33 @@
+import type { PageParams } from './page.dto';
+import type { UserFlyerFilter } from './user-flyer.dto';
+
+export interface NamedQueryDto extends PageParams {
+  name?: string;
+}
+
+export interface FilmQueryDto extends PageParams {
+  title?: string;
+  letter?: string;
+  genres?: number[];
+}
+
+export interface ReleaseQueryDto extends PageParams {
+  film?: string;
+  distributor?: string;
+  year?: number;
+  month?: number;
+}
+
+export interface FlyerQueryDto extends PageParams {
+  filterName?: string;
+  flyerKind?: number;
+  flyerSize?: number;
+  flyerType?: number;
+  flyerTags?: string;
+  sort?: number;
+}
+
+export interface UserFlyerQueryDto extends PageParams {
+  user: string;
+  state: UserFlyerFilter;
+}

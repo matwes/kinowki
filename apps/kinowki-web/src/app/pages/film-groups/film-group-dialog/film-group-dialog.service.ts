@@ -1,0 +1,24 @@
+import { inject, Injectable } from '@angular/core';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
+
+import type { FilmGroupDto } from '@kinowki/shared';
+import { FilmGroupApiService } from '../../../core/api';
+import { openCatalogDialog } from '../../../shared/dialogs/catalog-dialog';
+import { NameDialogComponent } from '../../../shared/dialogs/name-dialog.component';
+
+@Injectable()
+export class FilmGroupDialogService {
+  private readonly dialogs = inject(DialogService);
+  private readonly api = inject(FilmGroupApiService);
+
+  open(item?: FilmGroupDto) {
+    return openCatalogDialog(this.dialogs, NameDialogComponent, {
+      header: item ? 'Edytuj grupę' : 'Dodaj grupę',
+      width: '40%',
+      data: {
+        name: item?.name,
+        save: (input) => (item ? this.api.update(item._id, input) : this.api.create(input)),
+      },
+    });
+  }
+}

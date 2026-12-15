@@ -1,47 +1,43 @@
 <div class="card pb-3">
   <div class="releases-header">
-    <p-button icon="pi pi-angle-left" class="mr-2" [text]="true" severity="secondary" (onClick)="prevMonth()" />
+    <p-button icon="pi pi-angle-left" class="mr-2" [text]="true" severity="secondary" (onClick)="move(-1)" />
     <h1 class="flex align-items-center gap-2 m-0">
       <p-select
         id="release-year"
         class="border-none shadow-none"
         [options]="options.years"
-        [ngModel]="yearSearch"
-        (ngModelChange)="filter('year', $event)"
+        [ngModel]="calendar().year"
+        (ngModelChange)="select($event, calendar().month)"
         scrollHeight="30rem"
         appendTo="body" />
     </h1>
     <p-selectbutton
       id="select-button-month"
       [options]="options.months"
-      [ngModel]="monthSearch"
-      (ngModelChange)="filter('month', $event)"
+      [ngModel]="calendar().month"
+      (ngModelChange)="select(calendar().year, $event)"
       [required]="true"
       [unselectable]="true" />
     <p-select
       id="select-month"
       styleClass="w-10rem"
-      [ngModel]="monthSearch"
-      (ngModelChange)="filter('month', $event)"
+      [ngModel]="calendar().month"
+      (ngModelChange)="select(calendar().year, $event)"
       [options]="options.months"
       scrollHeight="30rem"
       [required]="true" />
-    <p-button icon="pi pi-angle-right" class="ml-2" [text]="true" severity="secondary" (onClick)="nextMonth()" />
+    <p-button icon="pi pi-angle-right" class="ml-2" [text]="true" severity="secondary" (onClick)="move(1)" />
   </div>
   <p-table
     class="flex-auto overflow-hidden"
     dataKey="_id"
-    stateStorage="local"
-    stateKey="releases"
     rowGroupMode="subheader"
     groupRowsBy="date"
-    [value]="(value$ | async) ?? []"
-    [totalRecords]="(totalRecords$ | async) ?? 0"
+    [value]="releases.state().data"
+    [totalRecords]="releases.state().totalRecords"
     scrollHeight="flex"
     [scrollable]="true"
-    [rowHover]="true"
-    [lazy]="true"
-    (onLazyLoad)="lazyLoad($event)">
+    [rowHover]="true">
     <ng-template #groupheader let-release>
       <tr pRowGroupHeader>
         <td colspan="5" class="text-center">
@@ -49,45 +45,54 @@
         </td>
       </tr>
     </ng-template>
-    <ng-template #body let-release let-rowgroup="rowgroup" let-rowspan="rowspan">
+    <ng-template #emptymessage>
+      @if (releases.state().error; as error) {
+        <tr>
+          <td colspan="5"><app-list-error [message]="error" (retry)="releases.reload()" /></td>
+        </tr>
+      }
+    </ng-template>
+    <ng-template #body let-release>
       @let passed = release.date < today;
       <tr class="table-row" [class.no-flyer]="!release.flyers?.length && passed">
         <td class="text-center" [style.width]="'5%'">
-          @if(release.film?.imdb) {
-          <a [href]="release.film.imdb | imdb" target="_blank">
-            <img [style.width.rem]="2.5" src="imdb.svg" alt="logo" />
-          </a>
+          @if (release.film?.imdb) {
+            <a [href]="release.film.imdb | imdb" target="_blank">
+              <img [style.width.rem]="2.5" src="imdb.svg" alt="logo" />
+            </a>
           }
         </td>
         <td [style.width]="'35%'">
-          @if(release.info) {
-          <div class="release-info">{{ release.info }}</div>
+          @if (release.info) {
+            <div class="release-info">{{ release.info }}</div>
           }
           <div class="flex gap-2">
             @if (release.film; as film) {
-            <a class="film-link" [routerLink]="['/film', film._id]">
-              <b>{{ film.title }} ({{ film.year }})</b>
-            </a>
+              <a class="film-link" [routerLink]="['/film', film._id]">
+                <b>{{ film.title }} ({{ film.year }})</b>
+              </a>
             } @else {
-            <span>Brak filmu</span>
+              <span>Brak filmu</span>
             }
           </div>
           <div [style.opacity]="0.75">{{ release.film?.originalTitle }}</div>
         </td>
         <td [style.width]="'55%'" [style.padding]="'0.25rem 1rem'">
           <div class="flyers">
-            @for(flyer of release.flyers; track $index) {
-            <app-flyer [flyer]="flyer" (statusChanged)="saved.next($event)" />
+            @for (flyer of release.flyers; track flyer._id) {
+              <app-flyer [flyer]="flyer" (statusChanged)="saved.next($event)" />
             } @empty {
-            <span class="ml-2">
-              @if (passed) { brak ulotki } @else {
-              <app-probability-badge [distributors]="release.distributors" />
-              }</span
-            >
+              <span class="ml-2">
+                @if (passed) {
+                  brak ulotki
+                } @else {
+                  <app-probability-badge [distributors]="release.distributors" />
+                }
+              </span>
             }
           </div>
         </td>
-        <td [style.width]="'5%'" class="text-right" *appShowIfAdmin>
+        <td [style.width]="'5%'" class="text-right" *appVisibleTo="'admin'">
           <p-button
             icon="pi pi-trash"
             severity="danger"

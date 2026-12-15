@@ -14,7 +14,6 @@ export enum UserFlyerFilter {
 }
 
 export interface CreateUserFlyerDto {
-  user?: string;
   flyer: string;
   status: UserFlyerStatus;
   note?: string;

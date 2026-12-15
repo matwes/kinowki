@@ -1,7 +1,15 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import type { z } from 'zod';
 
-import type { CollectorDto, CreateUserDto, PageResponseDto, UpdateUserDto, UserDto } from '@kinowki/shared';
+import type {
+  ApiResponseDto,
+  CollectorDto,
+  CreateUserDto,
+  PageResponseDto,
+  UpdateUserDto,
+  UserDto,
+  UserSettingsDto,
+} from '@kinowki/shared';
 
 import { CurrentUser } from '../auth/current-user';
 import { AdminGuard } from '../utils/admin.guard';
@@ -26,7 +34,7 @@ export class UserController {
   }
 
   @Get('me')
-  getCurrentUser(@CurrentUser() user: UserDto) {
+  getCurrentUser(@CurrentUser() user: UserDto): ApiResponseDto<UserSettingsDto> {
     const { email, name, city } = user;
     return { message: 'User settings loaded successfully', data: { email, name, city } };
   }

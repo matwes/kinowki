@@ -1,0 +1,101 @@
+<div class="badge">
+  <div class="flyer" [class.horizontal]="isHorizontal()">
+    @for (image of images(); track $index) {
+      @if (image.original === 'blank') {
+        <div class="blank" [style]="blankStyle()"></div>
+      } @else {
+        <div class="relative">
+          <p-image
+            width="auto"
+            [imageStyle]="imageStyles()[$index]"
+            [previewImageSrc]="image.original"
+            [src]="image.thumbnail || image.original"
+            alt="skan ulotki"
+            [preview]="true">
+          </p-image>
+          @if (image.thumbnail) {
+            <div class="quality-badge">HQ</div>
+          }
+          @if (imageSizes()[$index]) {
+            <div class="size-badge" *appVisibleTo="'admin'">
+              {{ imageSizes()[$index].width }}×{{ imageSizes()[$index].height }}
+            </div>
+          }
+        </div>
+      }
+    } @empty {
+      <div class="no-images">
+        <i class="pi pi-image"></i>
+        <span>brak skanów</span>
+      </div>
+    }
+  </div>
+</div>
+@if (flyer(); as flyer) {
+  <div class="flyer-details">
+    <div class="flyer-stats pb-1" [style.paddingBottom.rem]="0.125">
+      @if (flyer.size) {
+        <div class="flyer-stat" pTooltip="Rozmiar">
+          <i class="pi pi-arrow-up-right-and-arrow-down-left-from-center"></i>
+          <span>{{ flyer.size | flyerSizeName }}</span>
+        </div>
+      }
+      @if (flyer.orientation === 1) {
+        <div class="flyer-stat" pTooltip="Orientacja">
+          <i class="pi pi-arrows-h"></i>
+          <span>pozioma</span>
+        </div>
+      }
+      @if (flyer.type && flyer.type !== 1) {
+        <div class="flyer-stat" pTooltip="Typ">
+          <i class="pi pi-objects-column"></i>
+          <span>{{ flyer.type | flyerTypeName }}</span>
+        </div>
+      }
+      @if (flyer.kind && flyer.kind !== 1) {
+        <div class="flyer-stat" pTooltip="Obieg">
+          <i [class]="flyer.kind | flyerKindIcon"></i>
+          <span>{{ flyer.kindNote || flyerKindMap[flyer.kind] || 'nieznany' }}</span>
+        </div>
+      }
+      @for (tag of flyer.tags; track $index) {
+        <div class="flyer-stat" pTooltip="Tag">
+          <i class="pi pi-tag"></i>
+          <span>{{ tag.name }}</span>
+        </div>
+      }
+      @if (flyer.note) {
+        <div class="flyer-stat" pTooltip="Komentarz">
+          <i class="pi pi-info-circle"></i>
+          <span>{{ flyer.note }}</span>
+        </div>
+      }
+    </div>
+    <div class="flyer-stats pb-1">
+      <app-user-flyer-status-button
+        class="flyer-stat-button"
+        [flyer]="flyer"
+        (statusChanged)="statusChanged.emit($event)"
+        *appVisibleTo="'member'" />
+      <button
+        type="button"
+        class="flyer-stat"
+        (click)="usersPopover.toggle($event)"
+        aria-label="Pokaż użytkowników według statusu">
+        <span class="stat-item">
+          <i class="pi pi-check"></i>
+          {{ flyer.have.length }}
+        </span>
+        <span class="stat-item">
+          <i class="pi pi-arrow-right-arrow-left"></i>
+          {{ flyer.trade.length }}
+        </span>
+        <span class="stat-item">
+          <i class="pi pi-search"></i>
+          {{ flyer.want.length }}
+        </span>
+      </button>
+      <app-flyer-users-popover #usersPopover [flyer]="flyer" />
+    </div>
+  </div>
+}

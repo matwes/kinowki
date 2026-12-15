@@ -1,0 +1,41 @@
+<p-button
+  [icon]="buttonIcon()"
+  [styleClass]="buttonClass()"
+  [class.small]="small()"
+  size="small"
+  [rounded]="true"
+  (onClick)="popover.toggle($event)" />
+<p-popover #popover (onShow)="show()" (onHide)="hide()" [dismissable]="!submission.saving()">
+  <form
+    [attr.inert]="submission.saving() ? '' : null"
+    class="flex flex-column gap-3 p-3 w-16rem"
+    [formGroup]="form"
+    (ngSubmit)="save()">
+    <p-selectButton
+      fluid
+      class="user-flyer-status-buttons"
+      [styleClass]="'flex-auto'"
+      [required]="true"
+      [unselectable]="true"
+      [options]="userFlyerStatuses"
+      formControlName="status"
+      optionLabel="tooltip"
+      optionValue="value">
+      <ng-template #item let-item>
+        <i [class]="item.icon" [pTooltip]="item.tooltip" [showDelay]="400"></i>
+      </ng-template>
+    </p-selectButton>
+    <textarea pTextarea [autoResize]="true" formControlName="note" placeholder="Notatka..."></textarea>
+    @if (submission.error(); as error) {
+      <small role="alert" class="text-red-400">{{ error }}</small>
+    }
+    <p-button
+      class="ml-auto"
+      [disabled]="submission.saving()"
+      label="Zapisz"
+      icon="pi pi-save"
+      size="small"
+      severity="contrast"
+      type="submit" />
+  </form>
+</p-popover>

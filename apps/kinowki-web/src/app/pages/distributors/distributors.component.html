@@ -1,13 +1,13 @@
 <div class="card wide flex-row">
   <p-table
-    #distributorsTable
     class="flex-none border-round-2xl overflow-hidden"
     [style.width.%]="30"
     dataKey="_id"
     selectionMode="single"
-    [value]="(value$ | async) ?? []"
-    [totalRecords]="(totalRecords$ | async) ?? 0"
-    [rows]="10"
+    [value]="distributorPage.state().data"
+    [totalRecords]="distributorPage.state().totalRecords"
+    [rows]="distributorQuery().rows"
+    [first]="distributorQuery().first"
     scrollHeight="flex"
     [scrollable]="true"
     [rowHover]="true"
@@ -15,9 +15,9 @@
     [lazy]="true"
     currentPageReportTemplate="{first}-{last} z {totalRecords}"
     [showCurrentPageReport]="true"
-    [(selection)]="selection"
-    (selectionChange)="onDistributorSelected($event)"
-    (onLazyLoad)="lazyLoad($event)">
+    [selection]="selection()"
+    (selectionChange)="select($event)"
+    (onPage)="route.page($event.first)">
     <ng-template #header>
       <tr>
         <th [style.width]="'80%'">
@@ -27,14 +27,22 @@
               styleClass="w-20rem"
               type="text"
               placeholder="Szukaj dystrybutora..."
-              [ngModel]="distributorNameSearch"
-              (ngModelChange)="filter('name', $event)" />
+              [ngModel]="distributorQuery().name"
+              maxlength="250"
+              (ngModelChange)="route.search({ name: $event })" />
           </div>
         </th>
-        <th [style.width]="'20%'" class="text-right" *appShowIfAdmin>
+        <th [style.width]="'20%'" class="text-right" *appVisibleTo="'admin'">
           <p-button severity="primary" icon="pi pi-plus" (onClick)="openDistributorDialog()" />
         </th>
       </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      @if (distributorPage.state().error; as error) {
+        <tr>
+          <td colspan="2"><app-list-error [message]="error" (retry)="distributorPage.reload()" /></td>
+        </tr>
+      }
     </ng-template>
     <ng-template #body let-distributor>
       <tr class="table-row" [pSelectableRow]="distributor">
@@ -42,7 +50,7 @@
           <div class="flex gap-2 justify-content-between">
             <div
               class="percent"
-              [ngClass]="
+              [class]="
                 distributor.pastReleasesWithFlyersPercent < 30
                   ? 'low-probability'
                   : distributor.pastReleasesWithFlyersPercent < 70
@@ -69,14 +77,14 @@
             </div>
           </div>
         </td>
-        <td class="text-right" *appShowIfAdmin>
+        <td class="text-right" *appVisibleTo="'admin'">
           <p-button
             icon="pi pi-pencil"
             class="mr-2"
             size="small"
             [rounded]="true"
             [outlined]="true"
-            (click)="openDistributorDialog(distributor)" />
+            (click)="$event.stopPropagation(); openDistributorDialog(distributor)" />
           <p-button
             icon="pi pi-trash"
             severity="danger"
@@ -90,13 +98,13 @@
   </p-table>
   <div class="flex-none" [style.width.%]="2"></div>
   <p-table
-    #flyersTable
     class="flex-none border-round-2xl overflow-hidden"
     [style.width.%]="68"
     dataKey="_id"
-    [value]="(releases$ | async) ?? []"
-    [totalRecords]="(releasesTotalRecords$ | async) ?? 0"
-    [rows]="10"
+    [value]="releasePage.state().data"
+    [totalRecords]="releasePage.state().totalRecords"
+    [rows]="releaseQuery().rows"
+    [first]="releaseQuery().first"
     scrollHeight="flex"
     [scrollable]="true"
     [rowHover]="true"
@@ -104,7 +112,7 @@
     [lazy]="true"
     currentPageReportTemplate="{first}-{last} z {totalRecords}"
     [showCurrentPageReport]="true"
-    (onLazyLoad)="lazyLoadReleases($event)">
+    (onPage)="route.change({ releaseFirst: $event.first })">
     <ng-template #header>
       <tr [style.height.px]="53">
         <th [style.width]="'15%'" class="text-center">Data premiery</th>
@@ -113,12 +121,19 @@
         <th [style.width]="'45%'">Ulotki</th>
       </tr>
     </ng-template>
-    <ng-template #body let-release let-rowgroup="rowgroup" let-rowspan="rowspan">
+    <ng-template #emptymessage>
+      @if (releasePage.state().error; as error) {
+        <tr>
+          <td colspan="4"><app-list-error [message]="error" (retry)="releasePage.reload()" /></td>
+        </tr>
+      }
+    </ng-template>
+    <ng-template #body let-release>
       @let passed = release.date < today;
       <tr class="table-row" [class.no-flyer]="!release.flyers?.length && passed">
         <td class="text-center">
           <div class="badge">
-            <i class="mr-2" [ngClass]="release.releaseType | releaseTypeIcon"></i>
+            <i class="mr-2" [class]="release.releaseType | releaseTypeIcon"></i>
             <span class="badge-date">{{ release.date | releaseDate: 'short' }}</span>
           </div>
         </td>
@@ -143,7 +158,7 @@
         </td>
         <td [style.padding]="'0.25rem 1rem'">
           <div class="flyers">
-            @for (flyer of release.flyers; track $index) {
+            @for (flyer of release.flyers; track flyer._id) {
               <app-flyer [flyer]="flyer" (statusChanged)="saved.next($event)" />
             } @empty {
               <span class="ml-1">

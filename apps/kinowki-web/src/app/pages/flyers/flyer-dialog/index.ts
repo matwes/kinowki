@@ -1,1 +1,1 @@
-export * from './flyer-dialog.component';
+export { FlyerDialogService } from './flyer-dialog.service';

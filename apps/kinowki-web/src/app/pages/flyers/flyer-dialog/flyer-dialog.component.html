@@ -1,4 +1,4 @@
-<form [formGroup]="form" (ngSubmit)="onSave()">
+<form [attr.inert]="dialog.saving() ? '' : null" [formGroup]="form" (ngSubmit)="onSave()">
   <div class="formgrid grid m-2">
     <div class="field col-10">
       <p-iftalabel>
@@ -11,23 +11,28 @@
           filterBy="film.title"
           optionValue="_id"
           optionLabel="film.title"
-          [options]="releaseOptions()"
-          [selectAll]="moreAfter() ? false : null"
-          (onSelectAllChange)="moreAfter() && loadMore(true)"
-          [formControl]="releases"
-          (onFilter)="searchReleases($event.filter)"
+          [options]="releases.options()"
+          [selectAll]="releases.moreAfter() ? false : null"
+          (onSelectAllChange)="releases.moreAfter() && releases.loadMore(true)"
+          formControlName="releases"
+          (onFilter)="releases.search($event.filter)"
           appendTo="body">
           <ng-template #item let-release>
-            <span class="font-bold">{{ release.date | date: 'dd-MM-YYYY' }}</span>
+            <span class="font-bold">{{
+              release.date.endsWith('-00')
+                ? (release.date.slice(0, 7) | date: 'MM-yyyy')
+                : (release.date | date: 'dd-MM-yyyy')
+            }}</span>
             <span>{{ release.film?.title }}</span>
-            @if (moreAfter() === release._id) {
-              <span (appNextReleasePage)="loadMore()" class="w-1rem h-1rem"></span>
+            @if (releases.moreAfter() === release._id) {
+              <span (appNextReleasePage)="releases.loadMore()" class="w-1rem h-1rem"></span>
             }
           </ng-template>
           <ng-template #footer>
-            @if (failed()) {
-              <button type="button" (click)="loadMore()">Ponów pobieranie premier</button>
-            } @else if (loading()) {
+            @if (releases.error(); as error) {
+              <span role="alert">{{ error }}</span>
+              <button type="button" (click)="releases.retry()">Ponów pobieranie premier</button>
+            } @else if (releases.loading()) {
               <span class="p-2">Ładowanie premier…</span>
             }
           </ng-template>
@@ -36,8 +41,8 @@
       </p-iftalabel>
     </div>
     <div class="field-checkbox col-2">
-      <p-checkbox id="flyer-highlight" [formControl]="highlight" appendTo="body" [binary]="true" />
-      <label for="noDay">Highlight</label>
+      <p-checkbox inputId="flyer-highlight" formControlName="highlight" appendTo="body" [binary]="true" />
+      <label for="flyer-highlight">Highlight</label>
     </div>
     <div class="field col-4">
       <p-iftalabel>
@@ -45,7 +50,7 @@
           id="type"
           fluid
           [options]="options.flyerTypes"
-          [formControl]="type"
+          formControlName="type"
           appendTo="body"
           scrollHeight="30rem" />
         <label for="type">Typ ulotki</label>
@@ -57,7 +62,7 @@
           id="kind"
           fluid
           [options]="options.flyerKinds"
-          [formControl]="kind"
+          formControlName="kind"
           appendTo="body"
           scrollHeight="30rem" />
         <label for="kind">Obieg</label>
@@ -65,7 +70,7 @@
     </div>
     <div class="field col-4">
       <p-iftalabel>
-        <input pInputText fluid id="note" [formControl]="kindNote" />
+        <input pInputText fluid id="kindNote" formControlName="kindNote" />
         <label for="kindNote">Notka obiegu</label>
       </p-iftalabel>
     </div>
@@ -78,7 +83,7 @@
           filterBy="label"
           fluid
           [options]="options.flyerSizes"
-          [formControl]="size"
+          formControlName="size"
           appendTo="body"
           scrollHeight="30rem" />
         <label for="size">Rozmiar ulotki</label>
@@ -90,10 +95,10 @@
           id="orientation"
           fluid
           [options]="options.flyerOrientations"
-          [formControl]="orientation"
+          formControlName="orientation"
           appendTo="body"
           scrollHeight="30rem" />
-        <label for="kind">Orientacja</label>
+        <label for="orientation">Orientacja</label>
       </p-iftalabel>
     </div>
     <div class="field col-6">
@@ -108,14 +113,14 @@
           optionLabel="name"
           optionValue="_id"
           [options]="options.tags"
-          [formControl]="tags"
+          formControlName="tags"
           appendTo="body" />
         <label for="tags">Tagi</label>
       </p-iftalabel>
     </div>
     <div class="field col-5">
       <p-iftalabel>
-        <input pInputText fluid id="note" [formControl]="note" />
+        <input pInputText fluid id="note" formControlName="note" />
         <label for="note">Notka</label>
       </p-iftalabel>
     </div>
@@ -126,7 +131,7 @@
       <h4>Skany</h4>
       <p-button icon="pi pi-plus" severity="success" rounded variant="outlined" (onClick)="addImage()" />
     </div>
-    @for (image of images.controls; track $index) {
+    @for (image of images.controls; track image) {
       <div class="field col-6">
         <p-iftalabel>
           <input pInputText fluid id="image-original-{{ $index }}" [formControl]="image.controls.original" />
@@ -140,15 +145,9 @@
         </p-iftalabel>
       </div>
       <div class="field col-1 flex align-items-center justify-content-center">
-        <p-button icon="pi pi-trash" severity="danger" rounded variant="outlined" (onClick)="deleteImage($index)" />
+        <p-button icon="pi pi-trash" severity="danger" rounded variant="outlined" (onClick)="images.removeAt($index)" />
       </div>
     }
   </div>
-  @if (error()) {
-    <p role="alert" class="text-red-500">{{ error() }}</p>
-  }
-  <div class="flex flex-row-reverse gap-3">
-    <p-button [loading]="saving()" label="Zapisz" severity="primary" type="submit" />
-    <p-button [disabled]="saving()" label="Anuluj" severity="secondary" (onClick)="onCancel()" />
-  </div>
+  <app-catalog-dialog-actions [dialog]="dialog" />
 </form>

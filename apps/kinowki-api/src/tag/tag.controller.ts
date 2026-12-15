@@ -5,7 +5,7 @@ import type { CreateTagDto, PageResponseDto, TagDto, UpdateTagDto } from '@kinow
 
 import { AdminGuard } from '../utils/admin.guard';
 import { BodySchema, QuerySchema } from '../validation/request-validation';
-import { pageQuery, namedBodies } from '../validation/schemas';
+import { namedQuery, namedBodies } from '../validation/schemas';
 import { TagService } from './tag.service';
 
 @Controller('tag')
@@ -13,8 +13,8 @@ export class TagController {
   constructor(private readonly tagService: TagService) {}
 
   @Get()
-  @QuerySchema(pageQuery)
-  async getAll(@Query() query: z.infer<typeof pageQuery>): Promise<PageResponseDto<TagDto>> {
+  @QuerySchema(namedQuery)
+  async getAll(@Query() query: z.infer<typeof namedQuery>): Promise<PageResponseDto<TagDto>> {
     return { message: 'All tag data found successfully', ...(await this.tagService.getPage(query)) };
   }
 
@@ -33,7 +33,7 @@ export class TagController {
   @Put(':id')
   @UseGuards(AdminGuard)
   @BodySchema(namedBodies.update)
-  async update(@Param('id') id: string, @Body() input: Omit<UpdateTagDto, '_id'>) {
+  async update(@Param('id') id: string, @Body() input: UpdateTagDto) {
     return { message: 'tag has been successfully updated', data: await this.tagService.update(id, input) };
   }
 

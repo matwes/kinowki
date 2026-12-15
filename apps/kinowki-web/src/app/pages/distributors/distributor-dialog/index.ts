@@ -1,1 +1,1 @@
-export * from './distributor-dialog.component';
+export { DistributorDialogService } from './distributor-dialog.service';

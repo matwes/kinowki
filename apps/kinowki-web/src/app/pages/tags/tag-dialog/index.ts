@@ -1,1 +1,1 @@
-export * from './tag-dialog.component';
+export { TagDialogService } from './tag-dialog.service';

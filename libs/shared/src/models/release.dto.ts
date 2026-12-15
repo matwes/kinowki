@@ -10,9 +10,7 @@ export interface CreateReleaseDto {
   note?: string;
 }
 
-export interface UpdateReleaseDto extends Partial<CreateReleaseDto> {
-  _id: string;
-}
+export type UpdateReleaseDto = Partial<CreateReleaseDto>;
 
 export interface StoredReleaseDto extends CreateReleaseDto {
   _id: string;

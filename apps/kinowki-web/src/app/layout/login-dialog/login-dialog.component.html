@@ -1,9 +1,9 @@
-<form class="p-1" [formGroup]="form" (submit)="onSubmit()">
+<form class="p-1" [formGroup]="form" (ngSubmit)="onSubmit()">
   <app-logo class="block ml-3" />
   <div class="formgrid grid m-2">
     <div class="field col-12">
       <p-iftalabel>
-        <input pInputText fluid id="email" [formControl]="email" />
+        <input pInputText fluid id="email" formControlName="email" />
         <label for="email">E-mail</label>
       </p-iftalabel>
     </div>
@@ -13,27 +13,35 @@
           fluid
           autocomplete="current-password"
           inputId="password"
-          [formControl]="password"
+          formControlName="password"
           [feedback]="false"
           [toggleMask]="true" />
         <label for="password">Hasło</label>
       </p-iftalabel>
     </div>
-    @if (error(); as error) {
-    <div class="field col-12 text-center text-red-500">
-      {{ error }}
-    </div>
+    @if (dialog.error(); as error) {
+      <div class="field col-12 text-center text-red-500">
+        {{ error }}
+      </div>
     }
     <div class="field col-12 text-right text-300">
-      <p-button label="Zapomniałem hasła" variant="text"  (onClick)="forgotPassword()" />
+      <p-button
+        label="Zapomniałem hasła"
+        variant="text"
+        [disabled]="dialog.saving()"
+        (onClick)="dialog.close('forgot-password')" />
     </div>
     <div class="field col-12 text-center text-300 my-3">
       Nie masz jeszcze konta?
-      <p-button label="Zarejestruj się" variant="text" (onClick)="register()" />
+      <p-button
+        label="Zarejestruj się"
+        variant="text"
+        [disabled]="dialog.saving()"
+        (onClick)="dialog.close('register')" />
     </div>
   </div>
   <div class="flex flex-row-reverse gap-3">
-    <p-button label="Zaloguj się" severity="primary" type="submit" />
-    <p-button label="Anuluj" severity="secondary" (onClick)="closeDialog()" />
+    <p-button label="Zaloguj się" severity="primary" type="submit" [disabled]="dialog.saving()" />
+    <p-button label="Anuluj" [disabled]="dialog.saving()" severity="secondary" (onClick)="dialog.close()" />
   </div>
 </form>

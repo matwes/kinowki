@@ -1,1 +1,1 @@
-export * from './film-dialog.component';
+export { FilmDialogService } from './film-dialog.service';

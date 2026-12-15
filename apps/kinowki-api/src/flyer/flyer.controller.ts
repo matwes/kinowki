@@ -42,7 +42,7 @@ export class FlyerController {
   @Put(':id')
   @UseGuards(AdminGuard)
   @BodySchema(flyerBodies.update)
-  async update(@Param('id') id: string, @Body() input: Omit<UpdateFlyerDto, '_id'>) {
+  async update(@Param('id') id: string, @Body() input: UpdateFlyerDto) {
     return { message: 'flyer has been successfully updated', data: await this.flyerService.update(id, input) };
   }
 

@@ -5,7 +5,7 @@ import type { CreateDistributorDto, DistributorDto, PageResponseDto, UpdateDistr
 
 import { AdminGuard } from '../utils/admin.guard';
 import { BodySchema, QuerySchema } from '../validation/request-validation';
-import { distributorQuery, namedBodies } from '../validation/schemas';
+import { namedQuery, namedBodies } from '../validation/schemas';
 import { DistributorService } from './distributor.service';
 
 @Controller('distributor')
@@ -13,8 +13,8 @@ export class DistributorController {
   constructor(private readonly distributorService: DistributorService) {}
 
   @Get()
-  @QuerySchema(distributorQuery)
-  async getAll(@Query() query: z.infer<typeof distributorQuery>): Promise<PageResponseDto<DistributorDto>> {
+  @QuerySchema(namedQuery)
+  async getAll(@Query() query: z.infer<typeof namedQuery>): Promise<PageResponseDto<DistributorDto>> {
     return { message: 'All distributor data found successfully', ...(await this.distributorService.getPage(query)) };
   }
 

@@ -1,17 +1,17 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type Model, type PipelineStage, Types } from 'mongoose';
-import type { z } from 'zod';
 
 import {
-  type PageParams,
   type CreateUserFlyerDto,
-  type PageDto,
   type ExchangeFlyerDto,
+  type PageDto,
+  type PageParams,
   type PublicFlyerStatusesDto,
   type SavedFlyerStatusDto,
   type UpdateUserFlyerDto,
   type UserFlyerDto,
+  type UserFlyerQueryDto,
   UserFlyerFilter,
   UserFlyerStatus,
 } from '@kinowki/shared';
@@ -20,7 +20,6 @@ import { flyerName } from '../catalog-write/flyer-metadata';
 import { Flyer } from '../flyer/flyer.schema';
 import { matchedStatuses } from '../user-offer/offer-pipeline';
 import { UserService } from '../user/user.service';
-import type { userFlyerQuery } from '../validation/schemas';
 import { flyerPage } from './flyer-page';
 import { publicStatuses } from './flyer-statuses';
 import { UserFlyer } from './user-flyer.schema';
@@ -33,7 +32,7 @@ export class UserFlyerService {
     private readonly users: UserService
   ) {}
 
-  getPage({ user, state, ...page }: z.infer<typeof userFlyerQuery>, viewer?: string) {
+  getPage({ user, state, ...page }: UserFlyerQueryDto, viewer?: string) {
     return this.getAllWithReleases(state, user, viewer, page);
   }
 

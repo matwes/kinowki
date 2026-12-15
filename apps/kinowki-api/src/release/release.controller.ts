@@ -49,7 +49,7 @@ export class ReleaseController {
   @Put(':id')
   @UseGuards(AdminGuard)
   @BodySchema(releaseBodies.update)
-  async update(@Param('id') id: string, @Body() input: Omit<UpdateReleaseDto, '_id'>) {
+  async update(@Param('id') id: string, @Body() input: UpdateReleaseDto) {
     return { message: 'release has been successfully updated', data: await this.releaseService.update(id, input) };
   }
 

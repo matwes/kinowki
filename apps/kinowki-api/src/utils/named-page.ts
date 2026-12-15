@@ -1,14 +1,16 @@
-import type { FilterQuery, Model, Types } from 'mongoose';
+import type { Model, Types } from 'mongoose';
 
-import type { PageParams } from '@kinowki/shared';
+import type { NamedQueryDto } from '@kinowki/shared';
+
+import { getRegex } from './regex';
 
 // Tags, groups and distributors share Polish sorting and a stable tie breaker.
 export async function namedPage<T extends { name: string }>(
   model: Model<T>,
-  { first, rows }: PageParams,
-  filters: FilterQuery<T> = {},
+  { name, first, rows }: NamedQueryDto,
   sort: Record<string, 1 | -1> = { name: 1 }
 ) {
+  const filters = name ? { name: getRegex(name) } : {};
   const [data, totalRecords] = await Promise.all([
     model
       .find(filters)

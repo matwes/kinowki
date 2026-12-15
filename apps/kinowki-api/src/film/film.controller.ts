@@ -37,7 +37,7 @@ export class FilmController {
   @Put(':id')
   @UseGuards(AdminGuard)
   @BodySchema(filmBodies.update)
-  async update(@Param('id') id: string, @Body() input: Omit<UpdateFilmDto, '_id'>) {
+  async update(@Param('id') id: string, @Body() input: UpdateFilmDto) {
     return { message: 'film has been successfully updated', data: await this.filmService.update(id, input) };
   }
 

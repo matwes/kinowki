@@ -1,44 +1,51 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, inject } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 import { DatePickerModule } from '@openng/optimus-ui/datepicker';
-import { DynamicDialogConfig, DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
 import { IftaLabelModule } from '@openng/optimus-ui/iftalabel';
 import { InputNumberModule } from '@openng/optimus-ui/inputnumber';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
-import { finalize, type Observable } from 'rxjs';
 import { MultiSelectModule } from '@openng/optimus-ui/multiselect';
 import { SelectModule } from '@openng/optimus-ui/select';
 
 import {
-  SaveFilmDto,
-  DistributorDto,
-  FilmWithReleasesDto,
-  FilmGroupDto,
-  genreMap,
+  type DistributorDto,
+  type FilmGroupDto,
+  type FilmReleaseDto,
+  type FilmWithReleasesDto,
   genres,
   releaseTypes,
 } from '@kinowki/shared';
-import { FilmService } from '../../../services';
-import { catalogError } from '../../../utils/catalog-error';
-import { letters } from '../letters';
+import { FilmApiService } from '../../../core/api';
+import { injectCatalogForm } from '../../../shared/dialogs/catalog-dialog';
+import { CatalogDialogActionsComponent } from '../../../shared/dialogs/catalog-dialog-actions.component';
+import { filmPayload, parseReleaseDate } from './film-payload';
 
-type ReleaseForm = FormGroup<{
-  _id: FormControl<string | undefined>;
-  date: FormControl<Date | null>;
-  noDay: FormControl<boolean>;
-  distributors: FormControl<string[]>;
-  releaseType: FormControl<number>;
-  note: FormControl<string | undefined>;
-}>;
+interface FilmDialogData {
+  item?: FilmWithReleasesDto;
+  distributors: DistributorDto[];
+  groups: FilmGroupDto[];
+}
+
+function releaseForm(fb: NonNullableFormBuilder, release?: FilmReleaseDto) {
+  const { date, noDay } = release ? parseReleaseDate(release.date) : { date: null, noDay: false };
+  return fb.group({
+    _id: fb.control(release?._id),
+    date: fb.control<Date | null>(date, Validators.required),
+    noDay,
+    distributors: fb.control(release?.distributors.map((d) => d._id) ?? []),
+    releaseType: release?.releaseType ?? 1,
+    note: fb.control(release ? release.note : ''),
+  });
+}
 
 @Component({
   selector: 'app-film-dialog',
   templateUrl: './film-dialog.component.html',
   imports: [
     ButtonModule,
+    CatalogDialogActionsComponent,
     CheckboxModule,
     DatePickerModule,
     IftaLabelModule,
@@ -49,221 +56,72 @@ type ReleaseForm = FormGroup<{
     SelectModule,
   ],
 })
-export class FilmDialogComponent implements OnInit {
-  private readonly filmService = inject(FilmService);
-  private readonly destroyRef = inject(DestroyRef);
-  readonly saving = signal(false);
-  readonly error = signal('');
-  readonly deleteFilm = new FormControl(false, { nonNullable: true });
-  private readonly ref = inject(DynamicDialogRef);
-  private readonly config: DynamicDialogConfig<{
-    item?: FilmWithReleasesDto;
-    distributors: DistributorDto[];
-    filmGroups: FilmGroupDto[];
-  }> = inject(DynamicDialogConfig);
+export class FilmDialogComponent {
+  private readonly api = inject(FilmApiService);
   private readonly fb = inject(NonNullableFormBuilder);
-
-  options: {
-    genres: { value: number; label: string }[];
-    releaseTypes: { value: number; label: string }[];
-    distributors: DistributorDto[];
-    groups: FilmGroupDto[];
-  } = { genres, releaseTypes, distributors: [], groups: [] };
-
-  form = this.fb.group({
-    title: ['', Validators.required],
-    originalTitle: undefined as string | undefined,
-    year: this.fb.control<number | null>(null, Validators.required),
-    genres: [[] as number[]],
-    imdb: undefined as number | undefined,
-    group: undefined as string | undefined,
-    releases: this.fb.array([] as ReleaseForm[]),
+  readonly dialog = injectCatalogForm<FilmDialogData>();
+  private readonly item = this.dialog.data.item;
+  readonly options = {
+    genres,
+    releaseTypes,
+    distributors: this.dialog.data.distributors,
+    groups: this.dialog.data.groups,
+  };
+  readonly deleteFilm = this.fb.control(false);
+  readonly releases = this.fb.array((this.item?.releases ?? []).map((release) => releaseForm(this.fb, release)));
+  readonly removed: { index: number; control: ReturnType<typeof releaseForm>; id: string }[] = [];
+  readonly form = this.fb.group({
+    title: [this.item?.title ?? '', Validators.required],
+    originalTitle: this.fb.control(this.item?.originalTitle),
+    year: this.fb.control<number | null>(this.item?.year ?? null, Validators.required),
+    genres: this.fb.control(this.item?.genres ?? []),
+    imdb: this.fb.control(this.item?.imdb),
+    group: this.fb.control(this.item?.group),
+    releases: this.releases,
   });
-
-  readonly removed: { index: number; control: ReleaseForm; id: string }[] = [];
-
-  get title() {
-    return this.form.controls.title;
-  }
-
-  get originalTitle() {
-    return this.form.controls.originalTitle;
-  }
-
-  get year() {
-    return this.form.controls.year;
-  }
-
-  get genres() {
-    return this.form.controls.genres;
-  }
-
-  get imdb() {
-    return this.form.controls.imdb;
-  }
-
-  get group() {
-    return this.form.controls.group;
-  }
-
-  get releases() {
-    return this.form.controls.releases;
-  }
-
-  ngOnInit(): void {
-    if (this.config.data) {
-      this.options.distributors = this.config.data.distributors ?? [];
-      this.options.groups = this.config.data.filmGroups ?? [];
-      const film = this.config.data.item;
-
-      if (film) {
-        this.title.setValue(film.title);
-        this.originalTitle.setValue(film.originalTitle);
-        this.year.setValue(film.year);
-        this.genres.setValue(film.genres);
-        this.imdb.setValue(film.imdb);
-        this.group.setValue(film.group);
-
-        film.releases.forEach((release) => {
-          const date = release.date.endsWith('-00') ? release.date.slice(0, -2) + '01' : release.date;
-
-          this.releases.push(
-            this.fb.group({
-              _id: this.fb.control<string | undefined>(release._id),
-              date: this.fb.control<Date | null>(new Date(date + 'T00:00:00'), Validators.required),
-              noDay: [release.date.endsWith('00')],
-              distributors: [release.distributors.map((d) => d._id)],
-              releaseType: release.releaseType,
-              note: release.note,
-            })
-          );
-        });
-      }
-    }
-  }
 
   addRelease() {
     this.deleteFilm.reset();
-    this.releases.push(
-      this.fb.group({
-        _id: undefined as string | undefined,
-        date: this.fb.control<Date | null>(null, Validators.required),
-        noDay: [false],
-        distributors: [[] as string[]],
-        releaseType: 1,
-        note: '' as string | undefined,
-      })
-    );
+    this.releases.push(releaseForm(this.fb));
   }
 
-  deleteRelease(idx: number) {
-    const control = this.releases.at(idx);
+  deleteRelease(index: number) {
+    const control = this.releases.at(index);
     const id = control.controls._id.value;
-    if (id) this.removed.push({ index: idx, control, id });
-    this.releases.removeAt(idx);
-    this.error.set('');
+    if (id) this.removed.push({ index, control, id });
+    this.releases.removeAt(index);
+    this.dialog.error.set('');
   }
 
   undoRemoval() {
     const removed = this.removed.pop();
     if (removed) this.releases.insert(removed.index, removed.control);
     this.deleteFilm.reset();
-    this.error.set('');
-  }
-
-  onCancel() {
-    this.ref.close();
+    this.dialog.error.set('');
   }
 
   onSave() {
-    if (this.saving()) return;
-    const item = this.config.data?.item;
+    if (this.dialog.saving()) return;
+    const item = this.item;
     if (item && this.removed.length && !this.releases.length && this.deleteFilm.value) {
-      this.submit(this.filmService.deleteWithReleases(item));
+      this.dialog.save(
+        this.api.delete(
+          item._id,
+          item.releases.map((release) => release._id)
+        )
+      );
       return;
     }
-    const year = this.year.value;
-    if (!this.form.valid || year === null) {
+    const input = filmPayload(this.form.getRawValue());
+    if (!input || this.form.invalid) {
       this.form.markAllAsTouched();
+      this.dialog.error.set('Uzupełnij tytuł, rok filmu i daty premier.');
       return;
     }
-    const input = this.getFromForm(year);
-    this.submit(
+    this.dialog.save(
       item
-        ? this.filmService.update(item._id, {
-            ...input,
-            _id: item._id,
-            deletedReleaseIds: this.removed.map((row) => row.id),
-          })
-        : this.filmService.create(input)
+        ? this.api.update(item._id, { ...input, deletedReleaseIds: this.removed.map((row) => row.id) })
+        : this.api.create(input)
     );
-  }
-
-  private submit(request: Observable<unknown>) {
-    this.saving.set(true);
-    this.error.set('');
-    request
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.saving.set(false))
-      )
-      .subscribe({
-        next: () => this.ref.close(true),
-        error: (error: unknown) => this.error.set(catalogError(error)),
-      });
-  }
-
-  private getFromForm(year: number): SaveFilmDto {
-    const title = this.title.value.trim();
-    const originalTitle = this.originalTitle.value?.trim();
-
-    return {
-      title,
-      originalTitle,
-      firstLetter: this.computeFirstLetter(title),
-      year,
-      genres: [...this.genres.value].sort((a, b) => genreMap[a].localeCompare(genreMap[b])),
-      imdb: this.imdb.value,
-      group: this.group.value,
-      releases: this.getReleases(),
-    };
-  }
-
-  private getReleases() {
-    return this.releases.controls
-      .map((release) => {
-        const date = release.controls.date.value;
-        if (!date) throw new Error('Missing release date in a validated film form');
-        const yyyy = date.getFullYear();
-        const mm = String(date.getMonth() + 1).padStart(2, '0');
-        const dd = release.controls.noDay.value ? '00' : String(date.getDate()).padStart(2, '0');
-        const dateStr = `${yyyy}-${mm}-${dd}`;
-
-        return {
-          _id: release.controls._id.value || undefined,
-          date: dateStr,
-          distributors: release.controls.distributors.value,
-          releaseType: release.controls.releaseType.value,
-          note: release.controls.note.value,
-        };
-      })
-      .sort((a, b) => a.date.localeCompare(b.date));
-  }
-
-  private computeFirstLetter(title: string): string {
-    if (!title) return '#';
-
-    const firstChar = title.trim().charAt(0).toUpperCase();
-
-    if (letters.includes(firstChar)) {
-      return firstChar;
-    }
-
-    const normalized = firstChar.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    if (letters.includes(normalized)) {
-      return normalized;
-    }
-
-    return '#';
   }
 }

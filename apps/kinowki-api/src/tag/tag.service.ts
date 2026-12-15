@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model, Types } from 'mongoose';
 
-import type { PageParams, CreateTagDto, TagDto, UpdateTagDto } from '@kinowki/shared';
+import type { NamedQueryDto, CreateTagDto, TagDto, UpdateTagDto } from '@kinowki/shared';
 
 import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { Flyer } from '../flyer/flyer.schema';
@@ -25,7 +25,7 @@ export class TagService {
       .exec();
   }
 
-  getPage(page: PageParams) {
+  getPage(page: NamedQueryDto) {
     return namedPage(this.model, page);
   }
 
@@ -33,7 +33,7 @@ export class TagService {
     return (await this.model.create(input)).toObject<TagDto>();
   }
 
-  update(id: string, input: Omit<UpdateTagDto, '_id'>) {
+  update(id: string, input: UpdateTagDto) {
     return this.model
       .findByIdAndUpdate(id, { $set: input }, { new: true, runValidators: true })
       .lean<TagDto>()

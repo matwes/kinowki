@@ -1,5 +1,6 @@
-import { Route } from '@angular/router';
+import type { Route } from '@angular/router';
 
+import { requireSession } from './core/auth/session.guard';
 import { HomeComponent } from './pages/home';
 
 export const appRoutes: Route[] = [
@@ -10,10 +11,22 @@ export const appRoutes: Route[] = [
   { path: 'premiery', loadComponent: () => import('./pages/releases').then((m) => m.ReleasesComponent) },
   { path: 'dystrybutorzy', loadComponent: () => import('./pages/distributors').then((m) => m.DistributorsComponent) },
   { path: 'wymiana', loadComponent: () => import('./pages/exchange').then((m) => m.ExchangeComponent) },
-  { path: 'grupy', loadComponent: () => import('./pages/film-groups').then((m) => m.FilmGroupsComponent) },
-  { path: 'tagi', loadComponent: () => import('./pages/tags').then((m) => m.TagsComponent) },
+  {
+    path: 'grupy',
+    ...requireSession('admin'),
+    loadComponent: () => import('./pages/film-groups').then((m) => m.FilmGroupsComponent),
+  },
+  {
+    path: 'tagi',
+    ...requireSession('admin'),
+    loadComponent: () => import('./pages/tags').then((m) => m.TagsComponent),
+  },
   { path: 'kontakt', loadComponent: () => import('./pages/contact').then((m) => m.ContactComponent) },
-  { path: 'ustawienia', loadComponent: () => import('./pages/user-settings').then((m) => m.UserSettingsComponent) },
+  {
+    path: 'ustawienia',
+    ...requireSession('member'),
+    loadComponent: () => import('./pages/user-settings').then((m) => m.UserSettingsComponent),
+  },
   { path: 'activate', loadComponent: () => import('./pages/activate').then((m) => m.ActivateComponent) },
   {
     path: 'reset-password',

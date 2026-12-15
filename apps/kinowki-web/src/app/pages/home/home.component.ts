@@ -1,12 +1,12 @@
 import { Component, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { map } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { FlyerService } from '../../services';
-import { ReleaseDatePipe } from '../../utils';
+import { FlyerApiService } from '../../core/api';
+import { ListErrorComponent, listState } from '../../shared/list';
+import { ReleaseDatePipe } from '../../shared/pipes/release-date';
 
 interface Flyer {
   title: string;
@@ -18,11 +18,11 @@ interface Flyer {
   selector: 'app-home',
   templateUrl: './home.component.html',
   styleUrl: './home.component.sass',
-  imports: [FormsModule, RouterModule, ReleaseDatePipe],
+  imports: [FormsModule, RouterModule, ReleaseDatePipe, ListErrorComponent],
 })
 export class HomeComponent {
   private readonly router = inject(Router);
-  private readonly flyerService = inject(FlyerService);
+  private readonly flyerService = inject(FlyerApiService);
   private readonly CDN_URL = environment.cdnUrl;
 
   searchQuery = '';
@@ -119,10 +119,10 @@ export class HomeComponent {
     },
   ];
 
-  recentFlyers = toSignal(
+  readonly recentFlyers = listState(() =>
     this.flyerService.getHighlight().pipe(
-      map((res) =>
-        res.data
+      map((res) => {
+        const data = res.data
           .flatMap((flyer) => {
             const release = flyer.releases[0];
             if (!release?.film || !flyer.images[0]) return [];
@@ -139,8 +139,9 @@ export class HomeComponent {
             const dateComparison = new Date(a.releaseDate).getTime() - new Date(b.releaseDate).getTime();
 
             return dateComparison !== 0 ? dateComparison : a.title.localeCompare(b.title, 'pl');
-          })
-      )
+          });
+        return { data, totalRecords: data.length };
+      })
     )
   );
 }

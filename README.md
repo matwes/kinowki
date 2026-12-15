@@ -12,6 +12,18 @@ npx nx run-many -t lint
 
 The client loads individual routes on demand. Serve all files from `dist/apps/kinowki-web/browser` and use `index.html` as the fallback for application routes.
 
+## Frontend architecture
+
+The web client lives in `apps/kinowki-web/src/app`.
+
+- `core/api` contains HTTP clients. Query and response types shared with the API live in `libs/shared/src/models`. Use `getPage` with an explicit offset and size for tables. Use `getAll` only when the view requires every matching page.
+- `core/auth` owns the current session and route access. The session interceptor attaches credentials for API requests. A session change refreshes the open collection without a browser reload.
+- `pages` owns feature-specific query parsing, editor payloads and presentation. The URL stores filters and offsets. Tag and group lists use `nazwa` and `p`. The distributor detail table has its own `premiery` offset.
+- `shared/list` cancels superseded requests and handles retry and pagination after deletion. `shared/dialogs` handles pending submissions and keeps forms open after a failed save. `core/errors` maps API error codes to Polish messages.
+- `shared/utils/flyer-updates.ts` applies a saved status to every occurrence on the loaded page. Exchange additionally reloads affected counts and collections when their membership can change.
+
+Deploy the API with support for the `name` query on `/tag` and `/film-group` before the new client. Existing clients remain compatible. This change requires no data migration.
+
 ## API startup and migrations
 
 The API validates configuration once before connecting to MongoDB. Set `MONGO_URL`, `FRONTEND_URL`, `JWT_ACTIVATION_SECRET`, `RESEND_API_KEY` and `RESEND_FROM`. Use HTTPS for the frontend outside localhost. `PORT` defaults to 3000 and accepts integers from 1 to 65535. Invalid settings stop startup and the error names the affected variables.

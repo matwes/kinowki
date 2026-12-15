@@ -23,3 +23,6 @@ export interface CollectorDto extends PublicUserDto {
   tradeTotal: number;
   wantTotal: number;
 }
+
+export type UserSettingsDto = Pick<UserDto, 'name' | 'email' | 'city'>;
+export type UpdateProfileDto = Partial<Pick<UserSettingsDto, 'name' | 'city'>>;

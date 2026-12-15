@@ -1,61 +1,48 @@
-import { ChangeDetectorRef, Component, inject, OnInit, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
-import { ConfirmationService, type FilterMetadata, MessageService } from '@openng/optimus-ui/api';
+import { RouterLink } from '@angular/router';
+import { ConfirmationService } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
-import { DataViewModule, DataView } from '@openng/optimus-ui/dataview';
+import { DataViewModule } from '@openng/optimus-ui/dataview';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
-import { ImageModule } from '@openng/optimus-ui/image';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
-import { PopoverModule } from '@openng/optimus-ui/popover';
 import { SelectModule } from '@openng/optimus-ui/select';
-import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
-import { type TableLazyLoadEvent, TableModule } from '@openng/optimus-ui/table';
-import { TagModule } from '@openng/optimus-ui/tag';
-import { ToastModule } from '@openng/optimus-ui/toast';
-import { TooltipModule } from '@openng/optimus-ui/tooltip';
-import {
-  BehaviorSubject,
-  Subject,
-  combineLatest,
-  debounceTime,
-  distinctUntilChanged,
-  filter,
-  map,
-  shareReplay,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { Subject, map } from 'rxjs';
 
-import { withFlyerUpdates, updateFlyer } from '../../utils/flyer-updates';
 import {
+  type FlyerDto,
+  type FlyerWithStatusesDto,
+  type ReleaseDto,
   type SavedFlyerStatusDto,
-  FlyerDto,
-  FlyerWithStatusesDto,
-  ReleaseDto,
-  TagDto,
   flyerKinds,
   flyerSizes,
   flyerTypes,
-  genres,
-  releaseTypes,
 } from '@kinowki/shared';
-import { FlyerService, TagService } from '../../services';
-import {
-  BigFlyerComponent,
-  ReleaseDatePipe,
-  ShowIfAdminDirective,
-  UserFlyerStatusClassDirective,
-  notEmpty,
-} from '../../utils';
-import { FlyerDialogComponent } from './flyer-dialog';
+import { FlyerApiService, TagApiService } from '../../core/api';
+import { ListErrorComponent, listRoute, listState, pagedList } from '../../shared/list';
+import { BigFlyerComponent } from '../../shared/components/big-flyer';
+import { ReleaseDatePipe } from '../../shared/pipes/release-date';
+import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
+import { UserFlyerStatusClassDirective } from '../../shared/directives/user-flyer-status-color';
+import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
+import { withFlyerUpdates, updateFlyer } from '../../shared/utils/flyer-updates';
+import { FlyerDialogService } from './flyer-dialog';
+import { flyerSorts, readFlyerQuery, writeFlyerQuery } from './flyer-query';
 
 type FlyerRow = FlyerWithStatusesDto<ReleaseDto & { distributorsLabel: string }>;
 
-@UntilDestroy()
+function flyerRow(flyer: FlyerWithStatusesDto): FlyerRow {
+  return {
+    ...flyer,
+    releases: flyer.releases.map((release) => ({
+      ...release,
+      distributorsLabel: [...new Set(release.distributors.map((d) => d.name))].join(' • '),
+    })),
+  };
+}
+
 @Component({
   selector: 'app-flyers',
   templateUrl: './flyers.component.html',
@@ -63,291 +50,56 @@ type FlyerRow = FlyerWithStatusesDto<ReleaseDto & { distributorsLabel: string }>
   imports: [
     BigFlyerComponent,
     ButtonModule,
-    CommonModule,
     ConfirmDialogModule,
     DataViewModule,
     FormsModule,
-    ImageModule,
     InputTextModule,
-    PopoverModule,
+    ListErrorComponent,
     ReleaseDatePipe,
-    RouterModule,
-    SelectButtonModule,
+    RouterLink,
     SelectModule,
-    ShowIfAdminDirective,
-    TableModule,
-    TagModule,
-    ToastModule,
-    TooltipModule,
     UserFlyerStatusClassDirective,
+    VisibleToDirective,
   ],
-  providers: [ConfirmationService, DialogService],
+  providers: [ConfirmationService, DialogService, CatalogDeleteService, FlyerDialogService],
 })
-export class FlyersComponent implements OnInit {
-  private readonly messageService = inject(MessageService);
-  private readonly confirmationService = inject(ConfirmationService);
-  private readonly dialogService = inject(DialogService);
-  private readonly flyerService = inject(FlyerService);
-  private readonly tagService = inject(TagService);
-  private readonly changeDetector = inject(ChangeDetectorRef);
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+export class FlyersComponent {
+  private readonly flyers = inject(FlyerApiService);
+  private readonly tagApi = inject(TagApiService);
+  private readonly deletion = inject(CatalogDeleteService);
+  private readonly dialog = inject(FlyerDialogService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  @ViewChild('flyersView', { static: true }) flyersView!: DataView;
-
-  genres = genres;
-  flyerKinds = flyerKinds;
-  flyerTypes = flyerTypes;
-  flyerSizes = flyerSizes;
-  releaseTypes = releaseTypes;
-  sorts = [
-    { label: 'Wg dodania', value: 1 },
-    { label: 'Wg premiery', value: 2 },
-    { label: 'Alfabetycznie', value: 3 },
-  ];
-  event?: TableLazyLoadEvent;
-
-  lazyEvent = new Subject<TableLazyLoadEvent>();
-  filters$ = new BehaviorSubject<{ [s: string]: FilterMetadata | FilterMetadata[] | undefined } | undefined>({});
-
+  readonly flyerKinds = flyerKinds;
+  readonly flyerTypes = flyerTypes;
+  readonly flyerSizes = flyerSizes;
+  readonly sorts = flyerSorts;
   readonly saved = new Subject<SavedFlyerStatusDto>();
-
-  data$ = combineLatest([this.lazyEvent, this.filters$]).pipe(
-    debounceTime(500),
-    map(([lazyEvent, filters]) => ({ ...lazyEvent, filters })),
-    switchMap((event) => this.flyerService.getAll(event)),
-    map((res) => ({
-      ...res,
-      data: res.data.map((flyer): FlyerRow => ({
-        ...flyer,
-        releases: flyer.releases.map((release) => ({
-          ...release,
-          distributorsLabel: [...new Set(release.distributors.map((d) => d.name))].join(' • '),
-        })),
-      })),
-    })),
-    withFlyerUpdates<FlyerRow>(this.saved, updateFlyer),
-    shareReplay({ bufferSize: 1, refCount: true })
+  readonly route = listRoute(readFlyerQuery, writeFlyerQuery);
+  readonly tags = listState(() => this.tagApi.getAll());
+  readonly flyersPage = pagedList(
+    this.route.query,
+    (query) =>
+      this.flyers.getPage(query).pipe(
+        map((page) => ({ ...page, data: page.data.map(flyerRow) })),
+        withFlyerUpdates<FlyerRow>(this.saved, updateFlyer)
+      ),
+    this.route.page
   );
 
-  value$ = this.data$.pipe(map((res) => res.data));
-  totalRecords$ = this.data$.pipe(map((res) => res.totalRecords));
-  tags: TagDto[] = [];
-
-  flyerSizeSearch: number | undefined;
-  flyerKindSearch: number | undefined;
-  flyerTypesSearch: number | undefined;
-  flyerNameSearch: string | undefined;
-  flyerTagSearch: string | undefined;
-  flyerSort = 1;
-
-  private tagsFetched = false;
-
-  ngOnInit(): void {
-    this.tagService
-      .getAll()
-      .pipe(
-        untilDestroyed(this),
-        tap((res) => (this.tags = res.data)),
-        switchMap(() => this.route.queryParams),
-        distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b))
-      )
-      .subscribe((params) => {
-        this.tagsFetched = true;
-
-        const filters: { [s: string]: FilterMetadata | FilterMetadata[] | undefined } = {};
-
-        const flyerSize = params['rozmiar'];
-        const flyerKind = params['obieg'];
-        const flyerType = params['typ'];
-        const filterName = params['nazwa'];
-        const flyerTag = params['tag'];
-        const sort = +params['sort'] || 0;
-        const first = +params['p'] || 0;
-
-        const sortNumber = Number(sort);
-        if (this.sorts.some((sort) => sort.value === sortNumber)) {
-          filters['sort'] = { value: sortNumber };
-          this.flyerSort = sortNumber;
-        } else {
-          this.flyerSort = 1;
-        }
-
-        if (flyerSize) {
-          const flyerSizeNumber = Number(flyerSize);
-          if (flyerSizes.some((size) => size.value === flyerSizeNumber)) {
-            filters['flyerSize'] = { value: flyerSizeNumber };
-            this.flyerSizeSearch = flyerSizeNumber;
-          } else {
-            this.flyerSizeSearch = undefined;
-          }
-        } else {
-          this.flyerSizeSearch = undefined;
-        }
-
-        if (flyerKind) {
-          const flyerKindNumber = Number(flyerKind);
-          if (flyerKinds.some((kind) => kind.value === flyerKindNumber)) {
-            filters['flyerKind'] = { value: flyerKind };
-            this.flyerKindSearch = flyerKindNumber;
-          } else {
-            this.flyerKindSearch = undefined;
-          }
-        } else {
-          this.flyerKindSearch = undefined;
-        }
-
-        if (flyerType) {
-          const flyerTypeNumber = Number(flyerType);
-          if (flyerTypes.some((type) => type.value === flyerTypeNumber)) {
-            filters['flyerType'] = { value: flyerType };
-            this.flyerTypesSearch = flyerTypeNumber;
-          } else {
-            this.flyerTypesSearch = undefined;
-          }
-        } else {
-          this.flyerTypesSearch = undefined;
-        }
-
-        if (filterName) {
-          filters['filterName'] = { value: filterName };
-          this.flyerNameSearch = filterName;
-        } else {
-          this.flyerNameSearch = undefined;
-        }
-
-        if (flyerTag) {
-          if (this.tags.some((tag) => tag._id === flyerTag)) {
-            filters['flyerTags'] = { value: flyerTag };
-            this.flyerTagSearch = flyerTag;
-          } else {
-            this.flyerTagSearch = undefined;
-          }
-        } else {
-          this.flyerTagSearch = undefined;
-        }
-
-        this.filters$.next(filters);
-
-        this.flyersView.first = first;
-        this.event = { first, rows: 10 };
-        this.lazyEvent.next(this.event);
-        this.changeDetector.markForCheck();
-      });
-  }
-
-  lazyLoad(event?: TableLazyLoadEvent) {
-    if (event) {
-      this.event = event;
-    }
-    if (this.event) {
-      if (this.tagsFetched) {
-        this.updateUrl();
-      }
-      this.lazyEvent.next(this.event);
-    }
-  }
-
-  filter(field: string, value: string | number) {
-    const filters = { ...(this.filters$.value || {}) };
-    if (value === undefined || value === null || value === '') {
-      delete filters[field];
-    } else {
-      filters[field] = { value };
-    }
-    this.filters$.next(filters);
-
-    if (this.event) {
-      this.event.first = 0;
-      this.flyersView.first = 0;
-      this.updateUrl();
-      this.lazyEvent.next(this.event);
-    }
-  }
-
-  private updateUrl() {
-    const filters = this.filters$.value;
-    const params: Record<string, string | number> = {
-      p: this.event?.first || 0,
-    };
-
-    if (filters) {
-      const flyerKind = filters['flyerKind'];
-      const flyerType = filters['flyerType'];
-      const flyerSize = filters['flyerSize'];
-      const filterName = filters['filterName'];
-      const flyerTags = filters['flyerTags'];
-      const flyerSort = filters['sort'];
-
-      if (flyerKind && !Array.isArray(flyerKind) && flyerKind.value) {
-        params['obieg'] = flyerKind.value;
-      }
-      if (flyerType && !Array.isArray(flyerType) && flyerType.value) {
-        params['typ'] = flyerType.value;
-      }
-      if (flyerSize && !Array.isArray(flyerSize) && flyerSize.value) {
-        params['rozmiar'] = flyerSize.value;
-      }
-      if (filterName && !Array.isArray(filterName) && filterName.value) {
-        params['nazwa'] = filterName.value;
-      }
-      if (flyerTags && !Array.isArray(flyerTags) && flyerTags.value) {
-        params['tag'] = flyerTags.value;
-      }
-      if (flyerSort && !Array.isArray(flyerSort) && flyerSort.value) {
-        params['sort'] = flyerSort.value;
-      }
-    }
-
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: params,
-      queryParamsHandling: '',
-    });
-  }
-
   openFlyerDialog(item?: FlyerDto) {
-    this.dialogService
-      .open(FlyerDialogComponent, {
-        data: { item, tags: this.tags },
-        header: item ? 'Edytuj ulotkę' : 'Dodaj ulotkę',
-        closeOnEscape: false,
-        modal: true,
-        width: '50vw',
-        breakpoints: {
-          '1400px': '75vw',
-          '640px': '90vw',
-        },
-      })
-      ?.onClose.pipe(
-        untilDestroyed(this),
-        filter(notEmpty),
-        tap(() => this.lazyLoad())
-      )
-      .subscribe();
+    const tags = this.tags.state();
+    if (tags.error || tags.loading) return;
+    this.dialog.open(tags.data, item).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(this.flyersPage.reload);
   }
 
   deleteFlyer(item: FlyerDto) {
-    this.confirmationService.confirm({
+    this.deletion.confirm({
+      header: 'Usuń ulotkę',
       message: `Czy na pewno chcesz usunąć ulotkę „${item.filterName}”?`,
-      header: 'Usuń ulotke',
-      icon: 'pi pi-exclamation-triangle',
-      accept: () => {
-        this.flyerService
-          .delete(item._id)
-          .pipe(
-            untilDestroyed(this),
-            tap(() => this.lazyLoad())
-          )
-          .subscribe(() => {
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Sukces',
-              detail: `Usunięto ulotkę „${item.filterName}”`,
-              life: 3000,
-            });
-          });
-      },
+      success: `Usunięto ulotkę „${item.filterName}”`,
+      request: this.flyers.delete(item._id),
+      onDeleted: this.flyersPage.reload,
     });
   }
 }

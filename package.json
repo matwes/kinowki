@@ -23,7 +23,6 @@
     "@nestjs/mongoose": "^11.0.3",
     "@nestjs/platform-express": "^10.0.2",
     "@nestjs/schedule": "^6.0.1",
-    "@ngneat/until-destroy": "^10.0.0",
     "@openng/icons": "^1.0.0",
     "@openng/optimus-ui": "~2.2.1",
     "@openng/optimus-ui-themes": "~2.2.1",

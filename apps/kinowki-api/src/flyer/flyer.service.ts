@@ -1,11 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type FilterQuery, Model, type PipelineStage, Types } from 'mongoose';
-import type { z } from 'zod';
 
 import type {
   CreateFlyerDto,
   FlyerHighlightDto,
+  FlyerQueryDto,
   FlyerWithStatusesDto,
   PageParams,
   StoredFlyerDto,
@@ -21,7 +21,6 @@ import { Tag } from '../tag/tag.schema';
 import { flyerStatuses } from '../user-flyer/flyer-statuses';
 import { UserFlyer } from '../user-flyer/user-flyer.schema';
 import { getRegex } from '../utils/regex';
-import type { flyerQuery } from '../validation/schemas';
 import { Flyer } from './flyer.schema';
 
 // Preserve the editor's ordering of references, including the first release used on the home page.
@@ -101,7 +100,7 @@ export class FlyerService {
     });
   }
 
-  update(id: string | Types.ObjectId, input: Omit<UpdateFlyerDto, '_id'>) {
+  update(id: string | Types.ObjectId, input: UpdateFlyerDto) {
     return this.writes.run(async (session) => {
       await this.checkTags(input.tags, session);
       const attributes = { ...input };
@@ -144,7 +143,7 @@ export class FlyerService {
   }
 
   async getPage(
-    { sort: flyerSort, filterName, flyerKind, flyerType, flyerSize, flyerTags, ...params }: z.infer<typeof flyerQuery>,
+    { sort: flyerSort, filterName, flyerKind, flyerType, flyerSize, flyerTags, ...params }: FlyerQueryDto,
     userId?: string
   ) {
     const filters: FilterQuery<Flyer> = {
@@ -158,8 +157,8 @@ export class FlyerService {
       flyerSort === 2
         ? { sortDate: -1, sortName: 1 }
         : flyerSort === 3
-        ? { sortName: 1, sortDate: -1 }
-        : { createdAt: -1 };
+          ? { sortName: 1, sortDate: -1 }
+          : { createdAt: -1 };
     const [data, totalRecords] = await Promise.all([
       this.getAllWithReleases(params, filters, sort, userId),
       this.model.countDocuments(filters).exec(),

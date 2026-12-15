@@ -1,52 +1,34 @@
-import { Component, computed, ElementRef, inject, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Router, RouterModule } from '@angular/router';
-import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { type MenuItem, MessageService, OpenngIcons } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { DrawerModule } from '@openng/optimus-ui/drawer';
-import { type MenuItem, MessageService, OpenngIcons } from '@openng/optimus-ui/api';
-import { DialogService, type DynamicDialogConfig } from '@openng/optimus-ui/dynamicdialog';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { MenuModule } from '@openng/optimus-ui/menu';
-import { ToastModule } from '@openng/optimus-ui/toast';
-import { EMPTY, switchMap } from 'rxjs';
+import { finalize } from 'rxjs';
 
-import { AuthService } from '../../services';
-import { LoginDialogComponent } from '../login-dialog';
+import { SessionService } from '../../core/auth/session.service';
+import { apiErrorMessage } from '../../core/errors/api-error';
+import { AuthDialogsService } from '../auth-dialogs.service';
 import { LogoComponent } from '../logo';
-import { RegisterDialogComponent } from '../register-dialog';
-import { ForgotPasswordDialogComponent } from '../forgot-password-dialog';
+import { sidebarPages } from './sidebar-pages';
 
-@UntilDestroy()
 @Component({
   selector: 'app-sidebar',
-  imports: [ButtonModule, CommonModule, DrawerModule, LogoComponent, MenuModule, RouterModule, ToastModule],
-  providers: [DialogService],
+  imports: [ButtonModule, DrawerModule, LogoComponent, MenuModule, RouterLink, RouterLinkActive],
+  providers: [DialogService, AuthDialogsService],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.sass',
 })
 export class SidebarComponent {
   private readonly router = inject(Router);
-  private readonly dialogService = inject(DialogService);
-  private readonly messageService = inject(MessageService);
-  protected readonly authService = inject(AuthService);
-
-  @ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
-
-  pages = computed(() => [
-    { label: 'Ulotki', url: '/ulotki', icon: OpenngIcons.TH_LARGE },
-    { label: 'Filmy', url: '/filmy', icon: OpenngIcons.VIDEO },
-    { label: 'Premiery', url: '/premiery', icon: OpenngIcons.CALENDAR },
-    { label: 'Dystrybutorzy', url: '/dystrybutorzy', icon: OpenngIcons.GLOBE },
-    { label: 'Wymiana', url: '/wymiana', icon: OpenngIcons.ARROW_RIGHT_ARROW_LEFT },
-    ...(this.authService.isAdmin()
-      ? [
-          { label: 'Grupy', url: '/grupy', icon: OpenngIcons.DATABASE },
-          { label: 'Tagi', url: '/tagi', icon: OpenngIcons.TAG },
-        ]
-      : []),
-    { label: 'Kontakt', url: '/kontakt', icon: OpenngIcons.INFO_CIRCLE },
-  ]);
-
+  private readonly dialogs = inject(AuthDialogsService);
+  private readonly messages = inject(MessageService);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly session = inject(SessionService);
+  readonly loggingOut = signal(false);
+  readonly pages = computed(() => sidebarPages(this.session.isAdmin()));
   readonly items: MenuItem[] = [
     {
       label: 'Ustawienia',
@@ -61,68 +43,31 @@ export class SidebarComponent {
   ];
 
   showDrawer = false;
-  facebookUrl = 'https://www.facebook.com/kinowki';
-  instagramUrl = 'https://www.instagram.com/kinowki.ulotki';
+  readonly facebookUrl = 'https://www.facebook.com/kinowki';
+  readonly instagramUrl = 'https://www.instagram.com/kinowki.ulotki';
 
   openLoginDialog() {
     this.showDrawer = false;
 
-    const dialogOptions: DynamicDialogConfig = {
-      modal: true,
-      width: '25vw',
-      breakpoints: {
-        '1400px': '40vw',
-        '960px': '75vw',
-        '640px': '90vw',
-      },
-    };
-
-    this.dialogService
-      .open(LoginDialogComponent, dialogOptions)
-      ?.onClose.pipe(
-        untilDestroyed(this),
-        switchMap((data) => {
-          if (data?.register) {
-            return this.dialogService.open(RegisterDialogComponent, dialogOptions)?.onClose ?? EMPTY;
-          } else if (data?.forgotPassword) {
-            return this.dialogService.open(ForgotPasswordDialogComponent, dialogOptions)?.onClose ?? EMPTY;
-          } else {
-            return EMPTY;
-          }
-        })
-      )
-      .subscribe((data) => {
-        if (data?.registered) {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Utworzono konto',
-            detail: 'Na podany e-mail wysłano link aktywacyjny',
-            life: 3000,
-          });
-        } else if (data?.requestedResetPassword) {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Udało się',
-            detail: 'Na podany e-mail wysłano link do zresetowania hasła',
-            life: 3000,
-          });
-        } else if (data?.loggedIn) {
-          window.location.reload();
-        }
-      });
+    this.dialogs.login();
   }
 
   logout() {
-    this.authService
+    if (this.loggingOut()) return;
+    this.showDrawer = false;
+    this.loggingOut.set(true);
+    this.session
       .logout()
-      .pipe(untilDestroyed(this))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loggingOut.set(false))
+      )
       .subscribe({
-        next: () => window.location.reload(),
-        error: () =>
-          this.messageService.add({
+        error: (error: unknown) =>
+          this.messages.add({
             severity: 'error',
             summary: 'Nie udało się wylogować',
-            detail: 'Sprawdź połączenie i spróbuj ponownie.',
+            detail: apiErrorMessage(error, 'Sprawdź połączenie i spróbuj ponownie.'),
           }),
       });
   }

@@ -6,56 +6,82 @@
   <form [formGroup]="form" (ngSubmit)="save()">
     <p-card>
       <ng-template #title>Dane użytkownika</ng-template>
-      <div class="form-grid">
-        <div class="field">
-          <p-iftalabel>
-            <input id="name" pInputText formControlName="email" class="w-full" />
-            <label for="name">Adres e-mail</label>
-          </p-iftalabel>
-        </div>
-        <div class="field">
-          <p-iftalabel>
-            <label for="name">Nazwa użytkownika</label>
-            <input id="name" pInputText formControlName="name" class="w-full" />
+      @if (profileError(); as error) {
+        <app-list-error [message]="error" (retry)="loadProfile()" />
+      } @else {
+        @let locked = !profileLoaded() || profile.saving();
+        <div class="form-grid">
+          <div class="field">
+            <p-iftalabel>
+              <input id="email" pInputText formControlName="email" class="w-full" />
+              <label for="email">Adres e-mail</label>
+            </p-iftalabel>
+          </div>
+          <div class="field">
+            <p-iftalabel>
+              <input id="name" [readOnly]="locked" pInputText formControlName="name" class="w-full" />
+              <label for="name">Nazwa użytkownika</label>
+            </p-iftalabel>
             @if (form.controls.name.invalid && form.controls.name.touched) {
-            <small class="error-message">Podaj nazwę użytkownika</small>
+              <small class="error-message">
+                {{
+                  form.controls.name.hasError('maxlength')
+                    ? 'Nazwa może mieć najwyżej 50 znaków'
+                    : 'Podaj nazwę użytkownika'
+                }}
+              </small>
             }
-          </p-iftalabel>
+          </div>
+          <div class="field">
+            <p-iftalabel>
+              <input id="city" [readOnly]="locked" pInputText formControlName="city" class="w-full" />
+              <label for="city">Miejsce, gdzie zbieram ulotki</label>
+            </p-iftalabel>
+            @if (form.controls.city.invalid && form.controls.city.touched) {
+              <small class="error-message">Miejsce może mieć najwyżej 50 znaków</small>
+            }
+          </div>
+          @if (profile.error(); as error) {
+            <small role="alert" class="error-message">{{ error }}</small>
+          }
         </div>
-        <div class="field">
-          <p-iftalabel>
-            <label for="city">Miejsce, gdzie zbieram ulotki</label>
-            <input id="city" pInputText formControlName="city" class="w-full" />
-          </p-iftalabel>
-        </div>
-      </div>
+      }
     </p-card>
     <p-card>
       <ng-template #title>Nieoznaczone ulotki</ng-template>
       <div class="bulk-section">
-        <div class="bulk-count">
-          Pozostało: <strong>{{ unmarkedFlyersTotal() }}</strong>
-        </div>
-        @if (unmarkedFlyersTotal() > 0) {
-        <p-button
-          label="Oznacz wszystkie jako „szukam”"
-          severity="warn"
-          [disabled]="markingAll()"
-          (onClick)="confirmMarkAllAsWanted()" />
+        @let count = total();
+        @if (totalError(); as error) {
+          <app-list-error [message]="error" (retry)="loadTotal()" />
+        } @else if (count === null) {
+          <span>Ładowanie…</span>
         } @else {
-        <small class="text-secondary">Wszystkie ulotki zostały już oznaczone</small>
+          <div class="bulk-count">
+            Pozostało: <strong>{{ count }}</strong>
+          </div>
+          @if (count > 0) {
+            <p-button
+              type="button"
+              label="Oznacz wszystkie jako „szukam”"
+              severity="warn"
+              [disabled]="bulk.saving()"
+              (onClick)="confirmMarkAllAsWanted()" />
+          } @else {
+            <small class="text-secondary">Wszystkie ulotki zostały już oznaczone</small>
+          }
+          @if (bulk.error(); as error) {
+            <small role="alert" class="error-message">{{ error }}</small>
+          }
         }
       </div>
     </p-card>
     <div class="actions">
       <p-button
         type="submit"
-        [label]="saveState() === 'saving' ? 'Zapisuję...' : saveState() === 'saved' ? 'Zapisano' : 'Zapisz zmiany'"
-        [icon]="
-          saveState() === 'saving' ? 'pi pi-spin pi-spinner' : saveState() === 'saved' ? 'pi pi-check' : 'pi pi-save'
-        "
-        [severity]="saveState() === 'saved' ? 'success' : 'primary'"
-        [disabled]="form.invalid || saveState() === 'saving' || !form.dirty" />
+        [label]="profile.saving() ? 'Zapisuję...' : saved() ? 'Zapisano' : 'Zapisz zmiany'"
+        [icon]="profile.saving() ? 'pi pi-spin pi-spinner' : saved() ? 'pi pi-check' : 'pi pi-save'"
+        [severity]="saved() ? 'success' : 'primary'"
+        [disabled]="!profileLoaded() || form.invalid || profile.saving() || !form.dirty" />
     </div>
   </form>
 </div>

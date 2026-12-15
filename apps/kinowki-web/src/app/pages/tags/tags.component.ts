@@ -1,80 +1,40 @@
-import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
+import { Component, DestroyRef, inject, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ConfirmationService } from '@openng/optimus-ui/api';
-import { ButtonModule } from '@openng/optimus-ui/button';
-import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
-import { InputTextModule } from '@openng/optimus-ui/inputtext';
-import { type TableLazyLoadEvent, TableModule } from '@openng/optimus-ui/table';
-import { ToolbarModule } from '@openng/optimus-ui/toolbar';
-import { filter, map, shareReplay, Subject, switchMap, tap } from 'rxjs';
 
-import { CatalogDeleteService } from '../../utils/catalog-delete.service';
-import { TagDto } from '@kinowki/shared';
-import { TagService } from '../../services';
-import { notEmpty } from '../../utils';
-import { TagDialogComponent } from './tag-dialog';
+import type { TagDto, NamedQueryDto } from '@kinowki/shared';
+import { TagApiService } from '../../core/api';
+import { NameTableComponent } from '../../shared/list/name-table.component';
+import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
+import { TagDialogService } from './tag-dialog';
 
-@UntilDestroy()
 @Component({
   selector: 'app-tags',
-  templateUrl: './tags.component.html',
-  styleUrl: './tags.component.sass',
-  imports: [ButtonModule, CommonModule, ConfirmDialogModule, FormsModule, InputTextModule, TableModule, ToolbarModule],
-  providers: [ConfirmationService, DialogService, CatalogDeleteService],
+  imports: [NameTableComponent],
+  template: `<app-name-table [load]="load" (edit)="edit($event)" (remove)="remove($event)" />`,
+  providers: [ConfirmationService, DialogService, CatalogDeleteService, TagDialogService],
 })
 export class TagsComponent {
+  private readonly api = inject(TagApiService);
+  private readonly dialog = inject(TagDialogService);
   private readonly deletion = inject(CatalogDeleteService);
-  private readonly dialogService = inject(DialogService);
-  private readonly tagService = inject(TagService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly table = viewChild.required(NameTableComponent);
 
-  event?: TableLazyLoadEvent;
-  lazyEvent = new Subject<TableLazyLoadEvent>();
+  readonly load = (query: NamedQueryDto) => this.api.getPage(query);
 
-  data$ = this.lazyEvent.pipe(
-    switchMap((lazyEvent) => this.tagService.getAll(lazyEvent)),
-    shareReplay(1)
-  );
-
-  value$ = this.data$.pipe(map((res) => res.data));
-  totalRecords$ = this.data$.pipe(map((res) => res.totalRecords));
-
-  lazyLoad(event?: TableLazyLoadEvent) {
-    if (event) {
-      this.event = event;
-    }
-    if (this.event) {
-      this.lazyEvent.next(this.event);
-    }
+  edit(item?: TagDto) {
+    this.dialog.open(item).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(this.table().list.reload);
   }
 
-  openTagDialog(item?: TagDto) {
-    this.dialogService
-      .open(TagDialogComponent, {
-        data: { item },
-        header: item ? 'Edytuj tag' : 'Dodaj tag',
-        width: '40%',
-        closeOnEscape: false,
-        modal: true,
-      })
-      ?.onClose.pipe(
-        untilDestroyed(this),
-        filter(notEmpty),
-        switchMap((data) => (item ? this.tagService.update(item._id, data) : this.tagService.create(data))),
-        tap(() => this.lazyLoad())
-      )
-      .subscribe();
-  }
-
-  deleteTag(item: TagDto) {
+  remove(item: TagDto) {
     this.deletion.confirm({
       header: 'Usuń tag',
       message: `Czy usunąć tag „${item.name}”? Tag zostanie odpięty od wszystkich ulotek.`,
       success: `Usunięto tag „${item.name}”`,
-      request: this.tagService.delete(item._id),
-      onDeleted: () => this.lazyLoad(),
+      request: this.api.delete(item._id),
+      onDeleted: this.table().list.reload,
     });
   }
 }

@@ -70,6 +70,17 @@ integration('API startup and global HTTP providers (MongoDB)', () => {
     expect(await response.json()).toMatchObject({ statusCode: 429, code: 'RATE_LIMITED' });
   });
 
+  it.each([
+    ['tag', 'tags'],
+    ['film-group', 'filmgroups'],
+    ['distributor', 'distributors'],
+  ])('filters both %s results and totals before pagination', async (route, collection) => {
+    await connection.collection(collection).insertMany([{ name: 'Film. A' }, { name: 'film. B' }, { name: 'Film C' }]);
+    const response = await fetch(url + '/' + route + '?name=FILM.&first=1&rows=1');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ data: [{ name: 'film. B' }], totalRecords: 2 });
+  });
+
   it('normalizes validation and authorization errors', async () => {
     const invalid = await fetch(url + '/film?rows=101');
     expect(invalid.status).toBe(400);

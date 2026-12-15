@@ -1,14 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type FilterQuery, type Model, Types, type PipelineStage } from 'mongoose';
-import type { z } from 'zod';
 
 import type {
-  PageParams,
-  PageDto,
   CreateReleaseDto,
+  PageDto,
+  PageParams,
   ReleaseDto,
   ReleaseOptionDto,
+  ReleaseQueryDto,
   StoredReleaseDto,
   UpdateReleaseDto,
 } from '@kinowki/shared';
@@ -17,7 +17,6 @@ import { CatalogService } from '../catalog-read/catalog.service';
 import { FilmEditorService } from '../catalog-write/film-editor.service';
 import { Film } from '../film/film.schema';
 import { getRegex } from '../utils/regex';
-import type { releaseQuery, releaseOptionsQuery } from '../validation/schemas';
 import { Release } from './release.schema';
 
 @Injectable()
@@ -41,7 +40,7 @@ export class ReleaseService {
     return this.editor.createRelease(input);
   }
 
-  update(id: string | Types.ObjectId, input: Omit<UpdateReleaseDto, '_id'>) {
+  update(id: string | Types.ObjectId, input: UpdateReleaseDto) {
     return this.editor.updateRelease(id, input);
   }
 
@@ -49,7 +48,7 @@ export class ReleaseService {
     return this.editor.deleteRelease(id);
   }
 
-  async getPage({ year, month, film, distributor, ...params }: z.infer<typeof releaseQuery>, userId?: string) {
+  async getPage({ year, month, film, distributor, ...params }: ReleaseQueryDto, userId?: string) {
     const filters: FilterQuery<Release> = {};
 
     if (year && month) {
@@ -78,7 +77,7 @@ export class ReleaseService {
     return { data: await this.catalog.withFlyers(data, userId), totalRecords };
   }
 
-  getOptions({ film, ...params }: z.infer<typeof releaseOptionsQuery>) {
+  getOptions({ film, ...params }: PageParams & { film: string }) {
     const title = getRegex(film);
     return this.page<ReleaseOptionDto>(params, { 'film.title': title }, false, [
       { $project: { date: 1, releaseType: 1, note: 1, 'film.title': 1, 'film.originalTitle': 1 } },

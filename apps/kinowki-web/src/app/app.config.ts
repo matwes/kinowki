@@ -1,41 +1,23 @@
 import { DatePipe, registerLocaleData } from '@angular/common';
-import { HttpErrorResponse, provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import localePl from '@angular/common/locales/pl';
-import { ApplicationConfig, inject, LOCALE_ID, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
+import { type ApplicationConfig, LOCALE_ID, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import Aura from '@openng/optimus-ui-themes/aura';
 import { provideOptimus } from '@openng/optimus-ui/config';
-import { catchError, throwError } from 'rxjs';
 
-import { environment } from '../environments/environment';
 import { appRoutes } from './app.routes';
-import { AuthService } from './services';
+import { initializeSession } from './core/auth/session.guard';
+import { sessionInterceptor } from './core/interceptors/session.interceptor';
 
 registerLocaleData(localePl);
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideHttpClient(
-      withXhr(),
-      withInterceptors([
-        (req, next) => {
-          if (!req.url.startsWith(environment.apiUrl + '/')) return next(req);
-
-          const authService = inject(AuthService);
-          return next(req.clone({ withCredentials: true })).pipe(
-            catchError((error: HttpErrorResponse) => {
-              if (error.status === 401 && req.url !== environment.apiUrl + '/auth/login') {
-                authService.clearSession();
-              }
-              return throwError(() => error);
-            })
-          );
-        },
-      ])
-    ),
+    provideHttpClient(withXhr(), withInterceptors([sessionInterceptor])),
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(appRoutes),
-    provideAppInitializer(() => inject(AuthService).restoreSession()),
+    provideAppInitializer(initializeSession),
     provideOptimus({
       theme: { preset: Aura, options: { darkModeSelector: '.darkmode' } },
       translation: {

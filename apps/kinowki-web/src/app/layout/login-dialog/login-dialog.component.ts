@@ -1,69 +1,30 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { DynamicDialogRef } from '@openng/optimus-ui/dynamicdialog';
 import { IftaLabelModule } from '@openng/optimus-ui/iftalabel';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { PasswordModule } from '@openng/optimus-ui/password';
 
-import { AuthService } from '../../services';
+import { SessionService } from '../../core/auth/session.service';
+import { injectAuthForm } from '../auth-form';
 import { LogoComponent } from '../logo';
 
 @Component({
   selector: 'app-login-dialog',
   templateUrl: './login-dialog.component.html',
   imports: [ReactiveFormsModule, IftaLabelModule, ButtonModule, InputTextModule, LogoComponent, PasswordModule],
+  host: { '(document:keydown.escape)': 'dialog.close()' },
 })
 export class LoginDialogComponent {
-  private readonly ref = inject(DynamicDialogRef);
-  private readonly fb = inject(NonNullableFormBuilder);
-  private readonly authService = inject(AuthService);
-
-  form = this.fb.group({
-    email: '',
-    password: '',
+  private readonly session = inject(SessionService);
+  readonly dialog = injectAuthForm('Wystąpił błąd podczas logowania', {
+    UNAUTHORIZED: 'Niepoprawny e-mail lub hasło',
+    FORBIDDEN: 'Konto nie zostało aktywowane. Sprawdź swoją skrzynkę mailową',
   });
-
-  get email() {
-    return this.form.controls.email;
-  }
-
-  get password() {
-    return this.form.controls.password;
-  }
-
-  error = signal<string | undefined>(undefined);
+  readonly form = inject(NonNullableFormBuilder).group({ email: '', password: '' });
 
   onSubmit() {
-    this.authService.login(this.email.value, this.password.value).subscribe({
-      next: () => {
-        this.error.set(undefined);
-        this.ref.close({ loggedIn: true });
-      },
-      error: (err: HttpErrorResponse) => {
-        if (err.status === 429) {
-          this.error.set('Za dużo prób. Spróbuj ponownie później.');
-        } else if (err.status === 401) {
-          this.error.set('Niepoprawny e-mail lub hasło');
-        } else if (err.status === 403) {
-          this.error.set('Konto nie zostało aktywowane. Sprawdź swoją skrzynkę mailową');
-        } else {
-          this.error.set('Wystąpił błąd podczas logowania');
-        }
-      },
-    });
-  }
-
-  register() {
-    this.ref.close({ register: true });
-  }
-
-  forgotPassword() {
-    this.ref.close({ forgotPassword: true });
-  }
-
-  closeDialog() {
-    this.ref.close();
+    const { email, password } = this.form.getRawValue();
+    this.dialog.save(this.session.login(email.trim(), password));
   }
 }

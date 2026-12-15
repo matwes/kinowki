@@ -1,0 +1,67 @@
+<div class="card">
+  <p-table
+    class="flex-auto overflow-hidden"
+    dataKey="_id"
+    [value]="list.state().data"
+    [totalRecords]="list.state().totalRecords"
+    [rows]="route.query().rows"
+    [first]="route.query().first"
+    scrollHeight="flex"
+    [scrollable]="true"
+    [rowHover]="true"
+    [paginator]="true"
+    [lazy]="true"
+    currentPageReportTemplate="{first}-{last} z {totalRecords}"
+    [showCurrentPageReport]="true"
+    (onPage)="route.page($event.first)">
+    <ng-template #header>
+      <tr>
+        <th [style.width]="'90%'">
+          <div class="flex align-items-center gap-3">
+            Nazwa
+            <input
+              pInputText
+              styleClass="w-20rem"
+              type="text"
+              placeholder="Szukaj..."
+              maxlength="250"
+              [ngModel]="route.query().name"
+              (ngModelChange)="route.search({ name: $event })" />
+          </div>
+        </th>
+        <th [style.width]="'10%'" class="text-right">
+          <p-button severity="primary" icon="pi pi-plus" (onClick)="edit.emit(undefined)" />
+        </th>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      @if (list.state().error; as error) {
+        <tr>
+          <td colspan="2"><app-list-error [message]="error" (retry)="list.reload()" /></td>
+        </tr>
+      }
+    </ng-template>
+    <ng-template #body let-item>
+      <tr class="table-row">
+        <td>{{ item.name }}</td>
+        <td class="text-right">
+          <p-button
+            icon="pi pi-pencil"
+            class="mr-2"
+            size="small"
+            [rounded]="true"
+            [outlined]="true"
+            (click)="edit.emit(item)" />
+          <p-button
+            icon="pi pi-trash"
+            severity="danger"
+            size="small"
+            [rounded]="true"
+            [outlined]="true"
+            (click)="remove.emit(item)" />
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+  <p-confirmDialog [style.width.rem]="28" />
+</div>

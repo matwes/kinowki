@@ -1,30 +1,26 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, type ParamMap, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DataViewModule } from '@openng/optimus-ui/dataview';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { TableModule } from '@openng/optimus-ui/table';
 import { TooltipModule } from '@openng/optimus-ui/tooltip';
 import { catchError, combineLatest, forkJoin, map, of, startWith, Subject, switchMap, tap } from 'rxjs';
 
-import { UserFlyerFilter, type ExchangeFlyerDto, type SavedFlyerStatusDto } from '@kinowki/shared';
+import type { ExchangeFlyerDto, SavedFlyerStatusDto } from '@kinowki/shared';
 
-import { AuthService, UserFlyerService, UserOfferService, UserService } from '../../services';
-import { FlyerComponent } from '../../utils/flyer';
-import { withFlyerUpdates, updateFlyer } from '../../utils/flyer-updates';
+import { UserFlyerApiService, UserOfferApiService } from '../../core/api';
+import { SessionService } from '../../core/auth/session.service';
+import { UserDirectoryService } from '../../core/user-directory.service';
+import { apiErrorMessage } from '../../core/errors/api-error';
+import { ListErrorComponent, listState, validFirst } from '../../shared/list';
+import { FlyerComponent } from '../../shared/components/flyer';
+import { withFlyerUpdates, updateFlyer } from '../../shared/utils/flyer-updates';
+import { isMatch, readExchangePage } from './exchange-query';
 import { exchangeRows, exchangeTitle, type ExchangeSelection } from './exchange-rows';
 
 const emptyPage = { data: [] as ExchangeFlyerDto[], totalRecords: 0 };
-
-function readPage(params: ParamMap) {
-  const user = params.get('uzytkownik');
-  const state = Object.values(UserFlyerFilter).find((filter) => filter === params.get('status'));
-  const offset = Number(params.get('p'));
-  const first = Number.isInteger(offset) && offset >= 0 && offset <= 1000000 ? offset : 0;
-  const selection = user && /^[a-f\d]{24}$/i.test(user) && state ? { user, state } : null;
-  return { selection, first: selection ? first : 0 };
-}
 
 @Component({
   selector: 'app-exchange',
@@ -32,6 +28,7 @@ function readPage(params: ParamMap) {
   styleUrl: './exchange.component.sass',
   imports: [
     DataViewModule,
+    ListErrorComponent,
     FlyerComponent,
     ReactiveFormsModule,
     RouterLink,
@@ -41,39 +38,37 @@ function readPage(params: ParamMap) {
   ],
 })
 export class ExchangeComponent {
-  private readonly auth = inject(AuthService);
-  private readonly users = inject(UserService);
-  private readonly statuses = inject(UserFlyerService);
-  private readonly offers = inject(UserOfferService);
+  private readonly auth = inject(SessionService);
+  private readonly users = inject(UserDirectoryService);
+  private readonly statuses = inject(UserFlyerApiService);
+  private readonly offers = inject(UserOfferApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly reloadUsers = new Subject<void>();
+  readonly reloadUsers = new Subject<void>();
   private readonly updates = new Subject<SavedFlyerStatusDto>();
-  private readonly reloadPage = new Subject<void>();
 
   readonly rows = 20;
   readonly state = new FormControl<ExchangeSelection | null>(null);
-  readonly usersError = signal(false);
-  readonly pageError = signal(false);
+  readonly usersError = signal<string | null>(null);
   readonly page = toSignal(
     this.route.queryParamMap.pipe(
-      map(readPage),
+      map(readExchangePage),
       tap(({ selection }) => this.state.setValue(selection, { emitEvent: false }))
     ),
     { requireSync: true }
   );
 
   readonly collectors = toSignal(
-    combineLatest([toObservable(this.auth.isLoggedIn), this.reloadUsers.pipe(startWith(undefined))]).pipe(
-      switchMap(([loggedIn]) => {
-        this.usersError.set(false);
+    combineLatest([toObservable(this.auth.userId), this.reloadUsers.pipe(startWith(undefined))]).pipe(
+      switchMap(([userId]) => {
+        this.usersError.set(null);
         return forkJoin({
           users: this.users.getCollectors(),
-          offers: loggedIn ? this.offers.getUserOffers() : of(null),
+          offers: userId ? this.offers.getUserOffers() : of(null),
         }).pipe(
           map(({ users, offers }) => exchangeRows(users, offers?.data ?? null)),
-          catchError(() => {
-            this.usersError.set(true);
+          catchError((error: unknown) => {
+            this.usersError.set(apiErrorMessage(error, 'Nie udało się pobrać użytkowników.'));
             return of([]);
           })
         );
@@ -88,31 +83,27 @@ export class ExchangeComponent {
     return exchangeTitle(selection, selected?.name);
   });
 
-  readonly flyers = toSignal(
-    combineLatest([toObservable(this.page), this.reloadPage.pipe(startWith(undefined))]).pipe(
-      switchMap(([{ selection, first }]) => {
-        this.pageError.set(false);
-        if (!selection) return of(emptyPage);
-        return this.statuses.getFlyers({ ...selection, first, rows: this.rows }).pipe(
-          withFlyerUpdates<ExchangeFlyerDto>(this.updates, updateFlyer),
-          tap(({ totalRecords }) => {
-            // A status change can remove the last match on the current page.
-            if (first && first >= totalRecords) {
-              const last = Math.max(0, Math.ceil(totalRecords / this.rows) - 1);
-              this.navigate(selection, last * this.rows, true);
-            }
-          }),
-          catchError(() => {
-            this.pageError.set(true);
-            return of(emptyPage);
-          })
-        );
+  readonly flyers = listState(() => {
+    const { selection, first } = this.page();
+    if (!selection) return of(emptyPage);
+    if (!this.auth.userId() && isMatch(selection.state)) {
+      return of(emptyPage);
+    }
+    const query = { ...selection, first, rows: this.rows };
+    return this.statuses.getFlyers(query).pipe(
+      withFlyerUpdates<ExchangeFlyerDto>(this.updates, updateFlyer),
+      tap(({ totalRecords }) => {
+        const next = validFirst(query, totalRecords);
+        if (next !== first) this.navigate(selection, next, true);
       })
-    ),
-    { initialValue: emptyPage }
-  );
+    );
+  });
 
   constructor() {
+    effect(() => {
+      const selection = this.page().selection;
+      if (selection && isMatch(selection.state) && !this.auth.userId()) this.navigate(null, 0, true);
+    });
     this.state.valueChanges.pipe(takeUntilDestroyed()).subscribe((selection) => this.navigate(selection, 0));
   }
 
@@ -125,13 +116,8 @@ export class ExchangeComponent {
     if (changed) this.reloadUsers.next();
     const selection = this.page().selection;
     // Membership and pagination may change in a personal collection or a match list.
-    if (
-      changed &&
-      (selection?.user === saved.data.user ||
-        selection?.state === UserFlyerFilter.TRADE_MATCH ||
-        selection?.state === UserFlyerFilter.WANT_MATCH)
-    ) {
-      this.reloadPage.next();
+    if (changed && selection && (selection.user === saved.data.user || isMatch(selection.state))) {
+      this.flyers.reload();
     } else {
       this.updates.next(saved);
     }

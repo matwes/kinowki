@@ -19,7 +19,6 @@ export interface SaveFilmDto extends CreateFilmDto {
 
 export interface UpdateFilmDto extends Partial<SaveFilmDto> {
   deletedReleaseIds?: string[];
-  _id: string;
 }
 
 export interface FilmDto extends CreateFilmDto {

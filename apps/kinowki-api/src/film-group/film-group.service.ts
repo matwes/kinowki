@@ -3,10 +3,10 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { Model, Types } from 'mongoose';
 
 import type {
-  PageParams,
   CreateFilmGroupDto,
   FilmGroupDetailsDto,
   FilmGroupDto,
+  NamedQueryDto,
   UpdateFilmGroupDto,
 } from '@kinowki/shared';
 
@@ -44,7 +44,7 @@ export class FilmGroupService {
     return { group: { id: group ?? film._id, name: group ? 'collection' : film.title, virtual: !group }, films };
   }
 
-  getPage(page: PageParams) {
+  getPage(page: NamedQueryDto) {
     return namedPage(this.model, page);
   }
 
@@ -52,7 +52,7 @@ export class FilmGroupService {
     return (await this.model.create(input)).toObject<FilmGroupDto>();
   }
 
-  update(id: string, input: Omit<UpdateFilmGroupDto, '_id'>) {
+  update(id: string, input: UpdateFilmGroupDto) {
     return this.model
       .findByIdAndUpdate(id, { $set: input }, { new: true, runValidators: true })
       .lean<FilmGroupDto>()

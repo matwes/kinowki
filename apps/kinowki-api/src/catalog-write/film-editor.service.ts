@@ -139,7 +139,7 @@ export class FilmEditorService {
     });
   }
 
-  update(id: Id, { releases = [], deletedReleaseIds = [], ...patch }: Omit<UpdateFilmDto, '_id'>) {
+  update(id: Id, { releases = [], deletedReleaseIds = [], ...patch }: UpdateFilmDto) {
     return this.writes.run(async (session) => {
       const film = await this.film(id, session);
       film.set(patch);
@@ -217,7 +217,7 @@ export class FilmEditorService {
     });
   }
 
-  updateRelease(id: Id, patch: Omit<UpdateReleaseDto, '_id'>) {
+  updateRelease(id: Id, patch: UpdateReleaseDto) {
     return this.writes.run(async (session) => {
       const before = await this.releases.findById(id).setOptions({ session }).lean<ReleaseRow>().exec();
       if (!before) throw new NotFoundException('Nie znaleziono premiery.');

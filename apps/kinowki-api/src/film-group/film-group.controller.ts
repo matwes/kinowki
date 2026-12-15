@@ -6,7 +6,7 @@ import type { CreateFilmGroupDto, FilmGroupDto, PageResponseDto, UpdateFilmGroup
 import { OptionalUser } from '../auth/current-user';
 import { AdminGuard } from '../utils/admin.guard';
 import { BodySchema, QuerySchema } from '../validation/request-validation';
-import { pageQuery, namedBodies } from '../validation/schemas';
+import { namedQuery, namedBodies } from '../validation/schemas';
 import { FilmGroupService } from './film-group.service';
 
 @Controller('film-group')
@@ -14,8 +14,8 @@ export class FilmGroupController {
   constructor(private readonly filmGroupService: FilmGroupService) {}
 
   @Get()
-  @QuerySchema(pageQuery)
-  async getAll(@Query() query: z.infer<typeof pageQuery>): Promise<PageResponseDto<FilmGroupDto>> {
+  @QuerySchema(namedQuery)
+  async getAll(@Query() query: z.infer<typeof namedQuery>): Promise<PageResponseDto<FilmGroupDto>> {
     return { message: 'All film group data found successfully', ...(await this.filmGroupService.getPage(query)) };
   }
 
@@ -39,7 +39,7 @@ export class FilmGroupController {
   @Put(':id')
   @UseGuards(AdminGuard)
   @BodySchema(namedBodies.update)
-  async update(@Param('id') id: string, @Body() input: Omit<UpdateFilmGroupDto, '_id'>) {
+  async update(@Param('id') id: string, @Body() input: UpdateFilmGroupDto) {
     return { message: 'film group has been successfully updated', data: await this.filmGroupService.update(id, input) };
   }
 

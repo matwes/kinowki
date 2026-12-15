@@ -3,14 +3,19 @@
     class="flex-none border-round-2xl overflow-hidden"
     [style.width.%]="40"
     dataKey="_id"
-    stateStorage="local"
     [value]="collectors()"
     scrollHeight="flex"
     [scrollable]="true"
     [rowHover]="true">
     <ng-template #emptymessage>
       <tr>
-        <td colspan="5">{{ usersError() ? 'Nie udało się pobrać użytkowników.' : 'Brak użytkowników' }}</td>
+        <td colspan="5">
+          @if (usersError(); as error) {
+            <app-list-error [message]="error" (retry)="reloadUsers.next()" />
+          } @else {
+            Brak użytkowników
+          }
+        </td>
       </tr>
     </ng-template>
     <ng-template #header>
@@ -57,9 +62,9 @@
   <p-dataview
     class="flex-auto overflow-hidden"
     dataKey="_id"
-    [emptyMessage]="pageError() ? 'Nie udało się pobrać ulotek.' : 'Nie znaleziono pasujących ulotek'"
-    [value]="flyers().data"
-    [totalRecords]="flyers().totalRecords"
+    [emptyMessage]="flyers.state().error || flyers.state().loading ? ' ' : 'Nie znaleziono pasujących ulotek'"
+    [value]="flyers.state().data"
+    [totalRecords]="flyers.state().totalRecords"
     [rows]="rows"
     [first]="page().first"
     [lazyLoadOnInit]="false"
@@ -71,6 +76,9 @@
     (onLazyLoad)="changePage($event.first)">
     <ng-template #header>
       <div class="w-full text-center font-bold">{{ flyersTitle() }}</div>
+      @if (flyers.state().error; as error) {
+        <app-list-error [message]="error" (retry)="flyers.reload()" />
+      }
     </ng-template>
     <ng-template #list let-flyers>
       <div class="flyers-grid">
