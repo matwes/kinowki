@@ -1,7 +1,7 @@
-<div class="card wide flex-row">
+<div class="card wide directory" [class.selected]="selection()">
   <p-table
-    class="flex-none border-round-2xl overflow-hidden"
-    [style.width.%]="30"
+    class="border-round-2xl overflow-hidden"
+    [tableStyle]="{ 'table-layout': 'fixed' }"
     dataKey="_id"
     [rowTrackBy]="trackById"
     selectionMode="single"
@@ -13,6 +13,7 @@
     [scrollable]="true"
     [rowHover]="true"
     [paginator]="true"
+    [pageLinks]="3"
     [lazy]="true"
     currentPageReportTemplate="{first}-{last} z {totalRecords}"
     [showCurrentPageReport]="true"
@@ -21,86 +22,109 @@
     (onPage)="route.page($event.first)">
     <ng-template #header>
       <tr>
-        <th [style.width]="'80%'">
-          <div class="flex align-items-center gap-3">
+        <th>
+          <div class="flex align-items-center gap-2">
             <input
               pInputText
-              styleClass="w-20rem"
-              type="text"
+              class="flex-auto min-w-0"
+              type="search"
               placeholder="Szukaj dystrybutora..."
+              aria-label="Szukaj dystrybutora"
               #search
               [value]="distributorQuery().name ?? ''"
               maxlength="250"
               (input)="route.search({ name: search.value })" />
+            <p-button
+              *appVisibleTo="'admin'"
+              ariaLabel="Dodaj dystrybutora"
+              icon="pi pi-plus"
+              (onClick)="openDistributorDialog()" />
           </div>
-        </th>
-        <th [style.width]="'20%'" class="text-right" *appVisibleTo="'admin'">
-          <p-button severity="primary" icon="pi pi-plus" (onClick)="openDistributorDialog()" />
+          <div class="filters" role="group" aria-label="Aktywność dystrybutora">
+            @for (filter of filters; track filter.label) {
+              <button
+                type="button"
+                [attr.aria-pressed]="distributorQuery().activity === filter.value"
+                (click)="route.filter({ activity: filter.value })">
+                {{ filter.label }}
+              </button>
+            }
+          </div>
+          <div class="columns labels">
+            <span>Dystrybutor</span>
+            <span class="caption">Premiery z ulotką</span>
+            <span>Ogółem</span>
+            <span>Ostatnie {{ recentReleaseLimit }}</span>
+          </div>
         </th>
       </tr>
     </ng-template>
     <ng-template #emptymessage>
-      @if (distributorPage.state().error; as error) {
-        <tr>
-          <td colspan="2"><app-list-error [message]="error" (retry)="distributorPage.reload()" /></td>
-        </tr>
-      }
+      <tr>
+        <td>
+          @if (distributorPage.state().error; as error) {
+            <app-list-error [message]="error" (retry)="distributorPage.reload()" />
+          } @else if (!distributorPage.state().loading) {
+            Nie znaleziono dystrybutorów
+          }
+        </td>
+      </tr>
     </ng-template>
     <ng-template #body let-distributor>
-      <tr class="table-row" [pSelectableRow]="distributor">
+      <tr class="table-row" [class.archived]="distributor.isArchived" [pSelectableRow]="distributor">
         <td>
-          <div class="flex gap-2 justify-content-between">
-            <div
-              class="percent"
-              [class]="
-                distributor.pastReleasesWithFlyersPercent < 30
-                  ? 'low-probability'
-                  : distributor.pastReleasesWithFlyersPercent < 70
-                    ? 'medium-probability'
-                    : 'high-probability'
-              ">
-              <div>{{ distributor.pastReleasesWithFlyersPercent }}%</div>
-            </div>
-            <div class="flex-auto">
+          <div class="columns">
+            <div class="details">
+              @if (distributor.isArchived) {
+                <svg class="archive" viewBox="0 0 24 24" role="img" aria-label="Archiwum">
+                  <path d="M4 9v11h16V9M2 4h20v5H2zm8 9h4" />
+                </svg>
+              }
               <b>{{ distributor.name }}</b>
-              <div class="last-10">
-                {{ distributor.releasesCount }} premier
-                @let firstYear = distributor.firstYear ?? null;
-                @let lastYear = distributor.lastYear ?? null;
-                @if (firstYear !== null && lastYear !== null) {
-                  •
-                  @if (lastYear < currentYear) {
-                    {{ firstYear }} - {{ lastYear }}
+              <div class="years">
+                {{ distributor.releasesCount | i18nPlural: releaseCountLabels }}
+                @let first = distributor.firstYear ?? null;
+                @let last = distributor.lastYear ?? null;
+                @if (first !== null && last !== null) {
+                  ·
+                  @if (first === last) {
+                    {{ first }}
+                  } @else if (distributor.isArchived || last < currentYear) {
+                    {{ first }}–{{ last }}
                   } @else {
-                    od {{ firstYear }}
+                    od {{ first }}
                   }
                 }
               </div>
             </div>
+            <app-flyer-probability class="metric" [source]="{ overall: distributor }" [showEmpty]="true" />
+            <app-flyer-probability class="metric" [source]="{ recent: [distributor] }" [showEmpty]="true" />
+            <div *appVisibleTo="'admin'" class="admin">
+              <p-button
+                ariaLabel="Edytuj dystrybutora"
+                icon="pi pi-pencil"
+                size="small"
+                [rounded]="true"
+                [outlined]="true"
+                (click)="$event.stopPropagation(); openDistributorDialog(distributor)" />
+              <p-button
+                ariaLabel="Usuń dystrybutora"
+                icon="pi pi-trash"
+                severity="danger"
+                size="small"
+                [rounded]="true"
+                [outlined]="true"
+                (click)="$event.stopPropagation(); deleteDistributor(distributor)" />
+            </div>
           </div>
-        </td>
-        <td class="text-right" *appVisibleTo="'admin'">
-          <p-button
-            icon="pi pi-pencil"
-            class="mr-2"
-            size="small"
-            [rounded]="true"
-            [outlined]="true"
-            (click)="$event.stopPropagation(); openDistributorDialog(distributor)" />
-          <p-button
-            icon="pi pi-trash"
-            severity="danger"
-            size="small"
-            [rounded]="true"
-            [outlined]="true"
-            (click)="$event.stopPropagation(); deleteDistributor(distributor)" />
         </td>
       </tr>
     </ng-template>
   </p-table>
-  <div class="flex-none" [style.width.%]="2"></div>
   <app-distributor-releases
     [query]="releaseQuery()"
+    [name]="selectedName()"
+    (back)="select(null)"
     (changePage)="route.change({ releaseFirst: $event.first }, $event.replaceUrl)" />
   <p-confirmDialog class="absolute" [style.width.rem]="28" />
 </div>

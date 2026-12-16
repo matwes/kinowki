@@ -1,0 +1,44 @@
+:host
+  display: inline-flex
+  font-size: .875rem
+  font-variant-numeric: tabular-nums
+
+  &:empty
+    display: none
+
+.meter
+  display: grid
+  justify-items: center
+  gap: .25rem
+  font-weight: normal
+
+  &.recent
+    font-weight: bold
+    color: var(--p-primary-color)
+
+:host(.metric) .meter
+  justify-items: end
+
+.bar
+  width: 3rem
+  height: .1875rem
+  border-radius: 1rem
+  background: var(--p-surface-700)
+  color: var(--p-text-muted-color)
+
+  .recent &
+    color: inherit
+
+  span
+    display: block
+    height: 100%
+    border-radius: inherit
+    background: currentColor
+
+.detail
+  font-size: .875rem
+  line-height: 1.35
+  overflow-wrap: anywhere
+
+  &:not(:first-child)
+    margin-top: .5rem

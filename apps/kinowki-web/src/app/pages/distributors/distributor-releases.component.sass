@@ -1,3 +1,30 @@
+:host
+  display: flex
+  flex-direction: column
+  min-width: 0
+
+header
+  display: flex
+  align-items: center
+  padding: var(--p-dataview-header-padding, .75rem 1rem)
+  overflow-wrap: anywhere
+
+  button
+    display: none
+    border: 0
+    background: transparent
+    color: var(--p-text-color)
+    padding: .75rem
+    cursor: pointer
+
+@media (max-width: 760px)
+  header
+    padding-block: .25rem
+    padding-right: 3.5rem
+
+    button
+      display: block
+
 p-table
   container-type: inline-size
 

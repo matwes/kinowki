@@ -1,3 +1,4 @@
+import { I18nPluralPipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ConfirmationService } from '@openng/optimus-ui/api';
@@ -7,8 +8,14 @@ import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { TableModule } from '@openng/optimus-ui/table';
 
-import type { DistributorDto, NamedQueryDto, ReleaseQueryDto } from '@kinowki/shared';
+import {
+  type DistributorDto,
+  type DistributorQueryDto,
+  recentReleaseLimit,
+  type ReleaseQueryDto,
+} from '@kinowki/shared';
 import { DistributorApiService } from '../../core/api';
+import { FlyerProbabilityComponent } from '../../shared/components/probability-badge';
 import { trackById, ListErrorComponent, listRoute, pagedList } from '../../shared/list';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
@@ -23,8 +30,10 @@ import { readDistributorQuery, writeDistributorQuery } from './distributor-query
   imports: [
     ButtonModule,
     ConfirmDialogModule,
+    I18nPluralPipe,
     InputTextModule,
     DistributorReleasesComponent,
+    FlyerProbabilityComponent,
     ListErrorComponent,
     VisibleToDirective,
     TableModule,
@@ -38,7 +47,14 @@ export class DistributorsComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly trackById = trackById;
-  readonly currentYear = new Date().getFullYear();
+  readonly currentYear = new Date().getUTCFullYear();
+  readonly releaseCountLabels = { one: '# premiera', few: '# premiery', other: '# premier' };
+  readonly filters = [
+    { label: 'Wszyscy', value: undefined },
+    { label: 'Aktywni', value: 'active' },
+    { label: 'Archiwum', value: 'archive' },
+  ] as const;
+  readonly recentReleaseLimit = recentReleaseLimit;
   readonly route = listRoute(readDistributorQuery, writeDistributorQuery);
   readonly selection = computed(() => {
     const id = this.route.query().distributor;
@@ -46,18 +62,22 @@ export class DistributorsComponent {
   });
 
   // Moving through the right table must not refetch the left table and vice versa.
-  readonly distributorQuery = computed<NamedQueryDto>(
+  readonly distributorQuery = computed<DistributorQueryDto>(
     () => {
-      const { first, rows, name } = this.route.query();
-      return { first, rows, name };
+      const { first, rows, name, activity } = this.route.query();
+      return { first, rows, name, activity };
     },
-    { equal: (a, b) => a.first === b.first && a.name === b.name }
+    { equal: (a, b) => a.first === b.first && a.name === b.name && a.activity === b.activity }
   );
   readonly distributorPage = pagedList(
     this.distributorQuery,
     (query) => this.distributors.getPage(query),
     this.route.page
   );
+  readonly selectedName = computed(() => {
+    const id = this.selection()?._id;
+    return this.distributorPage.state().data.find((item) => item._id === id)?.name;
+  });
 
   readonly releaseQuery = computed<ReleaseQueryDto>(
     () => {
@@ -66,6 +86,7 @@ export class DistributorsComponent {
     },
     { equal: (a, b) => a.first === b.first && a.distributor === b.distributor }
   );
+
   select(distributor: DistributorDto | null) {
     this.route.change({ distributor: distributor?._id, releaseFirst: 0 });
   }

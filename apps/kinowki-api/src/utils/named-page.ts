@@ -26,18 +26,17 @@ export async function rename<T extends { name: string }>(
   return row ?? missingOrChanged(model, id, session);
 }
 
-// Tags, groups and distributors share Polish sorting and a stable tie breaker.
+// Tags and groups share Polish sorting and a stable tie breaker.
 export async function namedPage<T extends { name: string }, Dto>(
   model: Model<T>,
   { name, first, rows }: NamedQueryDto,
-  toDto: (row: T & { _id: Types.ObjectId }) => Dto,
-  sort: Record<string, 1 | -1> = { name: 1 }
+  toDto: (row: T & { _id: Types.ObjectId }) => Dto
 ) {
   const filters = name ? { name: getRegex(name) } : {};
   const [data, totalRecords] = await Promise.all([
     model
       .find(filters)
-      .sort({ ...sort, _id: 1 })
+      .sort({ name: 1, _id: 1 })
       .collation({ locale: 'pl', strength: 1 })
       .skip(first)
       .limit(rows)

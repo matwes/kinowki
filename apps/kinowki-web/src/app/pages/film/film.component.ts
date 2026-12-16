@@ -1,13 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { TagModule } from '@openng/optimus-ui/tag';
 import { map } from 'rxjs';
 
 import { FilmGroupApiService } from '../../core/api';
 import { ListErrorComponent, listState } from '../../shared/list';
-import { GenreNamePipe } from '../../shared/pipes/genre-name';
-import { ImdbPipe } from '../../shared/pipes/imdb';
+import { FilmAttributesComponent } from '../../shared/components/film-summary/film-attributes.component';
 import { ReleaseFlyersComponent } from '../../shared/components/flyer-tile/release-flyers.component';
 import { DistributorBadgeComponent } from '../../shared/components/distributor-badge';
 import { updateFilm } from '../../shared/utils/flyer-updates';
@@ -16,7 +14,7 @@ import { updateFilm } from '../../shared/utils/flyer-updates';
   selector: 'app-film',
   templateUrl: './film.component.html',
   styleUrl: './film.component.sass',
-  imports: [GenreNamePipe, TagModule, ImdbPipe, ReleaseFlyersComponent, DistributorBadgeComponent, ListErrorComponent],
+  imports: [FilmAttributesComponent, ReleaseFlyersComponent, DistributorBadgeComponent, ListErrorComponent],
 })
 export class FilmComponent {
   private readonly api = inject(FilmGroupApiService);

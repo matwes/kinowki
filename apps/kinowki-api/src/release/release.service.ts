@@ -76,6 +76,7 @@ export class ReleaseService {
           'distributors._id': 1,
           'distributors.name': 1,
           'distributors.flyerProbability': 1,
+          'distributors.pastReleasesCount': 1,
         },
       },
     ]);

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type Model, Types } from 'mongoose';
 
-import type { DistributorStatsDto } from '@kinowki/shared';
+import { type DistributorStatsDto, recentReleaseLimit } from '@kinowki/shared';
 import type { WriteSession } from '../catalog-write/catalog-writes';
 import { Release } from '../release/release.schema';
 import { Distributor } from './distributor.schema';
@@ -108,7 +108,7 @@ export class DistributorStatsService {
             last: { $max: '$date' },
           },
         },
-        { $set: { recent: { $slice: ['$recent', 10] } } },
+        { $set: { recent: { $slice: ['$recent', recentReleaseLimit] } } },
       ])
       .option({ session })
       .exec();

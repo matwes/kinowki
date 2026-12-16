@@ -313,7 +313,12 @@ test('films keep multiple flyers together and preserve month-only releases witho
   const [first, second] = film.releases;
   const versions = [
     { ...first, flyers: [...first.flyers, { ...first.flyers[0], _id: '8'.repeat(24) }] },
-    { ...second, date: '2099-10-00', distributors: [{ ...distributor, flyerProbability: 80 }], flyers: [] },
+    {
+      ...second,
+      date: '2099-10-00',
+      distributors: [{ ...distributor, pastReleasesCount: 10, flyerProbability: 80 }],
+      flyers: [],
+    },
   ];
   api.respond('GET /film', { json: { data: [{ ...film, releases: versions }], totalRecords: 1 } });
   await page.goto('/filmy');

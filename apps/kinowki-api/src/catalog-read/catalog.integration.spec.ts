@@ -119,8 +119,8 @@ integration('Film catalogue (MongoDB)', () => {
       .collection('films')
       .insertMany([...films, { _id: id(110), title: 'Solo', description: 'Hidden', year: 2025, genres: [] }]);
     await db.collection('distributors').insertMany([
-      { _id: id(111), name: 'A' },
-      { _id: id(112), name: 'B', releasesCount: 123 },
+      { _id: id(111), name: 'A', firstYear: 2026, lastYear: 2026, pastReleasesCount: 3, flyerProbability: 66 },
+      { _id: id(112), name: 'B', releasesCount: 123, firstYear: 2026, lastYear: 2026 },
     ]);
     await db.collection('tags').insertMany([
       { _id: id(113), name: 'X' },
@@ -202,6 +202,62 @@ integration('Film catalogue (MongoDB)', () => {
     expect(await get('tag?first=1&rows=1')).toMatchObject({ data: [{ name: 'Y' }], totalRecords: 2 });
   });
 
+  it('rejects unknown distributor filters and custom ordering', async () => {
+    const url = await app.getUrl();
+    expect((await fetch(url + '/distributor?activity=unknown')).status).toBe(400);
+    expect((await fetch(url + '/distributor?sort=name')).status).toBe(400);
+  });
+
+  it('requires an actual release this year, including a month-only date, before pagination', async () => {
+    const year = new Date().getUTCFullYear();
+    const records = [
+      { _id: id(701), name: 'Case Previous', firstYear: year - 1, lastYear: year - 1, releasesCount: 1 },
+      { _id: id(702), name: 'Case Gap', firstYear: year - 1, lastYear: year + 1, releasesCount: 2 },
+      { _id: id(703), name: 'Case January', firstYear: year, lastYear: year, releasesCount: 1 },
+      { _id: id(704), name: 'Case Future', firstYear: year + 1, lastYear: year + 1, releasesCount: 1 },
+      { _id: id(705), name: 'Case December', firstYear: year, lastYear: year + 1, releasesCount: 2 },
+      { _id: id(706), name: 'Case Empty', firstYear: null, lastYear: null, releasesCount: 0 },
+    ];
+    const dates = [
+      { _id: id(711), date: `${year - 1}-12-31`, distributors: [id(701), id(702)] },
+      { _id: id(712), date: `${year}-01-00`, distributors: [id(703)] },
+      { _id: id(713), date: `${year}-12-31`, distributors: [id(705)] },
+      { _id: id(714), date: `${year + 1}-01-00`, distributors: [id(702), id(704), id(705)] },
+    ];
+    await db.collection('distributors').insertMany(records);
+    await db.collection('releases').insertMany(dates);
+    try {
+      expect(await get('distributor?name=Case&activity=active&first=1&rows=1')).toMatchObject({
+        data: [{ name: 'Case January', isArchived: false }],
+        totalRecords: 2,
+      });
+      expect(reads).toBe(1);
+      expect(await get('distributor?name=Case&activity=archive')).toMatchObject({
+        data: [
+          { name: 'Case Gap', isArchived: true },
+          { name: 'Case Previous', isArchived: true },
+        ],
+        totalRecords: 2,
+      });
+      expect(await get('distributor?name=Case')).toMatchObject({
+        data: [
+          { name: 'Case December', isArchived: false },
+          { name: 'Case Gap', isArchived: true },
+          { name: 'Case Future', isArchived: false },
+          { name: 'Case January', isArchived: false },
+          { name: 'Case Previous', isArchived: true },
+          { name: 'Case Empty', isArchived: false },
+        ],
+        totalRecords: 6,
+      });
+      expect(reads).toBe(1);
+      expect(await get('distributor/' + id(702))).toMatchObject({ data: { isArchived: true } });
+    } finally {
+      await db.collection('releases').deleteMany({ _id: { $in: dates.map((item) => item._id) } });
+      await db.collection('distributors').deleteMany({ _id: { $in: records.map((item) => item._id) } });
+    }
+  });
+
   it('hydrates shared flyers for every matching release and counts each appearance', async () => {
     const page = await get<PageResponseDto<FilmWithReleasesDto>>('film?rows=20');
     expect(reads).toBeLessThanOrEqual(3);
@@ -214,7 +270,10 @@ integration('Film catalogue (MongoDB)', () => {
     expect(first.flyerCount).toBe(4);
     expect(second.flyerCount).toBe(3);
     expect(first.releases[0].date).toBe('2026-02-00');
-    expect(first.releases[0].distributors).toMatchObject([{ name: 'B' }, { name: 'A' }]);
+    expect(first.releases[0].distributors).toMatchObject([
+      { name: 'B' },
+      { name: 'A', pastReleasesCount: 3, flyerProbability: 66 },
+    ]);
     for (const release of [...first.releases, second.releases[1]]) {
       expect(release.flyers[0]).toEqual({
         _id: shared._id.toString(),
@@ -275,6 +334,10 @@ integration('Film catalogue (MongoDB)', () => {
     );
     expect(reads).toBeLessThanOrEqual(2);
     expect(distributor.data[0]).toMatchObject({ date: '2026-03-01', film: summary });
+    expect(distributor.data[0].distributors.find((item) => item.name === 'A')).toMatchObject({
+      pastReleasesCount: 3,
+      flyerProbability: 66,
+    });
     expect(distributor.data.map((release) => release.film?.genres)).toEqual(
       films.slice(0, 10).map((film) => film.genres)
     );

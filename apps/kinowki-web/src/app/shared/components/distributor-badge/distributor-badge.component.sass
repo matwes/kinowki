@@ -2,28 +2,17 @@
   display: inline-flex
   min-width: 0
 
-.badge
+.badge:not(.stacked)
+  display: flex
+  flex-wrap: wrap
+  align-items: center
+  column-gap: .5rem
+  font-size: .9375rem
   font-weight: bold
   padding: 0.25rem 0.5rem
   border-radius: 0.25rem
   background-color: var(--p-surface-800)
   color: var(--p-tag-secondary-color)
-
-  .badge-probability
-    padding: 0 0.25rem
-    text-align: center
-    border-radius: 0.125rem
-    margin-right: -0.25rem
-    margin-left: 0.5rem
-
-    &.low-probability
-      background: var(--p-red-700)
-
-    &.medium-probability
-      background: var(--p-orange-600)
-
-    &.high-probability
-      background: var(--p-green-800)
 
 .badge.stacked
   display: flex
@@ -39,12 +28,9 @@
   background: transparent
   padding: 0
 
-  .badge-date, .badge-probability
+  .badge-date
     font-weight: 600
     font-variant-numeric: tabular-nums
-
-  .badge-probability
-    margin: 0
 
   .badge-name
     opacity: .85

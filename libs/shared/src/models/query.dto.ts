@@ -5,6 +5,10 @@ export interface NamedQueryDto extends PageParams {
   name?: string;
 }
 
+export interface DistributorQueryDto extends NamedQueryDto {
+  activity?: 'active' | 'archive';
+}
+
 export interface FilmQueryDto extends PageParams {
   title?: string;
   letter?: string;

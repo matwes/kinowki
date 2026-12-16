@@ -6,7 +6,7 @@ import type {
   CatalogRecord,
   CreateDistributorDto,
   DistributorDto,
-  NamedQueryDto,
+  DistributorQueryDto,
   PageResponseDto,
   UpdateDistributorDto,
 } from '@kinowki/shared';
@@ -19,7 +19,7 @@ export class DistributorApiService {
   private readonly http = inject(HttpClient);
   private readonly url = apiUrl('distributor');
 
-  getPage(params: NamedQueryDto) {
+  getPage(params: DistributorQueryDto) {
     return this.http.get<PageResponseDto<DistributorDto>>(this.url, { params: queryParams(params) });
   }
 

@@ -1,16 +1,16 @@
+import { formatDate } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
-import { TooltipModule } from '@openng/optimus-ui/tooltip';
 
 import { type FilmReleaseDto, releaseTypeMap } from '@kinowki/shared';
 import { ReleaseDatePipe } from '../../pipes/release-date';
 import { ReleaseTypeIconPipe } from '../../pipes/release-type-icon';
-import { flyerProbability } from '../../utils/flyer-probability';
+import { FlyerProbabilityComponent } from '../probability-badge';
 
 @Component({
   selector: 'app-distributor-badge',
   templateUrl: './distributor-badge.component.html',
   styleUrl: './distributor-badge.component.sass',
-  imports: [ReleaseDatePipe, ReleaseTypeIconPipe, TooltipModule],
+  imports: [ReleaseDatePipe, ReleaseTypeIconPipe, FlyerProbabilityComponent],
 })
 export class DistributorBadgeComponent {
   readonly release =
@@ -23,8 +23,8 @@ export class DistributorBadgeComponent {
       .distributors.map((distributor) => distributor.name)
       .join(' • ')
   );
-  readonly probability = computed(() => {
-    const { flyers, date, distributors } = this.release();
-    return !flyers.length && date > new Date().toISOString().slice(0, 10) ? flyerProbability(distributors) : null;
+  readonly showProbability = computed(() => {
+    const { flyers, date } = this.release();
+    return !flyers.length && date >= formatDate(new Date(), 'yyyy-MM-dd', 'pl');
   });
 }

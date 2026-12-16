@@ -12,16 +12,7 @@
             {{ film.originalTitle }}
           </div>
         }
-        <div class="genres">
-          @if (film.imdb) {
-            <a class="flex" [href]="film.imdb | imdb" target="_blank">
-              <img [style.height.rem]="1.375" src="imdb.svg" alt="logo" />
-            </a>
-          }
-          @for (genre of film.genres; track genre) {
-            <p-tag [value]="genre | genreName" severity="secondary" />
-          }
-        </div>
+        <app-film-attributes class="justify-content-center" [film]="film" />
       </header>
       <div class="releases">
         @for (release of film.releases; track release._id) {

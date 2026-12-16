@@ -150,6 +150,7 @@ const page = {
 const search = text(250).optional();
 export const pageQuery = z.strictObject(page);
 export const namedQuery = z.strictObject({ ...page, name: search });
+export const distributorQuery = namedQuery.extend({ activity: z.enum(['active', 'archive']).optional() });
 export const filmQuery = z.strictObject({
   ...page,
   title: search,

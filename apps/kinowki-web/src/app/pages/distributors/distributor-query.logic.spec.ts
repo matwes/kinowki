@@ -1,6 +1,13 @@
 import { readDistributorQuery, writeDistributorQuery } from './distributor-query';
 
 describe('Distributor filters', () => {
+  it('preserves the activity filter alongside search and ignores unknown filters', () => {
+    const query = readDistributorQuery(new URLSearchParams('aktywnosc=archive&nazwa=Film&p=10'));
+    expect(query).toMatchObject({ name: 'Film', activity: 'archive', first: 10 });
+    expect(writeDistributorQuery(query)).toMatchObject({ aktywnosc: 'archive', nazwa: 'Film', p: 10 });
+    expect(readDistributorQuery(new URLSearchParams('aktywnosc=other')).activity).toBeUndefined();
+  });
+
   it('keeps distributor and release pages independent, including for old links', () => {
     const id = 'a'.repeat(24);
     const old = readDistributorQuery(new URLSearchParams('p=20&nazwa=Kino&dystrybutor=' + id));

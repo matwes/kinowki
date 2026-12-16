@@ -55,6 +55,7 @@ export class CatalogService {
             'distributorDocs._id': 1,
             'distributorDocs.name': 1,
             'distributorDocs.flyerProbability': 1,
+            'distributorDocs.pastReleasesCount': 1,
           },
         },
       ])

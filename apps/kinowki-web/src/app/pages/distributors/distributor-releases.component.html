@@ -1,6 +1,11 @@
+<header>
+  <button type="button" aria-label="Wróć do dystrybutorów" (click)="back.emit()">
+    <i class="pi pi-arrow-left" aria-hidden="true"></i>
+  </button>
+  <div class="w-full text-center font-bold">{{ title() }}</div>
+</header>
 <p-table
-  class="flex-none border-round-2xl overflow-hidden"
-  [style.width.%]="68"
+  class="flex-auto min-h-0 border-round-2xl overflow-hidden"
   [tableStyle]="{ 'table-layout': 'fixed' }"
   dataKey="_id"
   [rowTrackBy]="trackById"
@@ -41,7 +46,7 @@
                 @if (passed) {
                   brak ulotki
                 } @else {
-                  na razie brak ulotki
+                  <app-probability-badge [distributors]="release.distributors" />
                 }
               </span>
             }

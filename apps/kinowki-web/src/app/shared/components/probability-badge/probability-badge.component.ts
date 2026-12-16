@@ -1,26 +1,17 @@
-import { Component, computed, input } from '@angular/core';
-import { TooltipModule } from '@openng/optimus-ui/tooltip';
+import { Component, input } from '@angular/core';
 
 import type { DistributorSummaryDto } from '@kinowki/shared';
-import { flyerProbability } from '../../utils/flyer-probability';
+import { FlyerProbabilityComponent } from './flyer-probability.component';
 
 @Component({
   selector: 'app-probability-badge',
   template: `
-    <div class="badge">
-      <span>na razie brak ulotki</span>
-      <span
-        class="badge-probability"
-        [class]="probability().style"
-        pTooltip="Ostatnie 10 premier dystrybutora z ulotkami">
-        {{ probability().label }}
-      </span>
-    </div>
+    <span>na razie brak ulotki</span>
+    <app-flyer-probability [source]="{ recent: distributors() }" />
   `,
   styleUrl: './probability-badge.component.sass',
-  imports: [TooltipModule],
+  imports: [FlyerProbabilityComponent],
 })
 export class ProbabilityBadgeComponent {
-  readonly distributors = input.required<DistributorSummaryDto[]>();
-  readonly probability = computed(() => flyerProbability(this.distributors()));
+  readonly distributors = input.required<readonly DistributorSummaryDto[]>();
 }
