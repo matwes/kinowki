@@ -19,6 +19,9 @@ header
   letter-spacing: 0.08em
 
 button
+  display: grid
+  place-items: center
+  padding: 0
   width: 28px
   height: 28px
   margin-right: -6px
@@ -37,24 +40,26 @@ button
 
 section
   display: grid
+  grid-template-columns: minmax(0, 1fr)
   gap: 3px
   border-bottom: 1px solid var(--p-content-border-color)
   margin-bottom: 10px
   padding-bottom: 10px
 
-.title
-  font-size: 16px
-  font-weight: 600
+.detail
+  display: grid
+  grid-template-columns: 14px minmax(0, 1fr)
+  column-gap: 6px
 
-  .muted
-    margin-inline-start: 4px
+  .pi
+    text-align: center
+    line-height: 18px
 
 .release
   margin-top: 4px
 
 .pi
   font-size: 12px
-  margin-right: 3px
 
 .muted, .pi
   color: var(--p-text-muted-color)

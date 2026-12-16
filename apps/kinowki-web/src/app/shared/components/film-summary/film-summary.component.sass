@@ -12,7 +12,7 @@
 
 .year
   color: var(--p-text-muted-color)
-  font-size: 0.875rem
+  font-size: 1rem
   font-weight: 600
   letter-spacing: 1px
 
@@ -51,3 +51,21 @@
 
   &:empty
     display: none
+
+:host(.passport)
+  --date-alignment: left
+  grid-column: auto
+  grid-template-columns: minmax(0, 1fr)
+  gap: 2px
+
+  .film-link
+    font-size: 16px
+
+  .original
+    font-size: inherit
+
+  .attributes
+    margin-top: 6px
+
+    span
+      font-size: max(.8rem, 12px)

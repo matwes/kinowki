@@ -5,7 +5,13 @@ import { expect, test } from './fixtures';
 
 const exchangeUrl = '/wymiana?uzytkownik=' + partner._id + '&status=trade';
 const note = 'z tyłu SUPER PROMOCJA Vision Express, wydanie specjalne';
-const details = { ...passport, note, tags: [{ _id: '3'.repeat(24), name: 'Festiwal' }] };
+const releaseNote = 'Wersja odrestaurowana 4K z dodatkową sceną po napisach';
+const details = {
+  ...passport,
+  releases: [{ ...passport.releases[0], note: releaseNote }, passport.releases[1]],
+  note,
+  tags: [{ _id: '3'.repeat(24), name: 'Festiwal' }],
+};
 const passportUrl = 'GET /flyer/' + flyer._id + '/passport';
 
 for (const collection of [true, false]) {
@@ -55,7 +61,9 @@ for (const collection of [true, false]) {
     await expect(panel).toContainText('Festiwal');
     await expect(panel).toContainText('Dystrybucja');
     await expect(panel).toContainText('Cinema');
-    await expect(panel.locator('time')).toHaveText(['2026-12-01', '2026-12-02']);
+    const rows = panel.locator('.detail.release');
+    await expect(rows).toHaveText([`2026-12-01 · kinowa · ${releaseNote}`, '2026-12-02 · kinowa']);
+    expect(await rows.first().evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     expect(await positionsOfDates()).toEqual(before);
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
@@ -160,29 +168,38 @@ test('the same small flyer shares its passport across releases and links to the 
   expect(api.calls(passportUrl)).toHaveLength(1);
 });
 
-for (const path of ['/filmy', '/dystrybutorzy?dystrybutor=' + distributor._id]) {
+for (const path of ['/filmy', '/premiery?r=2026&m=12', '/dystrybutorzy?dystrybutor=' + distributor._id]) {
   test(path + ' wraps small flyers in the available column and leaves the passport unloaded', async ({ api, page }) => {
     const flyers = Array.from({ length: 9 }, (_, index) => ({
       ...releases[0].flyers[0],
       _id: String(index).repeat(24),
       images: [{ original: '/front.jpg', thumbnail: '/thumb.jpg' }, { original: index === 0 ? 'blank' : '/back.jpg' }],
     }));
-    const first = path === '/filmy';
-    const row = first ? { ...film, releases: [{ ...film.releases[0], flyers }] } : { ...releases[0], flyers };
-    api.respond(first ? 'GET /film' : 'GET /release', { json: { data: [row], totalRecords: 1 } });
+    const showDetails = path === '/filmy';
+    const row = showDetails ? { ...film, releases: [{ ...film.releases[0], flyers }] } : { ...releases[0], flyers };
+    api.respond(showDetails ? 'GET /film' : 'GET /release', { json: { data: [row], totalRecords: 1 } });
     await page.goto(path);
-    const tiles = page.locator('app-flyer-tile.small');
+    const frame = page.locator('app-release-flyers');
+    await expect(frame).toHaveCount(1);
+    await expect(frame.locator('app-distributor-badge')).toHaveCount(showDetails ? 1 : 0);
+    const tiles = frame.locator('app-flyer-tile.small');
     await expect(tiles).toHaveCount(flyers.length);
     const firstTile = tiles.first();
     await expect(firstTile.locator('img')).toHaveAttribute('src', /\/thumb.jpg$/);
     await expect(tiles.nth(1).locator('img').last()).toHaveAttribute('src', /\/back.jpg$/);
     await expect(firstTile.locator('.blank')).toHaveCSS('--ratio', String(100 / 140));
+    const bounds = await frame.boundingBox();
+    if (!bounds) throw new Error('Missing flyer group');
     const boxes = await tiles.evaluateAll((nodes) =>
       nodes.map((el) => {
-        const { x, y, width } = el.getBoundingClientRect();
-        return { x, y, width, overflow: el.scrollWidth - el.clientWidth };
+        const { x, y, width, right, bottom } = el.getBoundingClientRect();
+        return { x, y, width, right, bottom, overflow: el.scrollWidth - el.clientWidth };
       })
     );
+    expect(boxes[0].y).toBeCloseTo(bounds.y, 0);
+    expect(Math.max(...boxes.map((box) => box.right))).toBeCloseTo(bounds.x + bounds.width, 0);
+    expect(Math.max(...boxes.map((box) => box.bottom))).toBeCloseTo(bounds.y + bounds.height, 0);
+    if (!showDetails) expect(boxes[0].x).toBeCloseTo(bounds.x, 0);
     const start = boxes.findIndex((box) => box.y > boxes[0].y);
     expect(start).toBeGreaterThan(1);
     expect(boxes[start].x).toEqual(boxes[0].x);
@@ -202,8 +219,9 @@ test('film releases share a row on desktop and wrap with their own flyers on mob
   });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/filmy');
-  const groups = page.locator('.releases > .release');
+  const groups = page.locator('.releases > app-release-flyers');
   await expect(groups).toHaveCount(2);
+  await expect(groups.locator('time')).toHaveText(['1 grudnia 2026', '2 grudnia 2026']);
   await expect(groups.first()).toContainText('Vivarto');
   await expect(groups.last()).toContainText('Wersja odrestaurowana 4K');
   const positions = () =>
@@ -211,13 +229,22 @@ test('film releases share a row on desktop and wrap with their own flyers on mob
       nodes.map((el) => {
         const { left, top, right, bottom } = el.getBoundingClientRect();
         const scans = el.querySelector('.scans')?.getBoundingClientRect();
-        if (!scans) throw new Error('Missing release scans');
-        return { top, left, right, bottom, scanLeft: scans.left, scanTop: scans.top };
+        const caption = el.querySelector('app-distributor-badge')?.getBoundingClientRect();
+        if (!scans || !caption) throw new Error('Missing release details');
+        return { top, left, right, bottom, scanLeft: scans.left, scanTop: scans.top, captionRight: caption.right };
       })
     );
   const [a, b] = await positions();
   expect(a.top).toEqual(b.top);
   expect(a.scanTop).toEqual(b.scanTop);
+  expect(a.captionRight).toBeLessThan(a.scanLeft);
+  expect(b.captionRight).toBeLessThan(b.scanLeft);
+  const parts = await groups
+    .last()
+    .locator('time, .badge-name, .badge-note')
+    .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().top));
+  expect(parts[0]).toBeLessThan(parts[1]);
+  expect(parts[1]).toBeLessThan(parts[2]);
   expect(a.right).toBeLessThan(b.left);
   await page.setViewportSize({ width: 375, height: 720 });
   const [first, second] = await positions();
@@ -228,6 +255,36 @@ test('film releases share a row on desktop and wrap with their own flyers on mob
   }
   await expect(page.getByPlaceholder('Szukaj wg tytułu...')).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Dodaj film' })).toBeInViewport();
+});
+
+test('films keep multiple flyers together and preserve month-only releases without scans', async ({ api, page }) => {
+  const [first, second] = film.releases;
+  const versions = [
+    { ...first, flyers: [...first.flyers, { ...first.flyers[0], _id: '8'.repeat(24) }] },
+    { ...second, date: '2099-10-00', distributors: [{ ...distributor, flyerProbability: 80 }], flyers: [] },
+  ];
+  api.respond('GET /film', { json: { data: [{ ...film, releases: versions }], totalRecords: 1 } });
+  await page.goto('/filmy');
+  const groups = page.locator('.releases > app-release-flyers');
+  await expect(groups.last().locator('time')).toHaveText('październik 2099');
+  await expect(groups.last()).toContainText('80%');
+  await expect(groups.last().locator('app-flyer-tile')).toHaveCount(0);
+  const tiles = groups.first().locator('app-flyer-tile');
+  await expect(tiles).toHaveCount(2);
+  for (const width of [1440, 766, 375, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [a, b] = await tiles.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { top, left, right } = node.getBoundingClientRect();
+        return { top, left, right, overflow: node.scrollWidth - node.clientWidth };
+      })
+    );
+    expect(a.top).toEqual(b.top);
+    expect(a.right).toBeLessThanOrEqual(b.left);
+    expect(b.right).toBeLessThanOrEqual(width);
+    expect(Math.max(a.overflow, b.overflow)).toBeLessThanOrEqual(1);
+  }
+  expect(api.calls(passportUrl)).toHaveLength(0);
 });
 
 test('release scans stay together with equal controls on the right and extra space between flyers', async ({
@@ -248,12 +305,6 @@ test('release scans stay together with equal controls on the right and extra spa
   const counter = tiles.nth(1).locator('.users');
   await counter.hover();
   await expect(counter).toHaveText('12');
-  const inset = await counter.locator('span').evaluate((count) => {
-    const button = count.closest('button');
-    if (!button) throw new Error('Missing users button');
-    return button.getBoundingClientRect().right - count.getBoundingClientRect().right;
-  });
-  expect(inset).toBeGreaterThanOrEqual(4);
   const measures = await tiles.evaluateAll((nodes) =>
     nodes.map((tile) => {
       const [front, back] = Array.from(tile.querySelectorAll('img'), (img) => img.getBoundingClientRect());
@@ -261,7 +312,10 @@ test('release scans stay together with equal controls on the right and extra spa
         const { x, y, width, height } = button.getBoundingClientRect();
         const icon = button.querySelector('i');
         if (!icon) throw new Error('Missing action icon');
-        return { x, y, width, height, iconX: icon.getBoundingClientRect().x, size: getComputedStyle(icon).fontSize };
+        const count = button.querySelector('span');
+        const leftInset = icon.getBoundingClientRect().left - x;
+        const rightInset = x + width - (count ?? icon).getBoundingClientRect().right;
+        return { x, y, width, height, leftInset, rightInset, size: getComputedStyle(icon).fontSize };
       });
       return { left: front.x, right: back.right, inside: back.left - front.right, controls };
     })
@@ -273,8 +327,10 @@ test('release scans stay together with equal controls on the right and extra spa
     expect(first.x).toBeGreaterThan(right);
     expect(first.y + first.height).toBeLessThanOrEqual(second.y);
     expect(second.y + second.height).toBeLessThanOrEqual(third.y);
-    for (const button of [second, third]) {
-      expect(button).toEqual({ ...first, y: button.y });
+    for (const button of controls) {
+      expect(button).toMatchObject({ x: first.x, width: first.width, height: first.height, size: first.size });
+      expect(button.leftInset).toBeCloseTo(button.rightInset, 1);
+      expect(button.rightInset).toBeGreaterThanOrEqual(4);
     }
     const next = measures[index + 1];
     if (next) expect(next.left - first.x - first.width).toBeGreaterThanOrEqual(20);
@@ -317,4 +373,58 @@ test('catalogue rows show the production year separately from the release date a
       }
     }
   }
+});
+
+test('large flyers prioritise the note and reuse their data for both passport buttons', async ({ api, page }) => {
+  const item = {
+    ...flyer,
+    releases: flyer.releases.slice(0, 1),
+    size: 135,
+    orientation: 2,
+    type: 16,
+    kind: 4,
+    kindNote: 'Nowe Horyzonty vod',
+    note: 'cyfrowa istota',
+  };
+  api.respond('GET /flyer', { json: { data: [item], totalRecords: 1 } });
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/ulotki');
+  const tile = page.locator('app-large-flyer');
+  const row = tile.locator('app-flyer-metadata');
+  const more = row.getByRole('button', { name: /Pokaż paszport/ });
+  const info = tile.getByRole('button', { name: 'Szczegóły ulotki' });
+  const panel = page.getByRole('dialog', { name: 'Paszport ulotki' });
+  await expect(more).toHaveText('+1');
+  await expect(row.getByText(item.note)).toBeVisible();
+  await expect(row.getByText('karta')).toBeVisible();
+  await expect(row.getByText(item.kindNote)).toBeHidden();
+  await expect(row.getByText('kwadratowa')).toHaveCount(0);
+  await info.hover();
+  const labels = await row.boundingBox();
+  const controls = await info.boundingBox();
+  if (!labels || !controls) throw new Error('Missing flyer controls');
+  expect(controls.y - (labels.y + labels.height)).toBeGreaterThanOrEqual(3);
+
+  for (const button of [more, info]) {
+    await button.click();
+    await expect(panel).toContainText('kwadratowa');
+    await expect(panel).toContainText(item.kindNote);
+    await expect(panel).toContainText(item.note);
+    await expect(panel.locator('.year')).toHaveText('2026');
+    await expect(panel.getByRole('link', { name: 'IMDb' })).toHaveAttribute(
+      'href',
+      'https://www.imdb.com/title/tt0086879'
+    );
+    await expect(panel.locator('.attributes span')).toHaveText(['Biograficzny', 'Muzyczny']);
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(button).toBeFocused();
+  }
+
+  await page.setViewportSize({ width: 560, height: 800 });
+  await expect(more).toBeHidden();
+  await expect(row.getByText(item.kindNote)).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 800 });
+  await expect(more).toHaveText('+1');
+  expect(api.calls(passportUrl)).toHaveLength(0);
 });

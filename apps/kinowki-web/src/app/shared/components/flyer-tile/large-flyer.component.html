@@ -24,7 +24,11 @@
 <div class="scans">
   <app-flyer-scans [images]="item.images" size="large" [orientation]="item.orientation" />
 </div>
-<app-flyer-metadata [flyer]="item" [summary]="true" />
+<app-flyer-metadata
+  [flyer]="item"
+  [summary]="true"
+  [expanded]="passport.popover.visible()"
+  (showMore)="passport.toggle($event)" />
 <div class="actions">
   <app-user-flyer-status-button *appVisibleTo="'member'" [flyer]="item" (statusChanged)="statusChanged.emit($event)" />
   <button
@@ -38,13 +42,16 @@
     <span><i class="pi pi-arrow-right-arrow-left"></i>{{ item.trade.length }}</span>
     <span><i class="pi pi-search"></i>{{ item.want.length }}</span>
   </button>
-  <div class="admin" *appVisibleTo="'admin'">
-    <button type="button" aria-label="Edytuj ulotkę" [disabled]="editDisabled()" (click)="edit.emit()">
-      <i class="pi pi-pencil"></i>
-    </button>
-    <button type="button" aria-label="Usuń ulotkę" (click)="remove.emit()">
-      <i class="pi pi-trash"></i>
-    </button>
+  <div class="tools">
+    <div class="admin" *appVisibleTo="'admin'">
+      <button type="button" aria-label="Edytuj ulotkę" [disabled]="editDisabled()" (click)="edit.emit()">
+        <i class="pi pi-pencil"></i>
+      </button>
+      <button type="button" aria-label="Usuń ulotkę" (click)="remove.emit()">
+        <i class="pi pi-trash"></i>
+      </button>
+    </div>
+    <app-flyer-passport #passport [flyer]="item" />
   </div>
   <app-flyer-users-popover #users [flyer]="item" />
 </div>

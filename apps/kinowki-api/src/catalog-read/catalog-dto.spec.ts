@@ -4,7 +4,14 @@ import { UserFlyerStatus } from '@kinowki/shared';
 import { toExchangeFlyer, toFlyerDetails, toFlyerPassport, toStoredFlyer } from './catalog-dto';
 
 describe('Catalogue DTOs before HTTP serialization', () => {
-  const film = { _id: new Types.ObjectId(), title: 'Film', year: 2026, imdb: null };
+  const film = {
+    _id: new Types.ObjectId(),
+    title: 'Film',
+    year: 2026,
+    imdb: 86879,
+    genres: [6, 36],
+    description: 'private',
+  };
   const tag = { _id: new Types.ObjectId(), name: 'Tag' };
   const distributor = { _id: new Types.ObjectId(), name: 'Studio' };
   const release = {
@@ -70,7 +77,8 @@ describe('Catalogue DTOs before HTTP serialization', () => {
       note: null,
     });
     const passport = toFlyerPassport(joined);
-    expect(passport.releases[0].film).not.toHaveProperty('imdb');
+    expect(passport.releases[0].film).toMatchObject({ imdb: film.imdb, genres: film.genres });
+    expect(passport.releases[0].film).not.toHaveProperty('description');
     expect(passport.releases[0]).not.toHaveProperty('revision');
     expect(passport).not.toHaveProperty('userFlyer');
     expect(passport).not.toHaveProperty('images');

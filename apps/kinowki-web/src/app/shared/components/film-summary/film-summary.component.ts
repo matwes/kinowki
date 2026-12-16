@@ -8,6 +8,7 @@ import { ImdbPipe } from '../../pipes/imdb';
 @Component({
   selector: 'app-film-summary',
   styleUrl: './film-summary.component.sass',
+  host: { '[class.passport]': "layout() === 'passport'" },
   template: `
     @let movie = film();
     <div class="dates">
@@ -24,7 +25,7 @@ import { ImdbPipe } from '../../pipes/imdb';
         <a class="film-link" [routerLink]="['/film', movie._id]">
           <b>{{ movie.title }}</b>
         </a>
-        @if (movie.originalTitle) {
+        @if (movie.originalTitle && (layout() === 'row' || movie.originalTitle !== movie.title)) {
           <div class="original">{{ movie.originalTitle }}</div>
         }
         <div class="attributes">
@@ -46,5 +47,6 @@ import { ImdbPipe } from '../../pipes/imdb';
 })
 export class FilmSummaryComponent {
   readonly film = input.required<FilmSummaryDto | null>();
+  readonly layout = input<'row' | 'passport'>('row');
   readonly info = input<string>();
 }

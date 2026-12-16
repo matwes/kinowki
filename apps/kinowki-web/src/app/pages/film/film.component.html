@@ -26,14 +26,7 @@
       <div class="releases">
         @for (release of film.releases; track release._id) {
           <section class="release">
-            <app-distributor-badge
-              class="distributor-badge"
-              [distributors]="release.distributors"
-              [releaseType]="release.releaseType"
-              [hasFlyers]="release.flyers.length > 0"
-              [releaseDate]="release.date"
-              [releaseNote]="release.note"
-              [showReleaseDate]="true" />
+            <app-distributor-badge [release]="release" class="distributor-badge" />
             @if (release.flyers.length) {
               <app-release-flyers [release]="release" [film]="film" (statusChanged)="films.saved($event)" />
             } @else {

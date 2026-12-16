@@ -56,7 +56,7 @@ const releaseDetails = orderedLookup('releases', [
       localField: 'film',
       foreignField: '_id',
       as: 'film',
-      pipeline: [{ $project: { title: 1, originalTitle: 1, year: 1 } }],
+      pipeline: [{ $project: { title: 1, originalTitle: 1, year: 1, imdb: 1, genres: 1 } }],
     },
   },
   { $set: { film: { $ifNull: [{ $first: '$film' }, null] } } },

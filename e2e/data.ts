@@ -67,7 +67,7 @@ export const passport: FlyerPassportDto = {
     date,
     distributors,
     releaseType,
-    film: movie,
+    film: { ...movie, genres: [6, 36], imdb: 86879 },
   })),
 };
 export const offer: ExchangeFlyerDto = {

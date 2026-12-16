@@ -107,7 +107,14 @@ export function toFlyerPassport(row: FlyerPassportRow): FlyerPassportDto {
       date,
       releaseType,
       note,
-      film: film && { _id: String(film._id), title: film.title, originalTitle: film.originalTitle, year: film.year },
+      film: film && {
+        _id: String(film._id),
+        title: film.title,
+        originalTitle: film.originalTitle,
+        year: film.year,
+        imdb: film.imdb,
+        genres: film.genres ?? [],
+      },
       distributors: distributors.map(({ _id, name }) => ({ _id: String(_id), name })),
     })),
   };

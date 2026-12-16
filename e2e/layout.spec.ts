@@ -75,7 +75,7 @@ test('mobile flyer list fits the viewport', async ({ page }) => {
   await expect(page).toHaveScreenshot('mobile-flyers.png', { maxDiffPixelRatio: 0.005 });
 });
 
-test('large flyers align scans and actions across different releases and visible notes', async ({ api, page }) => {
+test('large flyers align scans and actions across different releases and overflowing notes', async ({ api, page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   const note = 'Wydanie specjalne z informacją o przedsprzedaży i inną wersją rewersu';
   const data = Array.from({ length: 7 }, (_, index) => ({
@@ -84,6 +84,7 @@ test('large flyers align scans and actions across different releases and visible
     releases: index === 0 ? flyer.releases : flyer.releases.slice(0, 1),
     size: 500,
     note: index === 1 ? note : null,
+    kindNote: index === 1 ? 'Dodatkowe informacje o dystrybucji na zamkniętym pokazie' : null,
     tags: index === 1 ? [{ _id: '8'.repeat(24), name: 'Festiwal' }] : [],
   }));
   api.respond('GET /flyer', { json: { data, totalRecords: data.length } });
@@ -93,7 +94,15 @@ test('large flyers align scans and actions across different releases and visible
   await expect(tiles).toHaveCount(data.length);
   await expect(tiles.first().getByRole('link')).toHaveCount(flyer.releases.length);
   await expect(tiles.first()).toContainText('Dystrybucja');
-  await expect(tiles.nth(1).getByText(note)).toBeVisible();
+  const more = tiles.nth(1).getByRole('button', { name: /Pokaż paszport/ });
+  await expect(more).toHaveText('+2');
+  await expect(tiles.nth(1).getByText(note)).toBeHidden();
+  await more.click();
+  const panel = page.getByRole('dialog', { name: 'Paszport ulotki' });
+  await expect(panel.getByText(note)).toBeVisible();
+  await panel.getByRole('button', { name: 'Zamknij paszport' }).click();
+  await expect(more).toBeFocused();
+  await expect(panel).toBeHidden();
   await expect(tiles.nth(1)).toContainText('Festiwal');
   await expect(tiles.nth(1)).toContainText('A6');
   await expect(tiles.getByRole('button', { name: /Edytuj|Usuń|Zmień status/ })).toHaveCount(0);

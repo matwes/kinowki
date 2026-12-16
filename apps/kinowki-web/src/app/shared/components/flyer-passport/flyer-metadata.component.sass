@@ -6,21 +6,13 @@
   line-height: 1.4
   overflow-wrap: anywhere
 
-:host(.summary)
-  justify-content: center
-  text-align: center
-  gap: 3px
-  font-size: 12px
-  color: var(--p-text-muted-color)
-
-  span
-    padding: 2px 6px
-
-span
-  max-width: 100%
+span, button
   padding: 3px 7px
   border-radius: 6px
   background: color-mix(in srgb, currentColor 7%, transparent)
+
+span
+  max-width: 100%
 
 .pi
   margin-inline-end: 2px
@@ -31,7 +23,42 @@ span
   color: var(--p-primary-color)
 
 .note
-  width: 100%
-  background: transparent
-  padding: 4px 0 0
+  order: 1
   white-space: pre-line
+
+:host(.summary)
+  position: relative
+  min-width: 0
+  overflow: clip
+  flex-wrap: nowrap
+  justify-content: center
+  gap: 4px
+  font-size: 11px
+  color: var(--p-text-muted-color)
+
+  span, button
+    flex: none
+    width: max-content
+    max-width: none
+    white-space: nowrap
+    padding: 3px 6px
+
+  // Keep the natural width measurable for subsequent resizes and font changes.
+  .omitted
+    position: absolute
+    visibility: hidden
+
+button
+  order: 2
+  font: inherit
+  font-weight: 600
+  color: var(--p-primary-color)
+  background: color-mix(in srgb, currentColor 12%, transparent)
+  cursor: pointer
+  border: none
+
+  &:focus-visible
+    outline-offset: -2px
+
+  &:hover, &:focus-visible
+    background: color-mix(in srgb, currentColor 22%, transparent)

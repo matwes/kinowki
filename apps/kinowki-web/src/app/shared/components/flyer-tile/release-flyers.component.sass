@@ -1,23 +1,71 @@
 @use 'grid'
 
 :host
-  @include grid.tiles
+  display: block
   width: calc(var(--count) * 166px)
   max-width: 100%
+  min-width: 0
 
-  &.small
+.tiles
+  @include grid.tiles
+
+:host(.small)
+  display: flex
+  align-items: center
+  width: fit-content
+  gap: .75rem
+
+  &:has(.tiles)
+    border-radius: .45rem
+    background: color-mix(in srgb, currentColor 4%, transparent)
+
+    &:is(:hover, :focus-within)
+      background: color-mix(in srgb, currentColor 7%, transparent)
+
+  .tiles
     @include grid.small
     --width: 164px
     --action-gap: 8px
     --card-inset: 13px
     --scan-limit: 112px
-    --row-width: calc(var(--count) * 186px)
-    // Let the table determine the column width even for a release with many flyers.
-    min-width: 144px
-    width: auto
-    max-width: min(100%, var(--row-width))
+    width: calc(var(--count) * 186px)
+    min-width: min(144px, 100%)
 
     @media (max-width: 760px)
       --width: 142px
       --card-inset: 7px
       --action-gap: 5px
+
+app-distributor-badge
+  margin-left: .75rem
+
+  &:has(+ .tiles)
+    width: clamp(112px, 18.5cqi, 154px)
+    flex-shrink: 0
+
+@container (max-width: 440px)
+  :host(.with-details)
+    width: 100%
+    gap: .5rem
+
+    app-distributor-badge
+      margin-left: .5rem
+      flex-shrink: 1
+
+    .tiles
+      --card-inset: 7px
+      --width: 142px
+      min-width: min(144px, 55%)
+
+    &.multiple
+      flex-direction: column
+      align-items: start
+      gap: .25rem
+
+      app-distributor-badge
+        width: auto
+        max-width: calc(100% - .5rem)
+
+      .tiles
+        width: 100%
+        --width: min(142px, 50%)

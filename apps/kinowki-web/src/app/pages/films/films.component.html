@@ -78,20 +78,10 @@
             <app-film-summary [film]="film" />
             <div class="releases" role="group" aria-label="Premiery">
               @for (release of film.releases; track release._id) {
-                <div class="release">
-                  <app-distributor-badge
-                    class="caption"
-                    [showTypeIcon]="false"
-                    [distributors]="release.distributors"
-                    [releaseType]="release.releaseType"
-                    [hasFlyers]="release.flyers.length > 0"
-                    [releaseDate]="release.date"
-                    [releaseNote]="release.note"
-                    [showReleaseDate]="true" />
-                  @if (release.flyers.length) {
-                    <app-release-flyers [release]="release" (statusChanged)="filmsPage.saved($event)" />
-                  }
-                </div>
+                <app-release-flyers
+                  [release]="release"
+                  [showDetails]="true"
+                  (statusChanged)="filmsPage.saved($event)" />
               }
             </div>
             <div class="admin" *appVisibleTo="'admin'">

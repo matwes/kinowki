@@ -1,4 +1,15 @@
-import { Component, computed, input } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
 
 import { flyerKindMap, FlyerOrientation, type FlyerPassportDto } from '@kinowki/shared';
 import { FlyerKindIconPipe } from '../../pipes/flyer-kind-icon';
@@ -21,11 +32,18 @@ const orientations = {
 export class FlyerMetadataComponent {
   readonly flyer = input.required<FlyerPassportDto>();
   readonly summary = input(false);
+  readonly expanded = input(false);
+  readonly showMore = output<MouseEvent>();
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly chips = viewChildren<ElementRef<HTMLElement>>('chip');
+  private readonly more = viewChild<ElementRef<HTMLButtonElement>>('more');
+  protected readonly hiddenCount = signal(0);
 
   readonly orientation = computed(() => {
     const { orientation } = this.flyer();
-    if (orientation === null || orientation === undefined) return null;
-    return this.summary() && orientation === FlyerOrientation.PORTRAIT ? null : orientations[orientation];
+    if (this.summary() || orientation === null || orientation === undefined) return null;
+    return orientations[orientation];
   });
   readonly circulation = computed(() => {
     const { kind, kindNote } = this.flyer();
@@ -33,4 +51,34 @@ export class FlyerMetadataComponent {
     if (this.summary()) return kindNote || (kind === 1 ? null : label);
     return kindNote ? `${label} · ${kindNote}` : label;
   });
+
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const more = this.more()?.nativeElement;
+      if (!more) return;
+
+      const row = this.host.nativeElement;
+      const chips = this.chips().map((ref) => ref.nativeElement);
+      const observer = new ResizeObserver(() => {
+        const gap = parseFloat(getComputedStyle(row).columnGap);
+        const widths = chips.map((chip) => chip.getBoundingClientRect().width + gap);
+        let remaining = row.getBoundingClientRect().width + gap;
+        if (widths.reduce((sum, width) => sum + width, 0) > remaining) {
+          remaining -= more.getBoundingClientRect().width + gap;
+        }
+
+        // DOM order determines priority. CSS keeps the note last in the visible row.
+        let hidden = 0;
+        chips.forEach((chip, index) => {
+          const fits = widths[index] <= remaining;
+          chip.classList.toggle('omitted', !fits);
+          if (fits) remaining -= widths[index];
+          else hidden++;
+        });
+        this.hiddenCount.set(hidden);
+      });
+      for (const element of [row, more, ...chips]) observer.observe(element);
+      onCleanup(() => observer.disconnect());
+    });
+  }
 }

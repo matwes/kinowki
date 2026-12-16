@@ -51,7 +51,7 @@ export type ScanRow = Pick<StoredFlyerRow, keyof typeof scanFields>;
 export type FlyerRow = Pick<StoredFlyerRow, keyof typeof catalogFields> & StatusesRow;
 export type HighlightRow = Pick<StoredFlyerRow, '_id' | 'images'> & { releases: ReleaseLinkRow[] };
 type FlyerReleaseRow = Pick<MongoDoc<Release>, '_id' | 'date' | 'releaseType' | 'note'> & {
-  film: MongoDoc<Pick<FilmSummaryDto, '_id' | 'title' | 'originalTitle' | 'year'>> | null;
+  film: MongoDoc<FilmSummaryDto> | null;
   distributors: Pick<DistributorRow, '_id' | 'name'>[];
 };
 export type FlyerPassportRow = Omit<Pick<StoredFlyerRow, keyof typeof passportFields>, 'tags' | 'releases'> & {

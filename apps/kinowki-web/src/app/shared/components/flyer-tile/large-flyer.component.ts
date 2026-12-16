@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import type { LargeFlyerDto, SavedFlyerStatusDto } from '@kinowki/shared';
 import { VisibleToDirective } from '../../directives/visible-to.directive';
 import { ReleaseDatePipe } from '../../pipes/release-date';
-import { FlyerMetadataComponent } from '../flyer-passport';
+import { FlyerMetadataComponent, FlyerPassportComponent } from '../flyer-passport';
 import { FlyerScansComponent } from '../flyer-scans/flyer-scans.component';
 import { FlyerUsersPopoverComponent } from '../flyer-users-popover';
 import { UserFlyerStatusButtonComponent } from '../user-flyer-status-button';
@@ -16,6 +16,7 @@ import { UserFlyerStatusButtonComponent } from '../user-flyer-status-button';
   host: { role: 'article', '[attr.aria-label]': 'flyer().filterName' },
   imports: [
     FlyerMetadataComponent,
+    FlyerPassportComponent,
     FlyerScansComponent,
     FlyerUsersPopoverComponent,
     ReleaseDatePipe,

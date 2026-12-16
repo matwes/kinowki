@@ -1,7 +1,8 @@
 import { Component, computed, input } from '@angular/core';
 import { TooltipModule } from '@openng/optimus-ui/tooltip';
 
-import { type DistributorSummaryDto, releaseTypeMap } from '@kinowki/shared';
+import { type FilmReleaseDto, releaseTypeMap } from '@kinowki/shared';
+import { ReleaseDatePipe } from '../../pipes/release-date';
 import { ReleaseTypeIconPipe } from '../../pipes/release-type-icon';
 import { flyerProbability } from '../../utils/flyer-probability';
 
@@ -9,27 +10,21 @@ import { flyerProbability } from '../../utils/flyer-probability';
   selector: 'app-distributor-badge',
   templateUrl: './distributor-badge.component.html',
   styleUrl: './distributor-badge.component.sass',
-  imports: [ReleaseTypeIconPipe, TooltipModule],
+  imports: [ReleaseDatePipe, ReleaseTypeIconPipe, TooltipModule],
 })
 export class DistributorBadgeComponent {
-  readonly distributors = input.required<DistributorSummaryDto[]>();
-  readonly hasFlyers = input.required<boolean>();
-  readonly releaseDate = input.required<string>();
-  readonly releaseType = input.required<number>();
-  readonly releaseNote = input<string | null>();
-  readonly showTypeIcon = input(true);
+  readonly release =
+    input.required<Pick<FilmReleaseDto, 'date' | 'releaseType' | 'distributors' | 'note' | 'flyers'>>();
+  readonly stacked = input(false);
   readonly releaseTypes = releaseTypeMap;
-  readonly showReleaseDate = input(false);
 
-  readonly date = computed(() => this.releaseDate().replace(/-00$/, ''));
   readonly name = computed(() =>
-    this.distributors()
-      .map((distributor) => distributor.name)
+    this.release()
+      .distributors.map((distributor) => distributor.name)
       .join(' • ')
   );
-  readonly probability = computed(() =>
-    !this.hasFlyers() && this.releaseDate() > new Date().toISOString().slice(0, 10)
-      ? flyerProbability(this.distributors())
-      : null
-  );
+  readonly probability = computed(() => {
+    const { flyers, date, distributors } = this.release();
+    return !flyers.length && date > new Date().toISOString().slice(0, 10) ? flyerProbability(distributors) : null;
+  });
 }

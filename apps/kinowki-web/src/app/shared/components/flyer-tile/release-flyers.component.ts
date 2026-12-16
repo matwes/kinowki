@@ -1,29 +1,40 @@
 import { Component, computed, input, output } from '@angular/core';
 
-import type { MediumFlyerDto, ReleaseWithFlyersDto, SavedFlyerStatusDto } from '@kinowki/shared';
+import type { FilmReleaseDto, MediumFlyerDto, ReleaseWithFlyersDto, SavedFlyerStatusDto } from '@kinowki/shared';
+import { DistributorBadgeComponent } from '../distributor-badge';
 import { FlyerTileComponent } from './flyer-tile.component';
 
 @Component({
   selector: 'app-release-flyers',
-  imports: [FlyerTileComponent],
+  imports: [DistributorBadgeComponent, FlyerTileComponent],
   host: {
     '[style.--count]': 'items().length',
     '[class.small]': '!film()',
+    '[class.with-details]': 'showDetails()',
+    '[class.multiple]': 'items().length > 1',
   },
   template: `
-    @for (flyer of items(); track flyer._id) {
-      <div class="slot">
-        <app-flyer-tile
-          [size]="film() ? 'medium' : 'small'"
-          [flyer]="flyer"
-          (statusChanged)="statusChanged.emit($event)" />
+    @if (showDetails()) {
+      <app-distributor-badge [release]="release()" [stacked]="true" />
+    }
+    @if (items().length) {
+      <div class="tiles">
+        @for (flyer of items(); track flyer._id) {
+          <div class="slot">
+            <app-flyer-tile
+              [size]="film() ? 'medium' : 'small'"
+              [flyer]="flyer"
+              (statusChanged)="statusChanged.emit($event)" />
+          </div>
+        }
       </div>
     }
   `,
   styleUrl: './release-flyers.component.sass',
 })
 export class ReleaseFlyersComponent {
-  readonly release = input.required<Pick<ReleaseWithFlyersDto, 'flyers' | 'date'>>();
+  readonly release = input.required<FilmReleaseDto | ReleaseWithFlyersDto>();
+  readonly showDetails = input(false);
   readonly film = input<MediumFlyerDto['film']>();
   readonly statusChanged = output<SavedFlyerStatusDto>();
 

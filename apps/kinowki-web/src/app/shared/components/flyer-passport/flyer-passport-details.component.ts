@@ -1,33 +1,34 @@
 import { afterRenderEffect, Component, computed, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { Popover } from '@openng/optimus-ui/popover';
+import { of } from 'rxjs';
 
-import { releaseTypeMap } from '@kinowki/shared';
+import { type FlyerPassportDto, releaseTypeMap } from '@kinowki/shared';
 import { FlyerApiService } from '../../../core/api/flyer-api.service';
 import { apiErrorMessage } from '../../../core/errors/api-error';
 import { ListErrorComponent } from '../../list/list-error.component';
 import { ReleaseDatePipe } from '../../pipes/release-date';
+import { FilmSummaryComponent } from '../film-summary/film-summary.component';
 import { FlyerMetadataComponent } from './flyer-metadata.component';
 
 @Component({
   selector: 'app-flyer-passport-details',
   templateUrl: './flyer-passport-details.component.html',
   styleUrl: './flyer-passport-details.component.sass',
-  imports: [FlyerMetadataComponent, ListErrorComponent, ReleaseDatePipe, RouterLink],
+  imports: [FilmSummaryComponent, FlyerMetadataComponent, ListErrorComponent, ReleaseDatePipe],
 })
 export class FlyerPassportDetailsComponent {
   private readonly api = inject(FlyerApiService);
   private readonly panel = inject(Popover);
   private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('closeButton');
 
-  readonly flyerId = input.required<string>();
+  readonly flyer = input.required<string | FlyerPassportDto>();
   readonly closeRequested = output<void>();
 
   readonly releaseTypes = releaseTypeMap;
   readonly passport = rxResource({
-    params: () => this.flyerId(),
-    stream: ({ params }) => this.api.getPassport(params),
+    params: this.flyer,
+    stream: ({ params }) => (typeof params === 'string' ? this.api.getPassport(params) : of(params)),
   });
   readonly error = computed(() => {
     const error = this.passport.error();

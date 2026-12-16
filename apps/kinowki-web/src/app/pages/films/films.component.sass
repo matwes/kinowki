@@ -15,30 +15,10 @@
   margin-left: auto
 
 .releases
+  container-type: inline-size
   display: flex
   flex-wrap: wrap
-  gap: 1rem 1.5rem
-  overflow: clip
-
-.release
-  position: relative
-  display: flex
-  flex-direction: column
-  align-items: start
-  gap: .3rem
-  max-width: 100%
-  min-width: 0
-
-  app-release-flyers
-    width: var(--row-width)
-
-  // The list clips the divider before the first release on each line.
-  &::before
-    content: ''
-    position: absolute
-    inset: 0 auto 0 -.75rem
-    width: 1px
-    background: var(--p-content-border-color)
+  gap: .75rem 1rem
 
 @media (max-width: 760px)
   .filters

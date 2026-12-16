@@ -314,6 +314,7 @@ integration('Film catalogue (MongoDB)', () => {
     });
     expect(flyer.releases.map((r) => r._id)).toEqual(shared.releases.map(String));
     expect(flyer.releases[0].distributors.map((d) => d.name)).toEqual(['B', 'A']);
+    expect(flyer.releases[0].film).toMatchObject({ imdb: films[0].imdb, genres: films[0].genres });
     expect(flyer.releases[0].film).not.toHaveProperty('description');
     expect(flyer).not.toHaveProperty('sortName');
     expect(flyer).not.toHaveProperty('sortDate');
@@ -341,7 +342,7 @@ integration('Film catalogue (MongoDB)', () => {
         { _id: String(id(113)), name: 'X' },
       ],
       releases: releases.slice(0, 3).map((release, index) => {
-        const { _id, title, originalTitle, year } = films[Math.floor(index / 2)];
+        const { _id, title, originalTitle, year, imdb, genres } = films[Math.floor(index / 2)];
         return {
           _id: String(release._id),
           date: release.date,
@@ -351,7 +352,7 @@ integration('Film catalogue (MongoDB)', () => {
             { _id: String(id(112)), name: 'B' },
             { _id: String(id(111)), name: 'A' },
           ],
-          film: { _id: String(_id), title, originalTitle, year },
+          film: { _id: String(_id), title, originalTitle, year, imdb, genres },
         };
       }),
     });

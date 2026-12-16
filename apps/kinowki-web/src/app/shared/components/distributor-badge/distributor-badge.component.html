@@ -1,21 +1,21 @@
+@let item = release();
 @let distributorName = name();
-@let showDate = showReleaseDate();
 
-<div class="badge">
-  @if (showTypeIcon()) {
-    <i class="mr-2" [class]="releaseType() | releaseTypeIcon"></i>
+<div class="badge" [class.stacked]="stacked()">
+  @if (!stacked()) {
+    <i class="mr-2" [class]="item.releaseType | releaseTypeIcon"></i>
   }
-  @if (showDate) {
-    <span class="badge-date" [title]="releaseTypes[releaseType()]">{{ date() }}</span>
-    @if (distributorName) {
+  <time class="badge-date" [title]="releaseTypes[item.releaseType]" [attr.datetime]="item.date | releaseDate: 'short'">
+    {{ item.date | releaseDate: (stacked() ? 'full' : 'short') }}
+  </time>
+  @if (distributorName) {
+    @if (!stacked()) {
       <span> | </span>
     }
-  }
-  @if (distributorName) {
     <span class="badge-name">{{ distributorName }}</span>
   }
-  @if (releaseNote(); as note) {
-    @if (showDate || distributorName) {
+  @if (item.note; as note) {
+    @if (!stacked()) {
       <span> | </span>
     }
     <i class="badge-note">{{ note }}</i>
