@@ -28,8 +28,8 @@ export class Flyer {
   @Prop({ type: Number })
   type?: number | null;
 
-  @Prop({ type: Number })
-  size?: number | null;
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'FlyerSize' })
+  size?: Types.ObjectId | null;
 
   @Prop({ type: Number })
   orientation?: number | null;

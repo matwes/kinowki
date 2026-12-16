@@ -2,6 +2,7 @@ export * from './distributor-api.service';
 export * from './film-api.service';
 export * from './film-group-api.service';
 export * from './flyer-api.service';
+export * from './flyer-size-api.service';
 export * from './release-api.service';
 export * from './tag-api.service';
 export * from './unmarked-flyers-api.service';

@@ -1,6 +1,6 @@
 import { type CollectionFlyerDto, type ExchangeFlyerDto, UserFlyerStatus } from '@kinowki/shared';
 
-import { distributor, film, flyer, offer, passport, partner, releases, user } from './data';
+import { distributor, film, flyer, offer, passport, partner, releases, sizeIds, user } from './data';
 import { expect, test } from './fixtures';
 
 const exchangeUrl = '/wymiana?uzytkownik=' + partner._id + '&status=trade';
@@ -438,7 +438,7 @@ test('large flyers prioritise the note and reuse their data for both passport bu
   const item = {
     ...flyer,
     releases: flyer.releases.slice(0, 1),
-    size: 135,
+    size: sizeIds.card,
     orientation: 2,
     type: 16,
     kind: 4,
@@ -466,6 +466,7 @@ test('large flyers prioritise the note and reuse their data for both passport bu
 
   for (const button of [more, info]) {
     await button.click();
+    await expect(panel).toContainText('6×9 cm');
     await expect(panel).toContainText('kwadratowa');
     await expect(panel).toContainText(item.kindNote);
     await expect(panel).toContainText(item.note);

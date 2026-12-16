@@ -12,8 +12,8 @@ import {
 } from '@angular/core';
 
 import { flyerKindMap, FlyerOrientation, type FlyerPassportDto } from '@kinowki/shared';
+import { FlyerSizeApiService } from '../../../core/api/flyer-size-api.service';
 import { FlyerKindIconPipe } from '../../pipes/flyer-kind-icon';
-import { FlyerSizeNamePipe } from '../../pipes/flyer-size-name';
 import { FlyerTypeNamePipe } from '../../pipes/flyer-type-name';
 
 const orientations = {
@@ -27,9 +27,10 @@ const orientations = {
   templateUrl: './flyer-metadata.component.html',
   styleUrl: './flyer-metadata.component.sass',
   host: { '[class.summary]': 'summary()' },
-  imports: [FlyerKindIconPipe, FlyerSizeNamePipe, FlyerTypeNamePipe],
+  imports: [FlyerKindIconPipe, FlyerTypeNamePipe],
 })
 export class FlyerMetadataComponent {
+  readonly sizes = inject(FlyerSizeApiService);
   readonly flyer = input.required<FlyerPassportDto>();
   readonly summary = input(false);
   readonly expanded = input(false);

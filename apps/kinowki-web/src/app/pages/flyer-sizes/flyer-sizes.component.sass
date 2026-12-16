@@ -1,0 +1,41 @@
+.card
+  container-type: inline-size
+
+td
+  overflow-wrap: anywhere
+
+.secondary
+  font-size: .875rem
+  color: var(--p-text-muted-color)
+
+.compact
+  display: none
+
+.group
+  width: 30%
+
+.count
+  width: 5rem
+  text-align: right
+
+.actions
+  width: 8rem
+  white-space: nowrap
+  text-align: right
+
+@media (hover: hover)
+  .table-row:not(:hover):not(:focus-within) p-button
+    opacity: 0
+
+@container (max-width: 34rem)
+  .group
+    display: none
+
+  .compact
+    display: block
+
+  p-table
+    --p-paginator-padding: 0.5rem 0
+    --p-paginator-gap: 0
+    --p-paginator-nav-button-width: 2rem
+    --p-paginator-nav-button-height: var(--p-paginator-nav-button-width)

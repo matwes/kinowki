@@ -30,6 +30,7 @@ export const appRoutes: Route[] = [
       { path: '', pathMatch: 'full', redirectTo: redirectToAdmin('grupy') },
       { path: 'grupy', loadComponent: () => import('./pages/film-groups').then((m) => m.FilmGroupsComponent) },
       { path: 'tagi', loadComponent: () => import('./pages/tags').then((m) => m.TagsComponent) },
+      { path: 'rozmiary', loadComponent: () => import('./pages/flyer-sizes').then((m) => m.FlyerSizesComponent) },
     ],
   },
   { path: 'kontakt', loadComponent: () => import('./pages/contact').then((m) => m.ContactComponent) },

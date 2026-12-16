@@ -82,7 +82,7 @@ integration('Film catalogue (MongoDB)', () => {
     note: 'Second edition',
     orientation: FlyerOrientation.PORTRAIT,
     type: 1,
-    size: 500,
+    size: id(505),
     highlight: true,
     images: [{ original: 'first' }, { original: 'second' }],
   };
@@ -401,7 +401,7 @@ integration('Film catalogue (MongoDB)', () => {
       note: shared.note,
       orientation: shared.orientation,
       type: shared.type,
-      size: shared.size,
+      size: String(shared.size),
       tags: [
         { _id: String(id(114)), name: 'Y' },
         { _id: String(id(113)), name: 'X' },

@@ -61,7 +61,7 @@ describe('Flyer passport cache', () => {
     const pending = new Subject<FlyerPassportDto>();
     const oldRequest = firstValueFrom(cache.get(first._id, () => pending));
     cache.clear();
-    const updated = { ...first, size: 500 };
+    const updated = { ...first, size: 'd'.repeat(24) };
     expect(await firstValueFrom(cache.get(first._id, () => of(updated)))).toBe(updated);
     pending.next(first);
     pending.complete();

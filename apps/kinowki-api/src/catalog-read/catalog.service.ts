@@ -12,6 +12,7 @@ import type {
 
 import { catalogFields } from '../flyer/catalog-fields';
 import { Flyer } from '../flyer/flyer.schema';
+import { FlyerSizeDirectory } from '../flyer-size/flyer-size-directory';
 import { Release } from '../release/release.schema';
 import { flyerStatuses } from '../user-flyer/flyer-statuses';
 import { sortFlyers } from '../utils';
@@ -33,6 +34,7 @@ function inReferenceOrder<T extends { _id: Types.ObjectId }>(ids: Types.ObjectId
 @Injectable()
 export class CatalogService {
   constructor(
+    private readonly sizes: FlyerSizeDirectory,
     @InjectModel(Release.name) private readonly releases: Model<Release>,
     @InjectModel(Flyer.name) private readonly flyers: Model<Flyer>
   ) {}
@@ -95,7 +97,8 @@ export class CatalogService {
       .exec();
 
     // Enrich each flyer once, even when it belongs to multiple releases on the page.
-    for (const row of rows.sort(sortFlyers)) {
+    const ranks = await this.sizes.ranksFor(rows);
+    for (const row of rows.sort(sortFlyers(ranks))) {
       const flyer = toSmallFlyer(row);
       for (const id of new Set(row.releases.map(String))) byRelease.get(id)?.push(flyer);
     }

@@ -17,6 +17,7 @@ import { FlyerMetadataService } from '../catalog-write/flyer-metadata.service';
 import { atRevision, missingOrChanged } from '../catalog-write/revision';
 import { requireReferences } from '../catalog-write/reference-ids';
 import { DistributorStatsService } from '../distributor/distributor-stats.service';
+import { FlyerSizeService } from '../flyer-size/flyer-size.service';
 import { releaseLink } from '../release/release-link';
 import { Tag } from '../tag/tag.schema';
 import { flyerStatuses } from '../user-flyer/flyer-statuses';
@@ -71,6 +72,7 @@ export class FlyerService {
     @InjectModel(Flyer.name) private readonly model: Model<Flyer>,
     @InjectModel(UserFlyer.name) private readonly statuses: Model<UserFlyer>,
     @InjectModel(Tag.name) private readonly tags: Model<Tag>,
+    private readonly sizes: FlyerSizeService,
     private readonly stats: DistributorStatsService,
     private readonly metadata: FlyerMetadataService,
     private readonly writes: CatalogWrites
@@ -172,7 +174,7 @@ export class FlyerService {
       ...(filterName ? { filterName: { $regex: getRegex(filterName) } } : {}),
       ...(flyerKind !== undefined ? { kind: flyerKind } : {}),
       ...(flyerType !== undefined ? { type: flyerType } : {}),
-      ...(flyerSize !== undefined ? { size: flyerSize } : {}),
+      ...(flyerSize !== undefined ? { size: await this.sizes.filter(flyerSize) } : {}),
       ...(flyerTags ? { tags: flyerTags } : {}),
     };
     const sort: Record<string, 1 | -1> =

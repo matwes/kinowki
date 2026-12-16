@@ -1,0 +1,88 @@
+<div class="card">
+  <p-table
+    class="flex-auto overflow-hidden"
+    dataKey="_id"
+    [tableStyle]="{ tableLayout: 'fixed' }"
+    [value]="items()"
+    [rows]="route.query().rows"
+    [first]="first()"
+    scrollHeight="flex"
+    [scrollable]="true"
+    [rowHover]="true"
+    [paginator]="true"
+    [pageLinks]="3"
+    currentPageReportTemplate="{first}-{last} z {totalRecords}"
+    [showCurrentPageReport]="true"
+    (onPage)="route.page($event.first)">
+    <ng-template #caption>
+      <div class="flex align-items-center justify-content-between gap-2">
+        <input
+          pInputText
+          class="w-24rem min-w-0"
+          type="search"
+          aria-label="Szukaj rozmiaru"
+          placeholder="Szukaj po nazwie lub wymiarach..."
+          maxlength="250"
+          #search
+          [value]="route.query().name ?? ''"
+          (input)="route.search({ name: search.value })" />
+        <p-button icon="pi pi-plus" ariaLabel="Dodaj rozmiar" (onClick)="edit()" />
+      </div>
+    </ng-template>
+    <ng-template #header>
+      <tr>
+        <th>Rozmiar</th>
+        <th class="group">Kategoria</th>
+        <th class="count">Ulotki</th>
+        <th class="actions"></th>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="4">
+          @if (list.state().error; as error) {
+            <app-list-error [message]="error" (retry)="list.reload()" />
+          } @else if (!list.state().loading) {
+            Nie znaleziono rozmiarów
+          }
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #body let-item>
+      <tr class="table-row">
+        <td>
+          <strong>{{ item.label }}</strong>
+          <div class="secondary">{{ item.dimensions }}</div>
+          <div class="secondary compact">{{ item.group }}</div>
+        </td>
+        <td class="group">{{ item.group }}</td>
+        <td class="count">{{ item.count }}</td>
+        <td class="actions">
+          @if (item.isDefault) {
+            <i class="pi pi-lock text-color-secondary" aria-label="Rozmiar domyślny" title="Rozmiar domyślny"></i>
+          } @else {
+            <p-button
+              icon="pi pi-pencil"
+              ariaLabel="Edytuj {{ item.label }}"
+              class="mr-2"
+              size="small"
+              [rounded]="true"
+              [outlined]="true"
+              (onClick)="edit(item)" />
+            <p-button
+              icon="pi pi-trash"
+              ariaLabel="Usuń {{ item.label }}"
+              [attr.title]="item.count ? 'Nie można usunąć rozmiaru przypisanego do ulotek' : null"
+              [disabled]="item.count > 0"
+              severity="danger"
+              size="small"
+              [rounded]="true"
+              [outlined]="true"
+              (onClick)="remove(item)" />
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+  <p-confirmDialog [style.width.rem]="28" />
+</div>

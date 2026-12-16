@@ -23,6 +23,9 @@
       @if (tags.state().error; as error) {
         <app-list-error [message]="error" (retry)="tags.reload()" />
       }
+      @if (sizes.error()) {
+        <app-list-error message="Nie udało się pobrać rozmiarów ulotek." (retry)="sizes.load()" />
+      }
       <div class="filter-bar">
         <div class="filter-item">
           <input
@@ -38,12 +41,21 @@
         <div class="filter-item">
           <p-select
             styleClass="w-11rem"
+            class="size-filter"
             [appOptimusField]="filters.flyerSize"
-            [options]="flyerSizes"
+            [options]="flyerSizes()"
+            [group]="true"
+            [filter]="true"
+            filterBy="label"
+            optionLabel="label"
+            optionValue="value"
             placeholder="Rozmiar"
             [showClear]="true"
             scrollHeight="30rem"
             (onChange)="route.filter({ flyerSize: $event.value })">
+            <ng-template #selectedItem let-item>
+              <span class="text-sm" [title]="item.label">{{ item.label }}</span>
+            </ng-template>
             <ng-template #dropdownicon>
               <i class="pi pi-arrow-up-right-and-arrow-down-left-from-center"></i>
             </ng-template>
@@ -108,7 +120,7 @@
           ariaLabel="Dodaj ulotkę"
           severity="primary"
           icon="pi pi-plus"
-          [disabled]="tagsUnavailable()"
+          [disabled]="editorUnavailable()"
           (onClick)="openFlyerDialog()" />
       </div>
     </ng-template>
@@ -118,7 +130,7 @@
           <app-large-flyer
             class="slot"
             [flyer]="flyer"
-            [editDisabled]="tagsUnavailable()"
+            [editDisabled]="editorUnavailable()"
             (edit)="openFlyerDialog(flyer)"
             (remove)="deleteFlyer(flyer)"
             (statusChanged)="flyersPage.saved($event)" />

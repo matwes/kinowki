@@ -1,3 +1,4 @@
+import type { FlyerSizeFilter } from './flyer-size.dto';
 import type { PageParams } from './page.dto';
 import type { UserFlyerFilter } from './user-flyer.dto';
 
@@ -25,7 +26,7 @@ export interface ReleaseQueryDto extends PageParams {
 export interface FlyerQueryDto extends PageParams {
   filterName?: string;
   flyerKind?: number;
-  flyerSize?: number;
+  flyerSize?: FlyerSizeFilter;
   flyerType?: number;
   flyerTags?: string;
   sort?: number;

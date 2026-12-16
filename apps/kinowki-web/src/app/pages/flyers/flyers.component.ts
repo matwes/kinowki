@@ -9,8 +9,8 @@ import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
 
-import { type FlyerDto, type FlyerQueryDto, flyerKinds, flyerSizes, flyerTypes } from '@kinowki/shared';
-import { FlyerApiService, TagApiService } from '../../core/api';
+import { type FlyerDto, type FlyerQueryDto, flyerKinds, flyerTypes } from '@kinowki/shared';
+import { FlyerApiService, FlyerSizeApiService, TagApiService } from '../../core/api';
 import { LargeFlyerComponent } from '../../shared/components/flyer-tile/large-flyer.component';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
 import { OptimusFieldDirective } from '../../shared/directives/optimus-field.directive';
@@ -19,6 +19,13 @@ import { ListErrorComponent, listRoute, listState, pagedList } from '../../share
 import { updateFlyer } from '../../shared/utils/flyer-updates';
 import { FlyerDialogService } from './flyer-dialog';
 import { flyerSorts, readFlyerQuery, writeFlyerQuery } from './flyer-query';
+
+const sizeGroups = [
+  { value: 'a6', label: 'A6' },
+  { value: 'smaller', label: 'Mniejsze od A6' },
+  { value: 'larger', label: 'Większe od A6' },
+  { value: 'unknown', label: 'Nieznany rozmiar' },
+];
 
 @Component({
   selector: 'app-flyers',
@@ -46,23 +53,44 @@ export class FlyersComponent {
 
   readonly flyerKinds = flyerKinds;
   readonly flyerTypes = flyerTypes;
-  readonly flyerSizes = flyerSizes;
+  readonly sizes = inject(FlyerSizeApiService);
+  readonly flyerSizes = computed(() => {
+    const defaultId = this.sizes.defaultId();
+    const selected = this.route.query().flyerSize;
+    const items = this.sizes.options().filter(({ value }) => value !== defaultId);
+    if (
+      selected &&
+      !sizeGroups.some((group) => group.value === selected) &&
+      !this.sizes.unavailable() &&
+      !this.sizes.labels().has(selected)
+    ) {
+      items.push({ value: selected, label: 'Usunięty rozmiar' });
+    }
+    return [
+      { label: 'Ogólne', items: sizeGroups },
+      { label: 'Konkretne rozmiary', items },
+    ];
+  });
   readonly sorts = flyerSorts;
   readonly route = listRoute(readFlyerQuery, writeFlyerQuery);
   readonly tags = listState(() => this.tagApi.getAll());
   readonly tagsUnavailable = computed(() => this.tags.state().loading || !!this.tags.state().error);
+  readonly editorUnavailable = computed(() => this.tagsUnavailable() || this.sizes.unavailable());
   readonly filters = form(
     linkedSignal(() => {
       const query = this.route.query();
       return {
-        flyerSize: query.flyerSize ?? null,
+        flyerSize: query.flyerSize === this.sizes.defaultId() ? 'a6' : (query.flyerSize ?? null),
         flyerType: query.flyerType ?? null,
         flyerKind: query.flyerKind ?? null,
         flyerTags: query.flyerTags ?? null,
         sort: query.sort ?? null,
       };
     }),
-    (path) => disabled(path.flyerTags, { when: this.tagsUnavailable })
+    (path) => {
+      disabled(path.flyerTags, { when: this.tagsUnavailable });
+      disabled(path.flyerSize, { when: this.sizes.unavailable });
+    }
   );
   readonly flyersPage = pagedList(
     this.route.query,
@@ -71,9 +99,13 @@ export class FlyersComponent {
     updateFlyer
   );
 
+  constructor() {
+    this.sizes.load();
+  }
+
   openFlyerDialog(item?: FlyerDto) {
     const tags = this.tags.state();
-    if (tags.error || tags.loading) return;
+    if (this.editorUnavailable()) return;
     this.dialog.open(tags.data, item).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(this.flyersPage.reload);
   }
 

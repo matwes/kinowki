@@ -3,7 +3,6 @@ import {
   FlyerOrientation,
   type ReleaseOptionDto,
   type UpdateFlyerDto,
-  flyerSizeMap,
   flyerTypeMap,
   releaseTypeMap,
 } from '@kinowki/shared';
@@ -12,7 +11,8 @@ export type FlyerAttributes = Pick<UpdateFlyerDto, 'kindNote' | 'note' | 'size' 
 
 export function generateFlyerMetadata(
   { kindNote, note, size, orientation, type }: FlyerAttributes,
-  releases: readonly ReleaseOptionDto[]
+  releases: readonly ReleaseOptionDto[],
+  sizeLabels: ReadonlyMap<string, string>
 ): FlyerMetadata & { releases: string[] } {
   // YYYY-MM-00 denotes an unknown day and sorts before the first day of that month.
   const sorted = [...releases].sort(
@@ -23,7 +23,7 @@ export function generateFlyerMetadata(
   const labels = [
     first.releaseType !== 1 && first.releaseType !== 5 && releaseTypeMap[first.releaseType],
     first.note,
-    size && size !== 500 && flyerSizeMap[size],
+    size && sizeLabels.get(size),
     orientation === FlyerOrientation.LANDSCAPE && 'pozioma',
     type && type !== 1 && type !== 14 && flyerTypeMap[type],
     kindNote,

@@ -1,8 +1,8 @@
 @let item = flyer();
-@if (item.size) {
+@if (item.size && !sizes.unavailable()) {
   <span #chip title="Rozmiar">
     <i class="pi pi-arrow-up-right-and-arrow-down-left-from-center" aria-hidden="true"></i>
-    {{ item.size | flyerSizeName }}
+    {{ sizes.labels().get(item.size) ?? 'nieznany' }}
   </span>
 }
 @if (item.note) {

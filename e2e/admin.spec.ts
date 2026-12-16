@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import type { Page } from '@playwright/test';
 
 import { film, flyer } from './data';
@@ -131,6 +133,9 @@ function options(count: number) {
 }
 
 test('adding a flyer keeps selected releases and tags fully visible', async ({ page, api }) => {
+  // The default comes from the dictionary flag, even if it is not the first entry.
+  const defaultId = randomBytes(12).toString('hex');
+  api.sizes = [...api.sizes].reverse().map((size) => (size.isDefault ? { ...size, _id: defaultId } : size));
   const data = options(2);
   data[1].film.title = 'Nowy film z bardzo długim tytułem, który zawija się na mniejszych ekranach';
   api.respond('GET /release/options', { json: { data, totalRecords: data.length } });
@@ -159,6 +164,11 @@ test('adding a flyer keeps selected releases and tags fully visible', async ({ p
   await expect(chips).toHaveCount(2);
   for (const chip of await chips.all()) await expect(chip).toBeInViewport({ ratio: 1 });
   await expect(dialog.getByText('Highlight')).toBeInViewport({ ratio: 1 });
+
+  api.respond('POST /flyer', { json: { data: { ...flyer, size: defaultId } } });
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog).toBeHidden();
+  expect(api.calls('POST /flyer')[0].postDataJSON()).toMatchObject({ size: defaultId });
 });
 
 test('large release searches keep previous selections and block oversized select-all', async ({ page, api }) => {

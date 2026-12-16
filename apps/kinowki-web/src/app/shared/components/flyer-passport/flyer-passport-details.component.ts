@@ -15,6 +15,7 @@ import { of } from 'rxjs';
 
 import { type FlyerDto, type SmallFlyerDto, releaseTypeMap } from '@kinowki/shared';
 import { FlyerApiService } from '../../../core/api/flyer-api.service';
+import { FlyerSizeApiService } from '../../../core/api/flyer-size-api.service';
 import { apiErrorMessage } from '../../../core/errors/api-error';
 import { ListErrorComponent } from '../../list/list-error.component';
 import { ReleaseDatePipe } from '../../pipes/release-date';
@@ -36,6 +37,7 @@ export class FlyerPassportDetailsComponent {
   private readonly panel = inject(Popover, { optional: true });
   private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('closeButton');
 
+  readonly sizes = inject(FlyerSizeApiService);
   readonly flyer = input.required<PassportSource>();
   readonly closeRequested = output<void>();
 
@@ -58,6 +60,7 @@ export class FlyerPassportDetailsComponent {
   });
 
   constructor() {
+    this.sizes.load();
     const panel = this.panel;
     if (!panel) return;
     const host = inject<ElementRef<HTMLElement>>(ElementRef);

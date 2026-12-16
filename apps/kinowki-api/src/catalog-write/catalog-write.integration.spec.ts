@@ -6,6 +6,8 @@ import { Test } from '@nestjs/testing';
 import { type Connection, Types } from 'mongoose';
 
 import type {
+  AdminFlyerSizeDto,
+  FlyerSizeDto,
   DistributorDto,
   FilmDto,
   FilmWithReleasesDto,
@@ -21,6 +23,7 @@ import { DistributorModule } from '../distributor/distributor.module';
 import { FilmModule } from '../film/film.module';
 import { FlyerModule } from '../flyer/flyer.module';
 import { ApiHttpModule } from '../http/api-http.module';
+import { seedFlyerSizes } from '../migrations/versions/003-flyer-sizes';
 import { ReleaseModule } from '../release/release.module';
 import { UnmarkedFlyersModule } from '../unmarked-flyers/unmarked-flyers.module';
 import { UserFlyerModule } from '../user-flyer/user-flyer.module';
@@ -32,6 +35,12 @@ import { FlyerMetadataService } from './flyer-metadata.service';
 integration('Catalogue writes (MongoDB)', () => {
   let app: INestApplication;
   let db: Connection;
+  let sizes: FlyerSizeDto[];
+  function sizeId(width: number, height: number) {
+    const size = sizes.find((row) => row.width === width && row.height === height);
+    if (!size) throw new Error('Missing fixture size ' + width + 'x' + height);
+    return size._id;
+  }
   const admin = new Types.ObjectId();
   const other = new Types.ObjectId();
   const film = { title: 'Alfa', originalTitle: 'Alpha', year: 2026, genres: [] };
@@ -61,6 +70,8 @@ integration('Catalogue writes (MongoDB)', () => {
     });
     await app.listen(0, '127.0.0.1');
     db = app.get<Connection>(getConnectionToken());
+    await seedFlyerSizes.run(db);
+    sizes = await send<FlyerSizeDto[]>('GET', 'flyer-size');
     await db.collection('users').insertOne({ _id: admin, name: 'Admin', isActive: true });
     db.getClient().on('commandStarted', ({ commandName, command }) => {
       if (['find', 'aggregate', 'update', 'delete', 'findAndModify', 'distinct'].includes(commandName))
@@ -172,7 +183,7 @@ integration('Catalogue writes (MongoDB)', () => {
 
   it('preserves omitted fields and returns null for cleared fields in both editor and list responses', async () => {
     const { path, a, id } = await createFilm();
-    const saved = await send<StoredFlyerDto>('POST', 'flyer', { ...input, releases: [a], size: 501 });
+    const saved = await send<StoredFlyerDto>('POST', 'flyer', { ...input, releases: [a], size: sizeId(150, 210) });
     const flyerPath = 'flyer/' + saved._id;
     const status = await send<UserFlyerDto>('POST', 'user-flyer', { flyer: saved._id, status: 1, note: 'mine' });
 
@@ -180,7 +191,11 @@ integration('Catalogue writes (MongoDB)', () => {
     await send('PUT', path, { revision: 1, title: 'Gamma' });
     expect(await send('GET', path)).toMatchObject({ imdb: 321, firstLetter: 'G' });
     const renamed = await send<StoredFlyerDto>('GET', flyerPath);
-    expect(renamed).toMatchObject({ size: 501, filterName: 'Gamma;Alpha;ulotka', sortName: 'Gamma [A5] [ulotka]' });
+    expect(renamed).toMatchObject({
+      size: sizeId(150, 210),
+      filterName: 'Gamma;Alpha;ulotka',
+      sortName: 'Gamma [A5] [ulotka]',
+    });
     const record = await db.collection('userflyers').findOne({ _id: new Types.ObjectId(status._id) });
     expect(record?.flyerName).toBe(renamed.sortDate + ' ' + renamed.sortName);
 
@@ -238,13 +253,20 @@ integration('Catalogue writes (MongoDB)', () => {
       .insertOne({ user: other, flyer, status: 2, flyerName: status.flyerName, note: 'private' });
     const path = 'flyer/' + saved._id;
     expect(await send('PUT', path, { revision: 0, releases: [b, a] })).toMatchObject({ releases: [a, b] });
-    const updated = await send<StoredFlyerDto>('PUT', path, { revision: 1, size: 501, note: null });
+    const updated = await send<StoredFlyerDto>('PUT', path, { revision: 1, size: sizeId(150, 210), note: null });
     expect(updated.sortName).toBe('Alfa | Alfa [A5]');
     expect(await db.collection('userflyers').countDocuments({ flyer, flyerName: '2026-05-00 Alfa | Alfa [A5]' })).toBe(
       2
     );
     operations.length = 0;
-    await send('PUT', path, { revision: 2, highlight: true, images: [], tags: [], releases: [a, b], size: 501 });
+    await send('PUT', path, {
+      revision: 2,
+      highlight: true,
+      images: [],
+      tags: [],
+      releases: [a, b],
+      size: sizeId(150, 210),
+    });
     expect(operations).not.toContain('aggregate releases');
     expect(operations).not.toContain('update userflyers');
     await send('PUT', path, { revision: 3, releases: [String(new Types.ObjectId())] }, 409);
@@ -543,5 +565,134 @@ integration('Catalogue writes (MongoDB)', () => {
     }
     expect(await db.collection('releases').countDocuments({ film: new Types.ObjectId(_id) })).toBe(0);
     expect(await readStats(a._id)).toMatchObject({ releasesCount: 0 });
+  });
+
+  it('normalizes and protects the size dictionary, updates related names and never recycles deleted IDs', async () => {
+    const { a } = await createFilm();
+    const create = (size: string) => send<StoredFlyerDto>('POST', 'flyer', { ...input, releases: [a], size });
+    const dictionary = () => send<FlyerSizeDto[]>('GET', 'flyer-size');
+    expect(await dictionary()).toHaveLength(95);
+    const size = await send<FlyerSizeDto>('POST', 'flyer-size', { width: 149, height: 66 });
+    const path = 'flyer-size/' + size._id;
+    const dimensions = { width: 65, height: 150 };
+    expect(size).toEqual({
+      _id: expect.stringMatching(/^[a-f0-9]{24}$/),
+      isDefault: false,
+      ...dimensions,
+      revision: 0,
+    });
+    expect(await dictionary()).toContainEqual(size);
+    await send('POST', 'flyer-size', { width: 150, height: 64 }, 409);
+    await send('POST', 'flyer-size', { width: 0, height: 20 }, 400);
+    await send('POST', 'flyer-size', { width: 66, height: 90, name: 'A6' }, 409);
+    await send('PUT', 'flyer-size/' + sizeId(105, 150), { ...dimensions, revision: 0 }, 409);
+    await send('DELETE', 'flyer-size/' + sizeId(105, 150), { revision: 0 }, 409);
+    await send('DELETE', 'flyer-size/invalid', { revision: 0 }, 400);
+    await send('POST', 'flyer', { ...input, releases: [a], size: 500 }, 400);
+    await send('POST', 'flyer-size', { ...dimensions, isDefault: true }, 400);
+    const flyer = await create(size._id);
+    expect(await db.collection('flyers').findOne({ _id: new Types.ObjectId(flyer._id) })).toMatchObject({
+      size: new Types.ObjectId(size._id),
+    });
+    expect(flyer.sortName).toBe('Alfa [6.5×15 cm] [ulotka]');
+    const status = await send<UserFlyerDto>('POST', 'user-flyer', { flyer: flyer._id, status: 1 });
+    await send('DELETE', path, { revision: 0 }, 409);
+    expect(await send<AdminFlyerSizeDto[]>('GET', 'flyer-size/admin')).toContainEqual({ ...size, count: 1 });
+    const renamed = { width: 65, height: 155, name: 'Zakładka', revision: 0 };
+    await send('PUT', path, renamed);
+    await send('PUT', path, renamed, 409);
+    expect(await send('GET', 'flyer/' + flyer._id)).toMatchObject({
+      size: size._id,
+      revision: 1,
+      sortName: 'Alfa [Zakładka] [ulotka]',
+    });
+    expect(await db.collection('userflyers').findOne({ _id: new Types.ObjectId(status._id) })).toMatchObject({
+      flyerName: first.date + ' Alfa [Zakładka] [ulotka]',
+    });
+    expect(await send('GET', 'flyer?flyerSize=larger')).toContainEqual(expect.objectContaining({ _id: flyer._id }));
+    expect(await send('GET', 'flyer?flyerSize=smaller')).not.toContainEqual(
+      expect.objectContaining({ _id: flyer._id })
+    );
+    await send('PUT', 'flyer/' + flyer._id, { revision: 1, size: null });
+    await send('DELETE', path, { revision: 0 }, 409);
+    await send('DELETE', path, { revision: 1 });
+    expect(await dictionary()).not.toContainEqual(expect.objectContaining({ _id: size._id }));
+    await send('POST', 'flyer', { ...input, releases: [a], size: size._id }, 409);
+    await send('PUT', 'flyer/' + flyer._id, { revision: 2, size: size._id }, 409);
+    const next = await send<FlyerSizeDto>('POST', 'flyer-size', dimensions);
+    expect(next._id).not.toBe(size._id);
+  });
+
+  it('rolls back a size edit and all computed names if status synchronization fails on a replica set', async () => {
+    if (!(await supportsTransactions(db))) return;
+    const { a } = await createFilm();
+    const size = await send<FlyerSizeDto>('POST', 'flyer-size', { width: 35, height: 185 });
+    const saved = await send<StoredFlyerDto>('POST', 'flyer', { ...input, releases: [a], size: size._id });
+    const fail = jest
+      .spyOn(app.get(FlyerMetadataService), 'syncNames')
+      .mockRejectedValueOnce(new Error('test failure'));
+    try {
+      await send('PUT', 'flyer-size/' + size._id, { width: 35, height: 195, revision: 0 }, 500);
+      expect(fail).toHaveBeenCalled();
+    } finally {
+      fail.mockRestore();
+    }
+    expect(await send('GET', 'flyer-size')).toContainEqual(size);
+    expect(await send('GET', 'flyer/' + saved._id)).toMatchObject({ sortName: saved.sortName, revision: 0 });
+  });
+
+  it('orders a release by dimensions, reuses the dictionary and refreshes the order on edit', async () => {
+    const title = 'SizeOrder';
+    await send('POST', 'film', { ...film, title, releases: [first] });
+    const read = async () => {
+      const [movie] = await send<FilmWithReleasesDto[]>('GET', 'film?title=' + title);
+      return movie.releases[0];
+    };
+    const release = await read();
+    const custom = await send<FlyerSizeDto>('POST', 'flyer-size', { width: 80, height: 150, name: 'Test' });
+    const add = (size: string | null) =>
+      send<StoredFlyerDto>('POST', 'flyer', { ...input, releases: [release._id], size });
+    const wide = await add(sizeId(105, 150));
+    const narrow = await add(sizeId(50, 150));
+    const long = await add(sizeId(40, 200));
+    const other = await add(custom._id);
+    const missing = await add(null);
+    expect(wide.sortName).toBe('SizeOrder [ulotka]');
+    const order = async () => (await read()).flyers.map((flyer) => flyer._id);
+    const expected = [narrow._id, other._id, wide._id, long._id, missing._id];
+    operations.length = 0;
+    expect(await order()).toEqual(expected);
+    expect(await order()).toEqual(expected);
+    expect(operations.filter((op) => op === 'find flyersizes')).toHaveLength(1);
+    await send('PUT', 'flyer-size/' + custom._id, { width: 80, height: 220, revision: 0 });
+    expect(await order()).toEqual([narrow._id, wide._id, long._id, other._id, missing._id]);
+  });
+
+  it('filters both results and totals by normalized dimensions, exact ID and missing size', async () => {
+    const { a } = await createFilm();
+    const note = 'sizefilters';
+    const smaller = [sizeId(50, 150), sizeId(75, 150)];
+    const larger = [sizeId(150, 150), sizeId(40, 200)];
+    const baseId = sizeId(105, 150);
+    for (const size of [...smaller, baseId, ...larger, null, undefined]) {
+      await send('POST', 'flyer', { ...input, releases: [a], note, size });
+    }
+    const base = (await app.getUrl()) + '/flyer?filterName=' + note + '&flyerSize=';
+    for (const [filter, expected] of [
+      ['smaller', smaller],
+      ['larger', larger],
+      ['a6', [baseId]],
+      [smaller[0], [smaller[0]]],
+      ['unknown', [null, undefined]],
+    ] as const) {
+      const result = await (await fetch(base + filter)).json();
+      expect(result.totalRecords).toBe(expected.length);
+      expect(result.data.map((item: StoredFlyerDto) => item.size)).toEqual(expect.arrayContaining([...expected]));
+    }
+    const page = await (await fetch(base + 'smaller&rows=1')).json();
+    expect(page.totalRecords).toBe(2);
+    expect(page.data).toHaveLength(1);
+    await send('GET', 'flyer?flyerSize=500', undefined, 400);
+    await send('GET', 'flyer?flyerSize=other', undefined, 400);
   });
 });

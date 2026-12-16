@@ -72,7 +72,7 @@ function flyerAttributes(row: StoredFlyerRow | FlyerPassportRow) {
     kindNote: row.kindNote,
     note: row.note,
     type: row.type,
-    size: row.size,
+    size: row.size == null ? row.size : String(row.size),
     orientation: row.orientation,
   };
 }

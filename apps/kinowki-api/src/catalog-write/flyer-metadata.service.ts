@@ -1,8 +1,9 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type Model, Types } from 'mongoose';
-import type { FlyerMetadata, ReleaseOptionDto } from '@kinowki/shared';
+import { type FlyerMetadata, type ReleaseOptionDto, type FlyerSizeDto, flyerSizeLabel } from '@kinowki/shared';
 import { Flyer } from '../flyer/flyer.schema';
+import { sizeLabels } from '../flyer-size/flyer-size.store';
 import { Release } from '../release/release.schema';
 import { UserFlyer } from '../user-flyer/user-flyer.schema';
 import { changedIds, sameIds } from './reference-ids';
@@ -10,6 +11,12 @@ import type { WriteSession } from './catalog-writes';
 import { type FlyerAttributes, generateFlyerMetadata, flyerName } from './flyer-metadata';
 
 type MetadataRow = FlyerMetadata & FlyerAttributes & { _id: Types.ObjectId; releases: Types.ObjectId[] };
+type StoredMetadataRow = Omit<MetadataRow, 'size'> & { size?: Types.ObjectId | null };
+
+function toMetadataRow({ size, ...row }: StoredMetadataRow): MetadataRow {
+  return { ...row, size: size == null ? size : String(size) };
+}
+
 type MetadataChanges = Partial<FlyerMetadata> & { releases?: string[] };
 type MetadataUpdate = { id: Types.ObjectId; fields: MetadataChanges; name?: string };
 type ReleaseInput = Omit<ReleaseOptionDto, '_id'> & { _id: Types.ObjectId };
@@ -28,7 +35,12 @@ const fields = {
   sortName: 1,
 } as const satisfies Record<keyof MetadataRow, 1>;
 
-function compute(attributes: FlyerAttributes, ids: string[], releases: ReadonlyMap<string, ReleaseOptionDto | null>) {
+function compute(
+  attributes: FlyerAttributes,
+  ids: string[],
+  releases: ReadonlyMap<string, ReleaseOptionDto | null>,
+  labels: ReadonlyMap<string, string>
+) {
   const resolved = ids.flatMap((id) => {
     const release = releases.get(id);
     if (release === null) return [];
@@ -40,7 +52,7 @@ function compute(attributes: FlyerAttributes, ids: string[], releases: ReadonlyM
     throw new ConflictException(
       'Co najmniej jedna ulotka zostałaby bez premiery. Najpierw przypisz ją do innej premiery.'
     );
-  return generateFlyerMetadata(attributes, resolved);
+  return generateFlyerMetadata(attributes, resolved, labels);
 }
 
 function changes(row: MetadataRow, metadata: ReturnType<typeof generateFlyerMetadata>): MetadataUpdate {
@@ -80,7 +92,8 @@ export class FlyerMetadataService {
 
   async forNewFlyer(attributes: FlyerAttributes & { releases: string[] }, session: WriteSession) {
     const ids = attributes.releases.map((id) => id.toLowerCase());
-    return compute(attributes, ids, await this.resolve(ids, session));
+    const labels = await sizeLabels(this.flyers.db, [attributes.size], session, true);
+    return compute(attributes, ids, await this.resolve(ids, session), labels);
   }
 
   async forEdit(
@@ -91,14 +104,17 @@ export class FlyerMetadataService {
     const keys = ['size', 'type', 'orientation', 'kindNote', 'note'] as const;
     if (!patch.releases && !keys.some((key) => key in patch))
       return { id: new Types.ObjectId(id), fields: {}, changedReleases: [] };
-    const row = await this.flyers.findById(id, fields).setOptions({ session }).lean<MetadataRow>().exec();
-    if (!row) throw new NotFoundException('Nie znaleziono ulotki.');
+    const stored = await this.flyers.findById(id, fields).setOptions({ session }).lean<StoredMetadataRow>().exec();
+    if (!stored) throw new NotFoundException('Nie znaleziono ulotki.');
+    const row = toMetadataRow(stored);
     const ids = patch.releases?.map((value) => value.toLowerCase()) ?? row.releases.map(String);
     if (sameIds(row.releases, ids) && !keys.some((key) => key in patch && row[key] !== patch[key])) {
       return { id: row._id, fields: {}, changedReleases: [] };
     }
+    const attributes = { ...row, ...patch };
+    const labels = await sizeLabels(this.flyers.db, [attributes.size], session, attributes.size !== row.size);
     return {
-      ...changes(row, compute({ ...row, ...patch }, ids, await this.resolve(ids, session))),
+      ...changes(row, compute(attributes, ids, await this.resolve(ids, session), labels)),
       changedReleases: changedIds(row.releases, ids),
     };
   }
@@ -109,15 +125,38 @@ export class FlyerMetadataService {
     const rows = await this.flyers
       .find({ releases: { $in: [...pending.keys()] } }, fields)
       .setOptions({ session })
-      .lean<MetadataRow[]>()
+      .lean<StoredMetadataRow[]>()
       .exec();
+    const labels = await sizeLabels(
+      this.flyers.db,
+      rows.map((row) => row.size),
+      session
+    );
+    return this.prepareRows(rows.map(toMetadataRow), labels, session, pending);
+  }
+
+  async prepareSize(size: FlyerSizeDto, session: WriteSession) {
+    const rows = await this.flyers
+      .find({ size: size._id }, fields)
+      .setOptions({ session })
+      .lean<StoredMetadataRow[]>()
+      .exec();
+    return this.prepareRows(rows.map(toMetadataRow), new Map([[size._id, flyerSizeLabel(size)]]), session);
+  }
+
+  private async prepareRows(
+    rows: MetadataRow[],
+    labels: ReadonlyMap<string, string>,
+    session: WriteSession,
+    pending?: ReleaseChanges
+  ) {
     const releases = await this.resolve(
       rows.flatMap((row) => row.releases.map(String)),
       session,
       pending
     );
     return rows
-      .map((row) => changes(row, compute(row, row.releases.map(String), releases)))
+      .map((row) => changes(row, compute(row, row.releases.map(String), releases, labels)))
       .filter((update) => Object.keys(update.fields).length);
   }
 

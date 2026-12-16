@@ -13,11 +13,10 @@ import {
   FlyerOrientation,
   type TagDto,
   flyerKinds,
-  flyerSizes,
   flyerTypes,
   maxFlyerReleases,
 } from '@kinowki/shared';
-import { FlyerApiService } from '../../../core/api';
+import { FlyerApiService, FlyerSizeApiService } from '../../../core/api';
 import { fieldClasses } from '../../../shared/dialogs/field-classes';
 import { injectCatalogForm } from '../../../shared/dialogs/catalog-dialog';
 import { CatalogDialogActionsComponent } from '../../../shared/dialogs/catalog-dialog-actions.component';
@@ -53,12 +52,13 @@ interface FlyerDialogData {
 })
 export class FlyerDialogComponent {
   private readonly api = inject(FlyerApiService);
+  private readonly sizes = inject(FlyerSizeApiService);
   readonly dialog = injectCatalogForm<FlyerDialogData>();
   private readonly item = this.dialog.data.item;
   readonly initial = this.item?.releases ?? [];
   readonly options = {
     flyerKinds,
-    flyerSizes,
+    flyerSizes: this.sizes.options,
     flyerOrientations: [
       { value: FlyerOrientation.PORTRAIT, label: 'Pionowa' },
       { value: FlyerOrientation.LANDSCAPE, label: 'Pozioma' },
@@ -73,7 +73,7 @@ export class FlyerDialogComponent {
     kind: this.item?.kind ?? 1,
     kindNote: this.item?.kindNote ?? '',
     type: this.item ? (this.item.type ?? null) : 1,
-    size: this.item ? (this.item.size ?? null) : 500,
+    size: this.item ? (this.item.size ?? null) : this.sizes.defaultId(),
     orientation: this.item ? (this.item.orientation ?? null) : FlyerOrientation.PORTRAIT,
     tags: this.item?.tags.map((tag) => tag._id) ?? [],
     note: this.item?.note ?? '',

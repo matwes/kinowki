@@ -1,6 +1,10 @@
 import { generateFlyerMetadata } from './flyer-metadata';
 
 describe('Flyer metadata', () => {
+  const labels = new Map([
+    ['base', ''],
+    ['larger', 'A5'],
+  ]);
   const a = {
     _id: 'a',
     date: '2026-02-00',
@@ -12,7 +16,7 @@ describe('Flyer metadata', () => {
 
   it('uses the earliest release for labels and all releases for search', () => {
     expect(
-      generateFlyerMetadata({ kindNote: 'kino', note: 'opis', size: 501, type: 2, orientation: 1 }, [b, a])
+      generateFlyerMetadata({ kindNote: 'kino', note: 'opis', size: 'larger', type: 2, orientation: 1 }, [b, a], labels)
     ).toEqual({
       releases: ['a', 'b'],
       sortDate: a.date,
@@ -21,7 +25,7 @@ describe('Flyer metadata', () => {
     });
   });
   it('breaks date ties by title, preserving the original order for identical titles', () => {
-    expect(generateFlyerMetadata({}, [{ ...b, date: a.date }, a, { ...a, _id: 'c' }]).releases).toEqual([
+    expect(generateFlyerMetadata({}, [{ ...b, date: a.date }, a, { ...a, _id: 'c' }], labels).releases).toEqual([
       'a',
       'c',
       'b',
@@ -29,7 +33,7 @@ describe('Flyer metadata', () => {
   });
   it.each([1, 5])('omits default labels for release type %i', (releaseType) => {
     expect(
-      generateFlyerMetadata({ size: 500, type: 14, orientation: 0 }, [{ ...a, releaseType, note: '' }])
+      generateFlyerMetadata({ size: 'base', type: 14, orientation: 0 }, [{ ...a, releaseType, note: '' }], labels)
     ).toMatchObject({
       sortName: 'Alfa',
       filterName: 'Alfa;Alpha',

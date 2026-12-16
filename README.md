@@ -18,7 +18,7 @@ The web client lives in `apps/kinowki-web/src/app`.
 
 - `core/api` contains HTTP clients. Query and response types shared with the API live in `libs/shared/src/models`. Use `getPage` with an explicit offset and size for tables. Use `getAll` only when the view requires every matching page.
 - `core/auth` owns the current session and route access. The session interceptor attaches credentials for API requests. Session changes refresh lists that include personal data and keep public lookups cached.
-- `pages` owns feature-specific query parsing, editor payloads and presentation. The URL stores filters and offsets. Tag and group lists use `nazwa` and `p`. The distributor detail table has its own `premiery` offset.
+- `pages` owns feature-specific query parsing, editor payloads and presentation. The URL stores filters and offsets. Tag, group and flyer size lists use `nazwa` and `p`. The distributor detail table has its own `premiery` offset.
 - Components use the default OnPush strategy. Use signals for view state and Signal Forms for editing. Bind custom controls through `FormValueControl`. Use `appOptimusField` for Optimus inputs whose validation attributes conflict with `FormField`.
 - `shared/list` uses `rxResource` to cancel superseded requests and handle retry and pagination after deletion. `shared/dialogs` handles pending submissions and keeps forms open after a failed save. `core/errors` maps API error codes to Polish messages.
 - `shared/utils/flyer-updates.ts` applies a saved status to every occurrence on the loaded page. Exchange additionally reloads affected counts and collections when their membership can change.
@@ -55,8 +55,19 @@ The API runs pending migrations in order before accepting requests. MongoDB stor
 
 - `001-hash-reset-tokens` converts legacy plaintext reset tokens, preserving existing digests and concurrently replaced tokens.
 - `002-create-indexes` creates declared indexes once, including uniqueness and TTL indexes. It preserves indexes outside the application schemas. Resolve conflicting index definitions or duplicate data before retrying a failed index build.
+- `003-flyer-sizes-object-id` creates the 95 original formats in `flyersizes` and converts numeric `flyers.size` references to BSON ObjectIds. Missing and null sizes stay unchanged. Local installations that ran the numeric development version of 003 retain their own dictionary, including edits and new formats. The old counter is removed after reference verification.
 
 For subsequent data or index changes, add a new idempotent migration in `apps/kinowki-api/src/migrations/versions` and append it to the runner. Do not edit completed versions to apply new changes. Automatic index creation and startup index synchronization are disabled. Keep schema declarations in sync with new migrations.
+
+## Flyer sizes
+
+Back up MongoDB and stop the old API instances before starting the new API. The migration needs permission to rename a collection within the database. Wait for `Completed 003-flyer-sizes-object-id`, publish the matching web client and refresh open editor tabs. If a size cannot be resolved, startup stops with an example flyer ID. Correct the invalid reference and restart. The temporary ID mapping survives interrupted conversions.
+
+Manage formats at `/admin/rozmiary`. The API accepts whole millimetres from 5 to 9995, rounds to the nearest 5 mm and stores the shorter side first. Orientation remains a separate flyer property. The optional name replaces the generated centimetre label.
+
+`GET /flyer-size` supplies the shared dictionary for filters, editing and passports. Only administrators can read usage counts via `GET /flyer-size/admin` or change the dictionary. Editing a label refreshes the affected flyer sort names and linked user flyer names. In-use sizes cannot be deleted. A6 (`isDefault: true`) cannot be edited or deleted. New IDs are allocated automatically and never reused.
+
+The `rozmiar` URL parameter maps to `flyerSize` on `GET /flyer`. It accepts an exact 24-character hexadecimal ObjectId, `a6`, `smaller`, `larger` or `unknown` (missing or null). Compare the longer side with 150 mm first, then the shorter side with 105 mm on ties. Both 5×15 cm and 7.5×15 cm are smaller than A6. The web client ignores obsolete numeric size filters. Within a release, flyers of the same circulation and type are sorted by those dimensions, with missing sizes last.
 
 ## HTTP contracts
 

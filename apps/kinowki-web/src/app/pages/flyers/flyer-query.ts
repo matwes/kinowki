@@ -1,4 +1,4 @@
-import { flyerKinds, flyerSizes, flyerTypes, type FlyerQueryDto } from '@kinowki/shared';
+import { flyerKinds, flyerTypes, parseFlyerSizeFilter, type FlyerQueryDto } from '@kinowki/shared';
 import { offset, objectId, searchText, type QueryParams } from '../../shared/list/list-query';
 
 export const flyerSorts = [
@@ -18,7 +18,7 @@ export function readFlyerQuery(params: QueryParams): FlyerQueryDto {
     filterName: searchText(params.get('nazwa')),
     flyerKind: choice(flyerKinds, params.get('obieg')),
     flyerType: choice(flyerTypes, params.get('typ')),
-    flyerSize: choice(flyerSizes, params.get('rozmiar')),
+    flyerSize: parseFlyerSizeFilter(params.get('rozmiar')),
     flyerTags: objectId(params.get('tag')),
     sort: choice(flyerSorts, params.get('sort')) ?? 1,
   };

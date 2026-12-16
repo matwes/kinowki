@@ -1,117 +1,27 @@
-export const flyerSizes = [
-  { value: 101, label: '2.5×5 cm' },
-  { value: 102, label: '3×6 cm' },
-  { value: 103, label: '3.5×4.5 cm' },
-  { value: 104, label: '4×4 cm' },
-  { value: 105, label: '4×7 cm' },
-  { value: 106, label: '4×8 cm' },
-  { value: 107, label: '4×9 cm' },
-  { value: 108, label: '4.5×9 cm' },
-  { value: 109, label: '7.5×8 cm' },
-  { value: 110, label: '5×5 cm' },
-  { value: 111, label: '5×10.5 cm' },
-  { value: 112, label: '9×9.5 cm' },
-  { value: 113, label: '5×7.5 cm' },
-  { value: 114, label: '5.5×5.5 cm' },
-  { value: 115, label: '5.5×8 cm' },
-  { value: 116, label: '5.5×8.5 cm' },
-  { value: 117, label: '6×11 cm' },
-  { value: 118, label: '6×6 cm' },
-  { value: 119, label: '6.5×6.5 cm' },
-  { value: 120, label: '7×7 cm' },
-  { value: 121, label: '7×10 cm' },
-  { value: 122, label: '7.5×7.5 cm' },
-  { value: 123, label: '7.5×10 cm' },
-  { value: 124, label: '7.5×10.5 cm' },
-  { value: 125, label: '8×8 cm' },
-  { value: 126, label: '8.5×8.5 cm' },
-  { value: 127, label: '9×9 cm' },
-  { value: 128, label: '9×12.5 cm' },
-  { value: 129, label: '9.5×9.5 cm' },
-  { value: 130, label: '9.5×11.5 cm' },
-  { value: 131, label: '9.5×12 cm' },
-  { value: 132, label: '10×10 cm' },
-  { value: 133, label: '12×12 cm' },
-  { value: 134, label: '13×13 cm' },
-  { value: 135, label: '6×9 cm' },
-  { value: 136, label: '5.5×9 cm' },
-  { value: 500, label: 'A6' },
-  { value: 501, label: 'A5' },
-  { value: 502, label: 'A4' },
-  { value: 503, label: '4×20 cm' },
-  { value: 504, label: '4.5×20 cm' },
-  { value: 505, label: '5×16 cm' },
-  { value: 506, label: '5×18 cm' },
-  { value: 507, label: '5×19 cm' },
-  { value: 508, label: '5×19.5 cm' },
-  { value: 509, label: '5×20 cm' },
-  { value: 510, label: '5×15 cm' },
-  { value: 511, label: '7.5×21 cm' },
-  { value: 512, label: '7.5×15 cm' },
-  { value: 513, label: '9×17.5 cm' },
-  { value: 514, label: '9.5×16.5 cm' },
-  { value: 515, label: '9.5×19.5 cm' },
-  { value: 516, label: '9.5×20 cm' },
-  { value: 517, label: '9.5×21 cm' },
-  { value: 518, label: '9.5×20.5 cm' },
-  { value: 519, label: '10×18 cm' },
-  { value: 520, label: '10×18.5 cm' },
-  { value: 521, label: '10×20 cm' },
-  { value: 522, label: '10×21 cm' },
-  { value: 523, label: '10×19 cm' },
-  { value: 524, label: '10.5×17 cm' },
-  { value: 525, label: '10.5×17.5 cm' },
-  { value: 526, label: '10.5×19.5 cm' },
-  { value: 527, label: '10.5×20 cm' },
-  { value: 528, label: '10.5×18.5 cm' },
-  { value: 529, label: '11.5×16 cm' },
-  { value: 530, label: '11.5×16.5 cm' },
-  { value: 531, label: '11.5×17 cm' },
-  { value: 532, label: '11.5×17.5 cm' },
-  { value: 533, label: '10.5×18 cm' },
-  { value: 534, label: '10.5×21.5 cm' },
-  { value: 535, label: '12×16 cm' },
-  { value: 536, label: '12×21 cm' },
-  { value: 537, label: '12×23.5 cm' },
-  { value: 538, label: '12.5×17 cm' },
-  { value: 539, label: '12.5×17.5 cm' },
-  { value: 540, label: '12.5×18.5 cm' },
-  { value: 541, label: '13×18 cm' },
-  { value: 542, label: '13×19 cm' },
-  { value: 543, label: '13×19.5 cm' },
-  { value: 544, label: '14×20 cm' },
-  { value: 545, label: '14×17 cm' },
-  { value: 546, label: '14.5×15.5 cm' },
-  { value: 547, label: '12×18 cm' },
-  { value: 548, label: '15×15 cm' },
-  { value: 549, label: '15×18.5 cm' },
-  { value: 550, label: '15×20.5 cm' },
-  { value: 551, label: '17×19 cm' },
-  { value: 552, label: '17.5×17.5 cm' },
-  { value: 553, label: '18×18 cm' },
-  { value: 554, label: '30×30 cm' },
-  { value: 555, label: '11.5×18 cm' },
-  { value: 556, label: '12.5×18 cm' },
-  { value: 557, label: '13.5×19.5 cm' },
-  { value: 558, label: '8.5×20.5 cm' },
-].sort((a, b) => {
-  const aStartsWithA = a.label.startsWith('A');
-  const bStartsWithA = b.label.startsWith('A');
+import type { CreateFlyerSizeDto } from '../models/flyer-size.dto';
 
-  if (aStartsWithA && !bStartsWithA) {
-    return -1;
-  }
-  if (!aStartsWithA && bStartsWithA) {
-    return 1;
-  }
+export function parseFlyerSizeFilter(value: string | null): string | undefined {
+  if (value === 'a6' || value === 'smaller' || value === 'larger' || value === 'unknown') return value;
+  return value && /^[a-f0-9]{24}$/i.test(value) ? value.toLowerCase() : undefined;
+}
 
-  const [aWidth, aHeight] = a.label.split('×').map(parseFloat);
-  const [bWidth, bHeight] = b.label.split('×').map(parseFloat);
+export function compareFlyerDimensions(a: CreateFlyerSizeDto, b: CreateFlyerSizeDto) {
+  return a.height - b.height || a.width - b.width;
+}
 
-  return aWidth - bWidth || aHeight - bHeight;
-});
+// The catalogue uses millimetres, rounded to 5 mm, with the shorter side first.
+export function normalizeFlyerSize(width: number, height: number) {
+  const short = Math.min(width, height);
+  const long = Math.max(width, height);
+  return { width: Math.round(short / 5) * 5, height: Math.round(long / 5) * 5 };
+}
 
-export const flyerSizeMap = flyerSizes.reduce(
-  (map, size) => ({ ...map, [size.value]: size.label }),
-  {} as Record<number, string>
-);
+export function flyerSizeGroup(width: number, height: number) {
+  const size = normalizeFlyerSize(width, height);
+  const difference = compareFlyerDimensions(size, { width: 105, height: 150 });
+  return difference < 0 ? 'smaller' : difference > 0 ? 'larger' : 'a6';
+}
+
+export function flyerSizeLabel({ width, height, name }: CreateFlyerSizeDto) {
+  return name?.trim() || `${width / 10}×${height / 10} cm`;
+}

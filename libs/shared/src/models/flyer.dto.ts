@@ -23,7 +23,7 @@ export interface CreateFlyerDto {
   kind: number;
   kindNote?: string | null;
   type?: number | null;
-  size?: number | null;
+  size?: string | null;
   orientation?: FlyerOrientation | null;
   tags: string[];
   note?: string | null;

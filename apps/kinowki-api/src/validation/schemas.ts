@@ -6,10 +6,10 @@ import {
   UserFlyerFilter,
   UserFlyerStatus,
   flyerKindMap,
-  flyerSizeMap,
   flyerTypeMap,
   genreMap,
   maxFlyerReleases,
+  parseFlyerSizeFilter,
   releaseTypeMap,
   userRoles,
 } from '@kinowki/shared';
@@ -51,6 +51,9 @@ function crud<T extends z.ZodRawShape>(shape: T) {
 
 const revision = z.int().nonnegative();
 export const deleteCatalogBody = z.strictObject({ revision });
+const dimension = z.int().min(5).max(9995);
+const flyerSize = z.strictObject({ width: dimension, height: dimension, name: name.nullish() });
+export const flyerSizeBodies = { create: flyerSize, update: flyerSize.extend({ revision }) };
 const hasChanges = (value: object) => Object.keys(value).some((key) => key !== 'revision');
 const named = z.strictObject({ name: text(250) });
 export const namedBodies = { create: named, update: named.extend({ revision }) };
@@ -107,7 +110,7 @@ const flyerBody = z.strictObject({
   kind: choice(flyerKindMap),
   kindNote: note,
   type: choice(flyerTypeMap).nullish(),
-  size: choice(flyerSizeMap).nullish(),
+  size: objectId.toLowerCase().nullish(),
   orientation: z.enum(FlyerOrientation).nullish(),
   tags: ids,
   releases: z
@@ -180,7 +183,7 @@ export const flyerQuery = z.strictObject({
   filterName: search,
   flyerKind: integer.pipe(choice(flyerKindMap)).optional(),
   flyerType: integer.pipe(choice(flyerTypeMap)).optional(),
-  flyerSize: integer.pipe(choice(flyerSizeMap)).optional(),
+  flyerSize: z.string().transform(parseFlyerSizeFilter).pipe(z.string()).optional(),
   flyerTags: objectId.optional(),
 });
 export const userFlyerQuery = z.strictObject({ ...page, user: objectId, state: z.enum(UserFlyerFilter) });

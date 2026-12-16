@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { flyer } from './data';
+import { flyer, sizeIds } from './data';
 import { expect, test } from './fixtures';
 
 async function fixSnapshotFont(page: Page) {
@@ -104,7 +104,7 @@ test('large flyers align scans and actions across different releases and overflo
     ...flyer,
     _id: String(index).repeat(24),
     releases: index === 0 ? flyer.releases : flyer.releases.slice(0, 1),
-    size: 500,
+    size: sizeIds.a6,
     note: index === 1 ? note : null,
     kindNote: index === 1 ? 'Dodatkowe informacje o dystrybucji na zamkniętym pokazie' : null,
     tags: index === 1 ? [{ _id: '8'.repeat(24), name: 'Festiwal' }] : [],
@@ -152,7 +152,7 @@ test('ten large flyers fit below the filters at Full HD and scroll when space ru
     _id: String(index).repeat(24),
     images: [{ original: '/front.jpg' }, { original: '/back.jpg' }],
     releases: index % 5 === 0 ? flyer.releases : flyer.releases.slice(0, 1),
-    size: 500,
+    size: sizeIds.a6,
     note: index % 5 === 1 ? 'Pocztówka z zestawu ulotek' : null,
   }));
   api.respond('GET /flyer', { json: { data, totalRecords: 90 } });

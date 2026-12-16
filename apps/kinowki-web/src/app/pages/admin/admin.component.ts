@@ -15,6 +15,10 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
           <i class="pi pi-tag" aria-hidden="true"></i>
           Tagi
         </a>
+        <a routerLink="rozmiary" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <i class="pi pi-arrow-up-right-and-arrow-down-left-from-center" aria-hidden="true"></i>
+          Rozmiary
+        </a>
       </nav>
       <div class="overflow-hidden">
         <router-outlet />

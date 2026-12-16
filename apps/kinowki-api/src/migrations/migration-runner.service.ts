@@ -9,6 +9,7 @@ import { mongoDatabase } from '../utils/mongo-database';
 import type { Migration } from './migration';
 import { hashResetTokens } from './versions/001-hash-reset-tokens';
 import { createIndexes } from './versions/002-create-indexes';
+import { seedFlyerSizes } from './versions/003-flyer-sizes';
 
 interface MigrationRecord {
   _id: string;
@@ -19,7 +20,7 @@ interface MigrationRecord {
 }
 
 const leaseMs = 60_000;
-const migrations = [hashResetTokens, createIndexes];
+const migrations = [hashResetTokens, createIndexes, seedFlyerSizes];
 
 @Injectable()
 export class MigrationRunner implements OnModuleInit {

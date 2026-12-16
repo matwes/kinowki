@@ -52,7 +52,7 @@ integration('API startup and global HTTP providers (MongoDB)', () => {
   it('finishes migrations and creates unique and TTL indexes before serving requests', async () => {
     expect(
       await connection.collection('migrations').countDocuments({ completedAt: { $exists: true } })
-    ).toBeGreaterThanOrEqual(2);
+    ).toBeGreaterThanOrEqual(3);
     expect(await connection.collection('userflyers').indexes()).toContainEqual(
       expect.objectContaining({ key: { user: 1, flyer: 1 }, unique: true })
     );
@@ -209,6 +209,30 @@ integration('API startup and global HTTP providers (MongoDB)', () => {
     const response = await fetch(url + '/' + route + '?name=FILM.&first=1&rows=1');
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ data: [{ name: 'film. B' }], totalRecords: 2 });
+  });
+
+  it('exposes only the public size dictionary to anonymous users', async () => {
+    const sizes = await fetch(url + '/flyer-size');
+    expect(sizes.status).toBe(200);
+    const { data } = await sizes.json();
+    expect(data).toHaveLength(95);
+    expect(data[0]).toEqual({
+      _id: expect.stringMatching(/^[a-f0-9]{24}$/),
+      isDefault: true,
+      name: 'A6',
+      width: 105,
+      height: 150,
+      revision: 0,
+    });
+    for (const [method, suffix] of [
+      ['GET', '/admin'],
+      ['POST', ''],
+      ['PUT', '/' + data[1]._id],
+      ['DELETE', '/' + data[1]._id],
+    ]) {
+      const response = await fetch(url + '/flyer-size' + suffix, { method, headers: { origin } });
+      expect(response.status).toBe(401);
+    }
   });
 
   it('normalizes validation and authorization errors', async () => {

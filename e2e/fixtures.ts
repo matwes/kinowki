@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { expect, test as base, type Request } from '@playwright/test';
 
 import type { UserRole } from '@kinowki/shared';
-import { collectors, distributor, film, flyer, offer, passport, partner, releases, user } from './data';
+import { collectors, distributor, film, flyer, offer, passport, partner, releases, sizeIds, sizes, user } from './data';
 
 const browser = resolve('dist/apps/kinowki-web/browser');
 
@@ -19,6 +19,7 @@ interface Response {
 
 class Api {
   role: UserRole | null = 'admin';
+  sizes = sizes;
   readonly unexpected: string[] = [];
   private readonly requests: Request[] = [];
   private readonly overrides = new Map<string, Response[]>();
@@ -70,6 +71,10 @@ class Api {
         return { json: list([offer]) };
       case 'GET /flyer':
         return { json: list([flyer]) };
+      case 'GET /flyer-size':
+        return { json: { data: this.sizes } };
+      case 'GET /flyer-size/admin':
+        return { json: { data: this.sizes.map((size) => ({ ...size, count: size._id === sizeIds.a5 ? 2 : 0 })) } };
       case 'GET /tag':
         return { json: list([{ _id: '3'.repeat(24), name: 'Festiwal', revision: 0 }]) };
       case 'GET /film-group':

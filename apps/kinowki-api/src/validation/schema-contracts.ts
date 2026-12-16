@@ -26,6 +26,8 @@ export type RequestContracts = [
   Check<Matches<typeof schemas.deleteFilmBody, Dto.DeleteFilmDto>>,
   Check<Matches<typeof schemas.releaseBodies.create, Dto.CreateReleaseDto>>,
   Check<Matches<typeof schemas.releaseBodies.update, Dto.UpdateReleaseDto>>,
+  Check<Matches<typeof schemas.flyerSizeBodies.create, Dto.CreateFlyerSizeDto>>,
+  Check<Matches<typeof schemas.flyerSizeBodies.update, Dto.UpdateFlyerSizeDto>>,
   Check<Matches<typeof schemas.flyerBodies.create, Dto.CreateFlyerDto>>,
   Check<Matches<typeof schemas.flyerBodies.update, Dto.UpdateFlyerDto>>,
   Check<Matches<typeof schemas.userFlyerBodies.create, Dto.CreateUserFlyerDto>>,

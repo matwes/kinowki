@@ -3,6 +3,7 @@ import type {
   CollectorDto,
   ExchangeFlyerDto,
   FlyerPassportDto,
+  FlyerSizeDto,
   FilmWithReleasesDto,
   LargeFlyerDto,
   ReleaseWithFlyersDto,
@@ -22,6 +23,19 @@ export const partner = { _id: 'b'.repeat(24), name: 'Olek', email: 'olek@example
 export const collectors: CollectorDto[] = [
   { ...partner, haveTotal: 7, wantTotal: 5, tradeTotal: 4 },
   { ...user, haveTotal: 11, wantTotal: 3, tradeTotal: 6 },
+];
+
+export const sizeIds = {
+  a6: '6a23d4b78f41bd692eac3f17',
+  a5: '6a23d4b78f41bd692eac3f18',
+  card: '6a23d4b78f41bd692eac3f1a',
+};
+
+export const sizes: FlyerSizeDto[] = [
+  { _id: sizeIds.a6, width: 105, height: 150, name: 'A6', isDefault: true, revision: 0 },
+  { _id: sizeIds.a5, width: 150, height: 210, name: 'A5', isDefault: false, revision: 1 },
+  { _id: '6a23d4b78f41bd692eac3f19', width: 210, height: 295, name: 'A4', isDefault: false, revision: 0 },
+  { _id: sizeIds.card, width: 60, height: 90, isDefault: false, revision: 0 },
 ];
 
 export const distributor = { revision: 0, _id: '7'.repeat(24), name: 'Dystrybucja' };

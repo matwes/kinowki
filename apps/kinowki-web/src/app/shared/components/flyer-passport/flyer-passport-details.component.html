@@ -44,6 +44,9 @@
         <section class="muted">Brak powiązanych premier</section>
       }
     </div>
+    @if (item.size && sizes.error()) {
+      <app-list-error message="Nie udało się pobrać rozmiaru ulotki." (retry)="sizes.load()" />
+    }
     <app-flyer-metadata [flyer]="item" />
   } @else {
     <div role="status" class="muted">Ładowanie…</div>

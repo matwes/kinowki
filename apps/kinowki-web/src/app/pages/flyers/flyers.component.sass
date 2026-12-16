@@ -14,6 +14,17 @@
   p-select .p-select-label
     text-overflow: clip
 
+  p-select.size-filter:has(.p-select-clear-icon)
+    .p-select-dropdown
+      display: none
+
+    .p-select-clear-icon
+      inset-inline-end: .75rem
+
+    .p-select-label
+      padding-inline-end: 2rem
+      text-overflow: ellipsis
+
 .flyer-grid
   @include grid.lines
   display: grid
