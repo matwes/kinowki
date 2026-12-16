@@ -46,6 +46,7 @@ export class FlyerScansComponent {
   useFallback(scan: FlyerScan) {
     const src = scan.fallback;
     if (!src) return;
+    console.warn(`[mini] Nie udało się wczytać ${scan.src} → używam ${src}`);
     this.scans.update((scans) => scans.map((item) => (item === scan ? { ...scan, src, fallback: undefined } : item)));
   }
 

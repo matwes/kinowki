@@ -147,6 +147,10 @@ test('missing mini scans retry once per side with the thumbnail or the only imag
     { original: '/2026/01/Film-2.PNG' },
   ];
   api.respond('GET /user-flyer', { json: { data: [{ ...offer, orientation: null, images }], totalRecords: 1 } });
+  const warnings: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'warning' && message.text().startsWith('[mini]')) warnings.push(message.text());
+  });
   const missing: string[] = [];
   await page.route('**/*.mini.webp', (route) => {
     missing.push(new URL(route.request().url()).pathname);
@@ -158,6 +162,12 @@ test('missing mini scans retry once per side with the thumbnail or the only imag
   await expect(scans.last()).toHaveAttribute('src', 'https://cdn.kinowki.pl/2026/01/Film-2.PNG');
   for (const scan of await scans.all()) await expect(scan).toHaveJSProperty('naturalWidth', 100);
   expect(missing.sort()).toEqual(['/2026/01/Film-1.mini.webp', '/2026/01/Film-2.mini.webp']);
+  expect(warnings).toHaveLength(2);
+  const cdn = 'https://cdn.kinowki.pl/2026/01/';
+  for (const [index, fallback] of ['Film-1th.jpg', 'Film-2.PNG'].entries()) {
+    const warning = warnings.find((line) => line.includes(cdn + 'Film-' + (index + 1) + '.mini.webp'));
+    expect(warning).toContain(cdn + fallback);
+  }
 });
 
 test('exchange keeps all film links, saves a status and updates the member count', async ({ page, api }) => {
