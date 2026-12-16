@@ -7,7 +7,6 @@ import { type ReleaseQueryDto, releaseTypeMap } from '@kinowki/shared';
 import { ReleaseApiService } from '../../core/api';
 import { FilmSummaryComponent } from '../../shared/components/film-summary/film-summary.component';
 import { ReleaseFlyersComponent } from '../../shared/components/flyer-tile/release-flyers.component';
-import { ProbabilityBadgeComponent } from '../../shared/components/probability-badge';
 import { ListErrorComponent, pagedList, trackById } from '../../shared/list';
 import { ReleaseDatePipe } from '../../shared/pipes/release-date';
 import { updateRelease } from '../../shared/utils/flyer-updates';
@@ -16,14 +15,7 @@ import { updateRelease } from '../../shared/utils/flyer-updates';
   selector: 'app-distributor-releases',
   templateUrl: './distributor-releases.component.html',
   styleUrl: './distributor-releases.component.sass',
-  imports: [
-    FilmSummaryComponent,
-    ReleaseFlyersComponent,
-    ListErrorComponent,
-    ProbabilityBadgeComponent,
-    ReleaseDatePipe,
-    TableModule,
-  ],
+  imports: [FilmSummaryComponent, ReleaseFlyersComponent, ListErrorComponent, ReleaseDatePipe, TableModule],
 })
 export class DistributorReleasesComponent {
   private readonly releases = inject(ReleaseApiService);

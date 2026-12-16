@@ -1,3 +1,5 @@
+@use '../../shared/components/film-summary/layout'
+
 :host
   display: flex
   flex-direction: column
@@ -25,15 +27,6 @@ header
     button
       display: block
 
-p-table
-  container-type: inline-size
-
-.table-row > td
-  padding-block: .4rem
-
-.no-flyer
-  opacity: .6
-
 .film-row
   display: grid
   grid-template-columns: 6.5rem minmax(0, 34%) minmax(0, 1fr)
@@ -44,19 +37,11 @@ p-table
   font-size: .875rem
   font-weight: 600
 
-@container (max-width: 660px)
-  .film-row
-    grid-template-columns: 6.5rem minmax(0, 1fr)
-    gap: .75rem
+@container release-list (max-width: 660px)
+  .date
+    color: var(--p-text-muted-color)
+    font-size: 11px
+    margin-bottom: .25rem
 
-  .flyers
-    grid-column: 1 / -1
-
-@container (max-width: 340px)
-  .film-row
-    grid-template-columns: minmax(0, 1fr)
-
-  app-film-summary
-    grid-column: 1 / -1
-    row-gap: .5rem
-    --date-alignment: left
+@include layout.table
+@include layout.release-list

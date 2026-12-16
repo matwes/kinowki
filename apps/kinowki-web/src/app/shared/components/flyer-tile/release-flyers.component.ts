@@ -32,7 +32,7 @@ import { FlyerTileComponent } from './flyer-tile.component';
           </div>
         }
       </div>
-    } @else if (details() === 'filmography') {
+    } @else if (details() !== 'film') {
       <div class="empty">
         @if (upcoming()) {
           <app-probability-badge [distributors]="item.distributors" />

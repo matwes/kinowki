@@ -29,8 +29,7 @@
     }
   </ng-template>
   <ng-template #body let-release>
-    @let passed = release.date < today;
-    <tr class="table-row" [class.no-flyer]="!release.flyers.length && passed">
+    <tr class="table-row" [class.no-flyer]="!release.flyers.length && release.date < today">
       <td>
         <div class="film-row">
           <app-film-summary [film]="release.film">
@@ -38,19 +37,7 @@
               release.date | releaseDate: 'short'
             }}</span>
           </app-film-summary>
-          <div class="flyers">
-            @if (release.flyers.length) {
-              <app-release-flyers [release]="release" (statusChanged)="page.saved($event)" />
-            } @else {
-              <span class="ml-1">
-                @if (passed) {
-                  brak ulotki
-                } @else {
-                  <app-probability-badge [distributors]="release.distributors" />
-                }
-              </span>
-            }
-          </div>
+          <app-release-flyers [release]="release" (statusChanged)="page.saved($event)" />
         </div>
       </td>
     </tr>

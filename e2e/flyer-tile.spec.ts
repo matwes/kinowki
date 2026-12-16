@@ -422,7 +422,7 @@ test('catalogue rows show the production year separately from the release date a
       await expect(page.locator('app-distributor-releases th')).toHaveCount(0);
       const date = row.locator('.date');
       await expect(date).toHaveText(release.date);
-      for (const width of [1550, 850, 375]) {
+      for (const width of [1550, 1200]) {
         await page.setViewportSize({ width, height: 900 });
         const premiere = await date.boundingBox();
         const year = await row.locator('.year').boundingBox();
@@ -433,6 +433,67 @@ test('catalogue rows show the production year separately from the release date a
     }
   }
 });
+
+for (const path of ['/premiery?r=2026&m=12', '/dystrybutorzy?dystrybutor=' + distributor._id]) {
+  test(path + ' keeps single scans and availability beside film details on phones', async ({ api, page }) => {
+    const [first, second] = releases;
+    const card = first.flyers[0];
+    const data = [
+      { ...first, film: { ...film, title: 'Rozważna i romantyczna', year: 1995 } },
+      {
+        ...second,
+        date: '2099-12-01',
+        flyers: [],
+        distributors: [{ ...distributor, pastReleasesCount: 10, flyerProbability: 70 }],
+      },
+      { ...first, date: '2099-12-02', _id: '8'.repeat(24), flyers: [card, { ...card, _id: '9'.repeat(24) }] },
+    ];
+    api.respond('GET /release', { json: { data, totalRecords: data.length } });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    const rows = page.locator('.film-row');
+    await expect(rows).toHaveCount(data.length);
+    await expect(rows.first().locator('.movie')).toContainText('1995');
+    await expect(rows.nth(1).getByRole('meter')).toHaveText('70%');
+    for (const width of [320, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const row of [rows.first(), rows.nth(1)]) {
+        const summary = await row.locator('app-film-summary').boundingBox();
+        const group = await row.locator('app-release-flyers').boundingBox();
+        if (!summary || !group) throw new Error('Missing release columns');
+        expect(group.x).toBeGreaterThanOrEqual(summary.x + summary.width);
+        expect(group.y + group.height / 2).toBeCloseTo(summary.y + summary.height / 2, 0);
+        expect(group.x + group.width).toBeLessThanOrEqual(width);
+      }
+      const scans = rows.locator('app-flyer-scans');
+      await expect(scans).toHaveCount(3);
+      const [single, left, right] = await scans.evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const { width, left, right, y } = node.getBoundingClientRect();
+          return { width, left, right, y };
+        })
+      );
+      expect(Math.min(single.width, left.width, right.width)).toBeGreaterThan(55);
+      expect(left.y).toEqual(right.y);
+      expect(left.right).toBeLessThan(right.left);
+      expect(right.right).toBeLessThanOrEqual(width);
+      if (path.startsWith('/dystrybutorzy')) {
+        const date = rows.first().locator('.date');
+        await expect(date).toBeVisible();
+        const year = rows.first().locator('.inline-year');
+        await expect(year).toBeVisible();
+        expect(await year.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeLessThanOrEqual(
+          await date.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+        );
+      } else {
+        const [prev, next] = await page
+          .locator('.releases-header > p-button button')
+          .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().top));
+        expect(prev).toEqual(next);
+      }
+    }
+  });
+}
 
 test('large flyers prioritise the note and reuse their data for both passport buttons', async ({ api, page }) => {
   const item = {
@@ -513,6 +574,26 @@ test('the passport enlarges just the first available scan and keeps the original
   await page.keyboard.press('Escape');
   await expect(preview).toBeHidden();
   await expect(panel).toBeVisible();
+});
+
+test('a short mobile passport is centered and ends just below its metadata', async ({ api, page }) => {
+  await page.setViewportSize({ width: 430, height: 900 });
+  api.respond('GET /flyer', {
+    json: { data: [{ ...flyer, releases: flyer.releases.slice(0, 1), size: sizeIds.a6 }], totalRecords: 1 },
+  });
+  await page.goto('/ulotki');
+  await page.getByRole('button', { name: 'Szczegóły ulotki' }).click();
+  const panel = page.getByRole('dialog', { name: 'Paszport ulotki' });
+  const metadata = panel.locator('app-flyer-metadata');
+  await expect(metadata).toContainText('A6');
+  const box = await panel.boundingBox();
+  const end = await metadata.boundingBox();
+  if (!box || !end) throw new Error('Missing mobile passport');
+  expect(box.y).toBeGreaterThan(24);
+  expect(box.y + box.height / 2).toBeCloseTo(450, 0);
+  expect(box.y + box.height - end.y - end.height).toBeLessThan(24);
+  await panel.getByRole('button', { name: 'Zamknij paszport' }).click();
+  await expect(panel).toBeHidden();
 });
 
 test('mobile passport scrolls under its close button and returns to the list on Back or backdrop tap', async ({

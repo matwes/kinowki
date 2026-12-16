@@ -7,7 +7,11 @@ import { FilmAttributesComponent } from './film-attributes.component';
 @Component({
   selector: 'app-film-summary',
   styleUrl: './film-summary.component.sass',
-  host: { '[class.filmography]': "layout() === 'filmography'", '[class.passport]': "layout() === 'passport'" },
+  host: {
+    '[class.row]': "layout() === 'row'",
+    '[class.filmography]': "layout() === 'filmography'",
+    '[class.passport]': "layout() === 'passport'",
+  },
   template: `
     @let movie = film();
     <div class="dates">
@@ -21,16 +25,18 @@ import { FilmAttributesComponent } from './film-attributes.component';
         <div class="release-info">{{ label }}</div>
       }
       @if (movie) {
-        @if (layout() === 'filmography') {
-          <div class="movie">
+        <div class="movie">
+          @if (layout() === 'filmography') {
             <b>{{ movie.title }}</b>
-            <span> · {{ movie.year }}</span>
-          </div>
-        } @else {
-          <a class="film-link" [routerLink]="['/film', movie._id]" [replaceUrl]="replaceUrl()">
-            <b>{{ movie.title }}</b>
-          </a>
-        }
+          } @else {
+            <a class="film-link" [routerLink]="['/film', movie._id]" [replaceUrl]="replaceUrl()">
+              <b>{{ movie.title }}</b>
+            </a>
+          }
+          @if (layout() !== 'passport') {
+            <span class="inline-year" title="Rok produkcji"> · {{ movie.year }}</span>
+          }
+        </div>
         @if (movie.originalTitle && (layout() === 'row' || movie.originalTitle !== movie.title)) {
           <div class="original">{{ movie.originalTitle }}</div>
         }

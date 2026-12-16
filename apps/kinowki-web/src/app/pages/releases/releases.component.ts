@@ -16,7 +16,6 @@ import { ReleaseApiService } from '../../core/api';
 import { trackById, ListErrorComponent, listState } from '../../shared/list';
 import { FilmSummaryComponent } from '../../shared/components/film-summary/film-summary.component';
 import { ReleaseFlyersComponent } from '../../shared/components/flyer-tile/release-flyers.component';
-import { ProbabilityBadgeComponent } from '../../shared/components/probability-badge';
 import { ReleaseDatePipe } from '../../shared/pipes/release-date';
 import { OptimusFieldDirective } from '../../shared/directives/optimus-field.directive';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
@@ -49,7 +48,6 @@ function releaseRow(release: ReleaseWithFlyersDto): ReleaseRow {
     FormField,
     ListErrorComponent,
     OptimusFieldDirective,
-    ProbabilityBadgeComponent,
     ReleaseDatePipe,
     SelectButtonModule,
     SelectModule,

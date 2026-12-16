@@ -17,7 +17,7 @@
   letter-spacing: 1px
 
   &:not(:only-child)
-    font-size: 14px
+    font-size: .875rem
 
 .release-info
   text-transform: uppercase
@@ -33,6 +33,39 @@
   color: var(--p-text-muted-color)
   font-size: .9rem
   margin-top: .15rem
+
+.inline-year
+  display: none
+
+@container release-list (max-width: 660px)
+  :host(.row)
+    grid-column: auto
+    display: block
+
+    .dates
+      text-align: left
+      gap: 0
+
+    .year
+      display: none
+
+    .inline-year
+      display: inline
+      color: var(--p-text-muted-color)
+      font-size: 11px
+      white-space: nowrap
+
+    .movie
+      font-size: 14px
+      text-wrap: balance
+
+    .release-info
+      font-size: 10px
+      letter-spacing: .06em
+      margin-bottom: .25rem
+
+    .original
+      font-size: 12px
 
 :host(.passport)
   --date-alignment: left
@@ -50,9 +83,6 @@
     margin-top: .375rem
 
 :host(.filmography)
-  .movie span
-    display: none
-
   @container (max-width: 760px)
     display: block
     grid-column: auto

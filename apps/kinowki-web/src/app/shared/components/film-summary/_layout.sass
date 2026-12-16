@@ -1,6 +1,12 @@
-@mixin rows
+@mixin table
   .table-row > td
     padding-block: .4rem
+
+  .no-flyer
+    opacity: .6
+
+@mixin rows
+  @include table
 
   .film-row
     display: grid
@@ -16,20 +22,34 @@
     .table-row:not(:hover):not(:focus-within) .admin
       opacity: 0
 
-  .no-flyer
-    opacity: .6
+@mixin release-list
+  p-table
+    container: release-list / inline-size
 
-  @media (max-width: 760px)
+  @container release-list (max-width: 660px)
+    .table-row > td
+      padding: .875rem .75rem
+
     .film-row
-      grid-template-columns: 4rem minmax(0, 1fr) auto
-      gap: .75rem
+      grid-template-columns: minmax(0, 1fr) clamp(124px, 43%, 186px)
+      gap: .75rem .5rem
 
-    .releases
-      grid-column: 1 / -1
+      &:has(.admin)
+        grid-template-columns: minmax(0, 1fr) clamp(124px, 41%, 186px) auto
 
-      &:empty
-        display: none
+      &:has(app-release-flyers.multiple)
+        grid-template-columns: minmax(0, 1fr) auto
 
     .admin
-      grid-column: 3
+      grid-column: -2
       grid-row: 1
+      --p-button-outlined-danger-border-color: transparent
+
+      &:not(:hover):not(:focus-within)
+        --p-button-outlined-danger-color: var(--p-text-muted-color)
+
+    app-release-flyers
+      width: 100%
+
+      &.multiple
+        grid-column: 1 / -1

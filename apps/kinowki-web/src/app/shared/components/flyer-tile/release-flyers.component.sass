@@ -30,6 +30,22 @@
       --card-inset: 7px
       --action-gap: 5px
 
+@container release-list (max-width: 660px)
+  .empty
+    width: 100%
+    font-size: 12px
+    text-align: center
+    color: var(--p-text-muted-color)
+
+    app-probability-badge
+      flex-direction: column
+      gap: .375rem
+
+  :host(.multiple) .tiles
+    --width: min(142px, 50%)
+    --card-inset: 7px
+    --action-gap: 5px
+
 app-distributor-badge
   margin-left: .75rem
 
