@@ -115,6 +115,7 @@ integration('Film catalogue (MongoDB)', () => {
     );
     await app.listen(0, '127.0.0.1');
     db = app.get<Connection>(getConnectionToken());
+    await db.collection('filmgroups').insertOne({ _id: group, name: 'Cykl filmowy' });
     await db
       .collection('films')
       .insertMany([...films, { _id: id(110), title: 'Solo', description: 'Hidden', year: 2025, genres: [] }]);
@@ -309,6 +310,7 @@ integration('Film catalogue (MongoDB)', () => {
   it('sorts the group and keeps anonymous statuses public', async () => {
     const { data } = await get<{ data: FilmGroupDetailsDto }>('film-group/film/' + films[0]._id, false);
     expect(reads).toBeLessThanOrEqual(4);
+    expect(data.group).toEqual({ id: group.toString(), name: 'Cykl filmowy', virtual: false });
     expect(data.films[0].year).toBe(2001);
     const flyer = data.films[19].releases[0].flyers[0];
     expect(flyer.trade).toEqual([me.toString()]);

@@ -1,71 +1,141 @@
 :host
-  overflow: hidden
-  display: flex
-  flex-direction: column
+  display: block
   height: 100%
   overflow-y: auto
+  container-type: inline-size
+  --line: color-mix(in srgb, currentColor 12%, transparent)
 
-.page
-  max-width: 90vw
-  margin: 0 auto
-  padding: 0 24px
-
-.film
+header
   display: flex
-  flex-direction: column
   align-items: center
-  border-radius: 20px
-  margin-bottom: 1rem
+  flex-wrap: wrap
+  gap: .75rem 1rem
+  padding: 1rem 1.25rem
+  background: var(--p-surface-900)
+  border-bottom: 1px solid var(--line)
 
-  &-header
-    text-align: center
+.heading
+  margin-right: auto
+  overflow-wrap: anywhere
 
-  &-header h1
-    margin: 0
-    font-size: 2.5rem
-    font-weight: 700
-    line-height: 1.1
+.years
+  padding-right: .625rem
+  border-right: 1px solid var(--p-surface-600)
+  font-weight: 600
+  font-size: .6875rem
+  letter-spacing: 1px
 
-.year
-  margin-top: 32px
-  font-size: 16px
-  opacity: .65
-  letter-spacing: 6px
-  font-weight: bold
+.stats
+  display: flex
+  flex-wrap: wrap
+  align-items: baseline
+  gap: .25rem .625rem
+  margin-bottom: .2rem
+
+h1
+  font-size: 1.4rem
+  margin: 0
+
+.stats, .progress, .empty
+  font-size: .8125rem
+
+.original, .stats, .progress, .empty
+  color: var(--p-text-muted-color)
 
 .original
-  margin-top: 8px
-  font-style: italic
-  opacity: .7
+  font-size: .9rem
+  margin-top: .15rem
+
+.progress
+  display: grid
+  grid-template-columns: 1fr auto
+  width: 9rem
+  gap: .375rem
+  align-items: baseline
+  font-variant-numeric: tabular-nums
+
+  strong
+    color: var(--p-text-color)
+    font-size: .9375rem
+
+progress
+  grid-column: 1 / -1
+  appearance: none
+  height: .25rem
+  width: 100%
+  border: none
+  border-radius: 1rem
+  overflow: hidden
+  background: var(--p-surface-700)
+
+  &::-webkit-progress-bar
+    background: transparent
+
+  &::-webkit-progress-value
+    background: var(--p-primary-color)
+
+  &::-moz-progress-bar
+    background: var(--p-primary-color)
+
+.film
+  display: grid
+  grid-template-columns: 3.75rem clamp(9rem, 17cqi, 18rem) minmax(0, 1fr)
+  align-items: center
+  gap: .75rem
+  padding-block: .5rem
+
+  & + &
+    border-top: 1px solid var(--line)
+
+  &.single
+    display: block
+    padding: 1rem .625rem
 
 .releases
-  margin-top: 40px
+  container-type: inline-size
   display: flex
-  gap: 28px
   flex-wrap: wrap
-  justify-content: center
+  gap: .625rem
 
-.release
-  display: grid
-  justify-items: start
-  align-content: start
-  min-width: 0
-  max-width: 100%
-  gap: 6px
+@container (max-width: 760px)
+  header
+    padding: .875rem
+    flex-wrap: nowrap
 
-.no-flyers
-  display: flex
-  flex-direction: column
-  align-items: center
-  justify-content: center
-  width: 100%
-  min-height: 10rem
-  gap: 0.5rem
-  color: var(--p-text-muted-color)
-  font-family: monospace
-  font-style: normal
-  letter-spacing: 0.25rem
-  font-size: 0.875rem
+  .years
+    font-size: 10px
 
-  .pi
-    font-size: 4rem
+  h1
+    font-size: 19px
+
+  .original
+    font-size: 13px
+
+  .stats, .progress
+    font-size: 11px
+
+  .progress
+    flex: 0 0 103px
+
+    strong
+      font-size: 13px
+
+  .film
+    grid-template-columns: 140px minmax(0, 1fr)
+    padding-block: .875rem
+
+    &.single
+      padding-inline: 0
+
+@container (max-width: 530px)
+  .film
+    display: block
+
+  app-film-summary
+    margin-bottom: .5rem
+
+@container (max-width: 340px)
+  .years
+    width: 100%
+    padding-right: 0
+    border: none

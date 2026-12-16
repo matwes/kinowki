@@ -78,10 +78,7 @@
             <app-film-summary [film]="film" />
             <div class="releases" role="group" aria-label="Premiery">
               @for (release of film.releases; track release._id) {
-                <app-release-flyers
-                  [release]="release"
-                  [showDetails]="true"
-                  (statusChanged)="filmsPage.saved($event)" />
+                <app-release-flyers [release]="release" details="film" (statusChanged)="filmsPage.saved($event)" />
               }
             </div>
             <div class="admin" *appVisibleTo="'admin'">

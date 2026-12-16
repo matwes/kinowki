@@ -1,7 +1,10 @@
 :host
-  display: block
-  width: min(310px, 100vw - 56px)
+  display: flex
+  flex-direction: column
+  width: min(470px, 100vw - 56px)
+  max-height: clamp(140px, var(--available-height) - 60px, 530px)
   font-size: 13px
+  font-weight: normal
   line-height: 1.4
   overflow-wrap: anywhere
   text-align: left
@@ -10,8 +13,9 @@ header
   display: flex
   align-items: center
   justify-content: space-between
+  flex: none
   margin-top: -6px
-  margin-bottom: 6px
+  margin-bottom: 8px
   color: var(--p-primary-color)
   font-size: 11px
   font-weight: 600
@@ -34,17 +38,36 @@ button
     background: var(--p-content-hover-background)
 
 .content
-  max-height: clamp(125px, 50dvh - 90px, 390px)
+  display: grid
+  grid-template-columns: 180px minmax(0, 1fr)
+  grid-auto-rows: max-content
+  align-items: start
+  align-content: start
+  gap: 14px 16px
   overflow-y: auto
   overscroll-behavior: contain
+
+app-flyer-scans.cover
+  --limit: 255px
+  justify-self: center
+  width: min(100%, var(--limit) * var(--ratio))
+  height: auto
+  aspect-ratio: var(--ratio)
 
 section
   display: grid
   grid-template-columns: minmax(0, 1fr)
   gap: 3px
-  border-bottom: 1px solid var(--p-content-border-color)
-  margin-bottom: 10px
-  padding-bottom: 10px
+
+section + section, app-flyer-metadata
+  border-top: 1px solid var(--p-content-border-color)
+  padding-top: 12px
+
+section + section
+  margin-top: 12px
+
+app-flyer-metadata
+  grid-column: 1 / -1
 
 .detail
   display: grid
@@ -64,3 +87,40 @@ section
 .muted, .pi
   color: var(--p-text-muted-color)
   font-weight: 400
+
+:host(.modal)
+  width: 100%
+  height: 100%
+  max-height: none
+  font-size: 14px
+
+  header
+    margin: 0
+    padding: 4px 16px
+    border-bottom: 1px solid var(--p-content-border-color)
+    font-size: 12px
+
+  button
+    width: 44px
+    height: 44px
+    margin-right: -10px
+
+    .pi
+      font-size: 16px
+
+  .content
+    flex: 1
+    grid-template-columns: minmax(0, 1fr)
+    gap: 18px
+    padding: 16px
+
+  .cover
+    --limit: min(48dvh, 500px)
+    max-width: 360px
+
+  @media (orientation: landscape) and (max-height: 500px)
+    .content
+      grid-template-columns: minmax(0, 38%) minmax(0, 1fr)
+
+    .cover
+      --limit: calc(100dvh - 120px)

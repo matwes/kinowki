@@ -1,14 +1,14 @@
 <form [attr.inert]="dialog.saving() ? '' : null" [formRoot]="form">
   <div class="formgrid grid m-2">
-    <div class="field col-10">
-      <p-iftalabel>
+    <div class="field col-12 flex align-items-center gap-3">
+      <p-iftalabel class="flex-1 min-w-0">
         <app-release-search #releases [formField]="form.releases" [initial]="initial" />
         <label for="releases">Premiery</label>
       </p-iftalabel>
-    </div>
-    <div class="field-checkbox col-2">
-      <p-checkbox inputId="flyer-highlight" [formField]="form.highlight" appendTo="body" [binary]="true" />
-      <label for="flyer-highlight">Highlight</label>
+      <div class="field-checkbox mb-0">
+        <p-checkbox inputId="flyer-highlight" [formField]="form.highlight" appendTo="body" [binary]="true" />
+        <label for="flyer-highlight">Highlight</label>
+      </div>
     </div>
     <div class="field col-4">
       <p-iftalabel>
@@ -84,13 +84,11 @@
         <label for="tags">Tagi</label>
       </p-iftalabel>
     </div>
-    <div class="field col-5">
-      <p-iftalabel>
+    <div class="field col-6 flex align-items-center gap-3">
+      <p-iftalabel class="flex-1 min-w-0">
         <input pInputText fluid id="note" [formField]="form.note" />
         <label for="note">Notka</label>
       </p-iftalabel>
-    </div>
-    <div class="field col-1 align-self-center">
       <p-button
         type="button"
         icon="pi pi-circle-off"

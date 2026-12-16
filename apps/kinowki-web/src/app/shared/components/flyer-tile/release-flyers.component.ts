@@ -1,31 +1,43 @@
+import { formatDate } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
 
-import type { FilmReleaseDto, MediumFlyerDto, ReleaseWithFlyersDto, SavedFlyerStatusDto } from '@kinowki/shared';
+import type { FilmReleaseDto, ReleaseWithFlyersDto, SavedFlyerStatusDto } from '@kinowki/shared';
 import { DistributorBadgeComponent } from '../distributor-badge';
+import { FlyerProbabilityComponent, ProbabilityBadgeComponent } from '../probability-badge';
 import { FlyerTileComponent } from './flyer-tile.component';
 
 @Component({
   selector: 'app-release-flyers',
-  imports: [DistributorBadgeComponent, FlyerTileComponent],
+  imports: [DistributorBadgeComponent, FlyerTileComponent, FlyerProbabilityComponent, ProbabilityBadgeComponent],
   host: {
-    '[style.--count]': 'items().length',
-    '[class.small]': '!film()',
-    '[class.with-details]': 'showDetails()',
-    '[class.multiple]': 'items().length > 1',
+    '[style.--count]': 'release().flyers.length',
+    '[class.film]': "details() === 'film'",
+    '[class.filmography]': "details() === 'filmography'",
+    '[class.multiple]': 'release().flyers.length > 1',
   },
   template: `
-    @if (showDetails()) {
-      <app-distributor-badge [release]="release()" [stacked]="true" />
+    @let item = release();
+    @if (details() !== 'none') {
+      <app-distributor-badge [release]="item" [filmography]="details() === 'filmography'">
+        @if (details() === 'film' && !item.flyers.length && upcoming()) {
+          <app-flyer-probability [source]="{ recent: item.distributors }" />
+        }
+      </app-distributor-badge>
     }
-    @if (items().length) {
+    @if (item.flyers.length) {
       <div class="tiles">
-        @for (flyer of items(); track flyer._id) {
+        @for (flyer of item.flyers; track flyer._id) {
           <div class="slot">
-            <app-flyer-tile
-              [size]="film() ? 'medium' : 'small'"
-              [flyer]="flyer"
-              (statusChanged)="statusChanged.emit($event)" />
+            <app-flyer-tile size="small" [flyer]="flyer" (statusChanged)="statusChanged.emit($event)" />
           </div>
+        }
+      </div>
+    } @else if (details() === 'filmography') {
+      <div class="empty">
+        @if (upcoming()) {
+          <app-probability-badge [distributors]="item.distributors" />
+        } @else {
+          brak ulotki
         }
       </div>
     }
@@ -34,13 +46,7 @@ import { FlyerTileComponent } from './flyer-tile.component';
 })
 export class ReleaseFlyersComponent {
   readonly release = input.required<FilmReleaseDto | ReleaseWithFlyersDto>();
-  readonly showDetails = input(false);
-  readonly film = input<MediumFlyerDto['film']>();
+  readonly details = input<'none' | 'film' | 'filmography'>('none');
   readonly statusChanged = output<SavedFlyerStatusDto>();
-
-  readonly items = computed(() => {
-    const { flyers, date } = this.release();
-    const film = this.film();
-    return film ? flyers.map((flyer): MediumFlyerDto => ({ ...flyer, film, sortDate: date })) : flyers;
-  });
+  readonly upcoming = computed(() => this.release().date >= formatDate(new Date(), 'yyyy-MM-dd', 'pl'));
 }

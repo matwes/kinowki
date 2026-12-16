@@ -196,10 +196,7 @@ test('exchange fits 18 flyers in three rows at Full HD and paginates without gap
   ]);
 });
 
-test('the same small flyer shares its passport across releases and links to the medium group view', async ({
-  page,
-  api,
-}) => {
+test('the same small flyer shares its passport across releases and links to the filmography', async ({ page, api }) => {
   await page.goto('/premiery?r=2026&m=12');
   const tiles = page.locator('app-flyer-tile.small');
   await expect(tiles).toHaveCount(2);
@@ -215,8 +212,9 @@ test('the same small flyer shares its passport across releases and links to the 
   await tiles.first().getByRole('button', { name: 'Szczegóły ulotki' }).click();
   await panel.locator('.film-link').first().click();
   await expect(page).toHaveURL('/film/' + film._id);
-  await expect(page.locator('app-flyer-tile .title')).toHaveText([film.title, film.title]);
-  await expect(page.locator('app-flyer-tile time')).toHaveText(['2026-12-01', '2026-12-02']);
+  await expect(page.locator('app-film h1')).toHaveText(film.title);
+  await expect(page.locator('app-release-flyers time')).toHaveText(['2026-12-01', '2026-12-02']);
+  await expect(tiles).toHaveCount(2);
   expect(api.calls(passportUrl)).toHaveLength(1);
 });
 
@@ -487,5 +485,76 @@ test('large flyers prioritise the note and reuse their data for both passport bu
   await expect(row.getByText(item.kindNote)).toBeVisible();
   await page.setViewportSize({ width: 375, height: 800 });
   await expect(more).toHaveText('+1');
+  expect(api.calls(passportUrl)).toHaveLength(0);
+});
+
+test('the passport enlarges just the first available scan and keeps the original for zoom', async ({ api, page }) => {
+  const images = [
+    { original: 'blank' },
+    { original: '/cover.jpg', thumbnail: '/cover-thumb.jpg' },
+    { original: '/other.jpg' },
+  ];
+  const release = releases[0];
+  const item = { ...release, flyers: [{ ...release.flyers[0], images }] };
+  api.respond('GET /release', { json: { data: [item], totalRecords: 1 } });
+  await page.goto('/premiery?r=2026&m=12');
+  await page.getByRole('button', { name: 'Szczegóły ulotki' }).click();
+  const panel = page.getByRole('dialog', { name: 'Paszport ulotki' });
+  const image = panel.getByAltText('skan ulotki');
+  await expect(image).toHaveCount(1);
+  await expect(image).toHaveAttribute('src', /\/cover-thumb.jpg$/);
+  await expect.poll(() => image.evaluate((node) => node.clientWidth)).toBeGreaterThanOrEqual(175);
+  await panel.locator('app-flyer-scans button').first().click();
+  const preview = panel.getByRole('dialog');
+  await expect(preview.locator('img')).toHaveAttribute('src', /\/cover.jpg$/);
+  await expect.poll(() => preview.evaluate((node) => node.clientWidth)).toEqual(page.viewportSize()?.width);
+  await expect(preview.getByRole('button').last()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(preview).toBeHidden();
+  await expect(panel).toBeVisible();
+});
+
+test('mobile passport scrolls under its close button and returns to the list on Back or backdrop tap', async ({
+  api,
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  api.respond(passportUrl, { json: { data: details } });
+  await page.goto(exchangeUrl);
+  const trigger = page.getByRole('button', { name: 'Szczegóły ulotki' });
+  const panel = page.getByRole('dialog', { name: 'Paszport ulotki' });
+  const close = panel.getByRole('button', { name: 'Zamknij paszport' });
+  await trigger.click();
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText(note);
+  await expect(close).toBeFocused();
+  const cover = await panel.getByAltText('skan ulotki').boundingBox();
+  const title = await panel.locator('.film-link').first().boundingBox();
+  if (!cover || !title) throw new Error('Missing passport scan or title');
+  expect(cover.y + cover.height).toBeLessThan(title.y);
+  const before = await close.boundingBox();
+  await panel.getByText(note).scrollIntoViewIfNeeded();
+  await expect(panel.getByText(note)).toBeInViewport();
+  expect(await close.boundingBox()).toEqual(before);
+  await page.goBack();
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(exchangeUrl);
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(panel).toBeVisible();
+  await page.mouse.click(5, 5);
+  await expect(panel).toBeHidden();
+  await expect(trigger).toBeFocused();
+  expect(api.calls(passportUrl)).toHaveLength(1);
+  expect(api.calls('GET /user-flyer')).toHaveLength(1);
+});
+
+test('a flyer without a scan keeps the passport and metadata available', async ({ api, page }) => {
+  api.respond('GET /flyer', { json: { data: [{ ...flyer, images: [], note }], totalRecords: 1 } });
+  await page.goto('/ulotki');
+  await page.getByRole('button', { name: 'Szczegóły ulotki' }).click();
+  const panel = page.getByRole('dialog', { name: 'Paszport ulotki' });
+  await expect(panel.getByText('brak skanów')).toBeVisible();
+  await expect(panel.getByText(note)).toBeVisible();
   expect(api.calls(passportUrl)).toHaveLength(0);
 });

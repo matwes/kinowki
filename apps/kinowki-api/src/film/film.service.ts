@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import type { FilterQuery, Model, PipelineStage, Types } from 'mongoose';
+import { type FilterQuery, type Model, type PipelineStage, Types } from 'mongoose';
 
 import type { CatalogFilmDto, FilmQueryDto, PageDto, PageParams, SaveFilmDto, UpdateFilmDto } from '@kinowki/shared';
 
@@ -95,10 +95,16 @@ export class FilmService {
     return { ...result, data: result.data.map(toCatalogFilm) };
   }
 
-  async catalogFilm(id: string) {
-    const film = await this.model.findById(id, fields).lean<CatalogFilmRow>().exec();
-    if (!film) throw new NotFoundException(`film #${id} not found`);
-    return toCatalogFilm(film);
+  async filmWithGroupName(id: string) {
+    const [row] = await this.model
+      .aggregate<CatalogFilmRow & { groupName?: string }>([
+        { $match: { _id: new Types.ObjectId(id) } },
+        { $lookup: { from: 'filmgroups', localField: 'group', foreignField: '_id', as: 'groups' } },
+        { $project: { ...fields, groupName: { $first: '$groups.name' } } },
+      ])
+      .exec();
+    if (!row) throw new NotFoundException(`film #${id} not found`);
+    return { film: toCatalogFilm(row), groupName: row.groupName };
   }
 
   async forGroup(id: string) {

@@ -1,21 +1,14 @@
 @use 'grid'
 
 :host
-  display: block
-  width: calc(var(--count) * 166px)
   max-width: 100%
   min-width: 0
-
-.tiles
-  @include grid.tiles
-
-:host(.small)
   display: flex
   align-items: center
   width: fit-content
   gap: .75rem
 
-  &:has(.tiles)
+  &:has(.tiles), &.filmography
     border-radius: .45rem
     background: color-mix(in srgb, currentColor 4%, transparent)
 
@@ -23,6 +16,7 @@
       background: color-mix(in srgb, currentColor 7%, transparent)
 
   .tiles
+    @include grid.tiles
     @include grid.small
     --width: 164px
     --action-gap: 8px
@@ -43,8 +37,39 @@ app-distributor-badge
     width: clamp(112px, 18.5cqi, 154px)
     flex-shrink: 0
 
+:host(.filmography)
+  gap: 0
+  background: color-mix(in srgb, var(--p-surface-800) 85%, transparent)
+
+  app-distributor-badge
+    margin: 0
+    padding: .5rem .75rem
+    width: clamp(8.25rem, 16cqi, 9.5rem)
+    font-size: .8125rem
+
+  .tiles
+    border-left: 1px solid var(--grid-line)
+    --width: 148px
+    --card-inset: 7px
+    --action-gap: 5px
+    width: calc(var(--count) * 156px + 1px)
+
+  .empty
+    color: var(--p-text-muted-color)
+    padding: .5rem .75rem
+    font-size: .8125rem
+
+@mixin stacked
+  flex-direction: column
+  align-items: start
+
+  .tiles
+    width: 100%
+    --width: min(142px, 50%)
+    border-left: none
+
 @container (max-width: 440px)
-  :host(.with-details)
+  :host(.film)
     width: 100%
     gap: .5rem
 
@@ -58,14 +83,37 @@ app-distributor-badge
       min-width: min(144px, 55%)
 
     &.multiple
-      flex-direction: column
-      align-items: start
+      @include stacked
       gap: .25rem
 
       app-distributor-badge
         width: auto
         max-width: calc(100% - .5rem)
 
-      .tiles
-        width: 100%
-        --width: min(142px, 50%)
+@container (max-width: 530px)
+  :host(.filmography)
+    width: 100%
+    gap: 0
+
+    app-distributor-badge
+      width: auto
+      flex: 1
+      font-size: 11px
+
+    .empty
+      max-width: 57%
+      font-size: 11px
+
+    .tiles
+      width: min(50%, 166px)
+      min-width: 0
+
+    &.multiple
+      @include stacked
+
+      app-distributor-badge
+        flex-direction: row
+        align-items: baseline
+        flex-wrap: wrap
+        gap: .25rem .625rem
+        padding-bottom: .25rem

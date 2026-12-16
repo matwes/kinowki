@@ -1,34 +1,44 @@
-<div class="page">
-  @if (films.state().error; as error) {
-    <app-list-error [message]="error" (retry)="films.reload()" />
-  }
-  @for (film of films.state().data; track film._id) {
-    <section class="film">
-      <header class="film-header">
-        <div class="year">- {{ film.year }} -</div>
-        <h1>{{ film.title }}</h1>
-        @if (film.originalTitle) {
-          <div class="original">
-            {{ film.originalTitle }}
-          </div>
+@if (error(); as message) {
+  <app-list-error [message]="message" (retry)="group.reload()" />
+} @else if (filmography(); as series) {
+  <header>
+    <div class="heading">
+      <div class="stats">
+        <span class="years">{{ series.years }}</span>
+        <span>
+          {{ series.films.length | i18nPlural: filmLabels }} · {{ series.releases | i18nPlural: releaseLabels }} ·
+          {{ series.flyers | i18nPlural: flyerLabels }}
+        </span>
+      </div>
+      <h1>{{ series.title }}</h1>
+      @if (series.single; as movie) {
+        @if (movie.originalTitle && movie.originalTitle !== movie.title) {
+          <div class="original">{{ movie.originalTitle }}</div>
         }
-        <app-film-attributes class="justify-content-center" [film]="film" />
-      </header>
-      <div class="releases">
-        @for (release of film.releases; track release._id) {
-          <section class="release">
-            <app-distributor-badge [release]="release" class="distributor-badge" />
-            @if (release.flyers.length) {
-              <app-release-flyers [release]="release" [film]="film" (statusChanged)="films.saved($event)" />
-            } @else {
-              <div class="no-flyers">
-                <i class="pi pi-times"></i>
-                brak ulotek
-              </div>
-            }
-          </section>
+        <app-film-attributes [film]="movie" />
+      }
+    </div>
+    @if (series.flyers) {
+      <div class="progress" *appVisibleTo="'member'">
+        <span>Posiadam</span><strong>{{ series.owned }} / {{ series.flyers }}</strong>
+        <progress aria-label="Posiadane ulotki" [value]="series.owned" [max]="series.flyers"></progress>
+      </div>
+    }
+  </header>
+  @for (movie of series.films; track movie._id) {
+    <section class="film" [class.single]="series.single" [attr.aria-label]="movie.title">
+      @if (!series.single) {
+        <app-film-summary layout="filmography" [film]="movie" />
+      }
+      <div class="releases" role="group" aria-label="Premiery">
+        @for (release of movie.releases; track release._id) {
+          <app-release-flyers details="filmography" [release]="release" (statusChanged)="saved($event)" />
+        } @empty {
+          <span class="empty">Brak premier</span>
         }
       </div>
     </section>
   }
-</div>
+} @else if (!group.isLoading()) {
+  <p>Brak filmów w grupie</p>
+}

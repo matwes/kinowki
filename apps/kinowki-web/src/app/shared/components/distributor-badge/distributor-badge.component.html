@@ -1,26 +1,11 @@
 @let item = release();
-@let distributorName = name();
-
-<div class="badge" [class.stacked]="stacked()">
-  @if (!stacked()) {
-    <i class="mr-2" [class]="item.releaseType | releaseTypeIcon"></i>
-  }
-  <time class="badge-date" [title]="releaseTypes[item.releaseType]" [attr.datetime]="item.date | releaseDate: 'short'">
-    {{ item.date | releaseDate: (stacked() ? 'full' : 'short') }}
-  </time>
-  @if (distributorName) {
-    @if (!stacked()) {
-      <span> | </span>
-    }
-    <span class="badge-name">{{ distributorName }}</span>
-  }
-  @if (item.note; as note) {
-    @if (!stacked()) {
-      <span> | </span>
-    }
-    <i class="badge-note">{{ note }}</i>
-  }
-  @if (showProbability()) {
-    <app-flyer-probability [source]="{ recent: item.distributors }" />
-  }
-</div>
+<time class="badge-date" [title]="releaseTypes[item.releaseType]" [attr.datetime]="item.date | releaseDate: 'short'">
+  {{ item.date | releaseDate: (filmography() ? 'short' : 'full') }}
+</time>
+@if (name(); as distributorName) {
+  <span class="badge-name">{{ distributorName }}</span>
+}
+@if (note(); as description) {
+  <span class="badge-note">{{ description }}</span>
+}
+<ng-content />

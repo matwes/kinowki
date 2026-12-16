@@ -63,7 +63,7 @@ class Api {
           },
         };
       case 'GET /film-group/film/' + film._id:
-        return { json: { data: { films: [film] } } };
+        return { json: { data: { group: { id: film._id, name: film.title, virtual: true }, films: [film] } } };
       case 'GET /flyer/' + flyer._id + '/passport':
         return { json: { data: passport } };
       case 'GET /user-flyer':

@@ -1,20 +1,4 @@
 :host
-  display: inline-flex
-  min-width: 0
-
-.badge:not(.stacked)
-  display: flex
-  flex-wrap: wrap
-  align-items: center
-  column-gap: .5rem
-  font-size: .9375rem
-  font-weight: bold
-  padding: 0.25rem 0.5rem
-  border-radius: 0.25rem
-  background-color: var(--p-surface-800)
-  color: var(--p-tag-secondary-color)
-
-.badge.stacked
   display: flex
   flex-direction: column
   align-items: start
@@ -25,17 +9,15 @@
   line-height: 1.3
   font-weight: 400
   color: var(--p-text-color)
-  background: transparent
-  padding: 0
 
-  .badge-date
-    font-weight: 600
-    font-variant-numeric: tabular-nums
+.badge-date
+  font-weight: 600
+  font-size: max(12px, 1em)
+  font-variant-numeric: tabular-nums
 
-  .badge-name
-    opacity: .85
+.badge-name
+  opacity: .85
 
-  .badge-note
-    color: var(--p-text-muted-color)
-    font-size: .8rem
-    font-style: normal
+.badge-note
+  color: var(--p-text-muted-color)
+  font-size: max(11px, .8rem)

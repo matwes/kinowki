@@ -1,33 +1,55 @@
-import { afterRenderEffect, Component, computed, ElementRef, inject, input, output, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Popover } from '@openng/optimus-ui/popover';
 import { of } from 'rxjs';
 
-import { type FlyerPassportDto, releaseTypeMap } from '@kinowki/shared';
+import { type FlyerDto, type SmallFlyerDto, releaseTypeMap } from '@kinowki/shared';
 import { FlyerApiService } from '../../../core/api/flyer-api.service';
 import { apiErrorMessage } from '../../../core/errors/api-error';
 import { ListErrorComponent } from '../../list/list-error.component';
 import { ReleaseDatePipe } from '../../pipes/release-date';
 import { FilmSummaryComponent } from '../film-summary/film-summary.component';
+import { FlyerScansComponent } from '../flyer-scans/flyer-scans.component';
 import { FlyerMetadataComponent } from './flyer-metadata.component';
+
+export type PassportSource = Pick<SmallFlyerDto, '_id' | 'images'> | FlyerDto;
 
 @Component({
   selector: 'app-flyer-passport-details',
   templateUrl: './flyer-passport-details.component.html',
   styleUrl: './flyer-passport-details.component.sass',
-  imports: [FilmSummaryComponent, FlyerMetadataComponent, ListErrorComponent, ReleaseDatePipe],
+  host: { '[class.modal]': 'modal' },
+  imports: [FilmSummaryComponent, FlyerScansComponent, FlyerMetadataComponent, ListErrorComponent, ReleaseDatePipe],
 })
 export class FlyerPassportDetailsComponent {
   private readonly api = inject(FlyerApiService);
-  private readonly panel = inject(Popover);
+  private readonly panel = inject(Popover, { optional: true });
   private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('closeButton');
 
-  readonly flyer = input.required<string | FlyerPassportDto>();
+  readonly flyer = input.required<PassportSource>();
   readonly closeRequested = output<void>();
 
+  readonly modal = !this.panel;
   readonly releaseTypes = releaseTypeMap;
+  readonly cover = computed(() => {
+    const scan = this.flyer().images.find(({ original }) => original && original !== 'blank');
+    return scan ? [scan] : [];
+  });
   readonly passport = rxResource({
-    params: this.flyer,
+    params: () => {
+      const flyer = this.flyer();
+      return 'kind' in flyer ? flyer : flyer._id;
+    },
     stream: ({ params }) => (typeof params === 'string' ? this.api.getPassport(params) : of(params)),
   });
   readonly error = computed(() => {
@@ -35,14 +57,20 @@ export class FlyerPassportDetailsComponent {
     return error && apiErrorMessage(error, 'Nie udało się pobrać szczegółów ulotki.');
   });
 
-  focusClose() {
-    this.closeButton().nativeElement.focus({ preventScroll: true });
+  constructor() {
+    const panel = this.panel;
+    if (!panel) return;
+    const host = inject<ElementRef<HTMLElement>>(ElementRef);
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      // Both the release details and the scan's natural aspect ratio arrive asynchronously.
+      const observer = new ResizeObserver(() => panel.align());
+      observer.observe(host.nativeElement);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
   }
 
-  constructor() {
-    // The full content can be taller than the loading state and flip the panel above its trigger.
-    afterRenderEffect(() => {
-      if (!this.passport.isLoading()) this.panel.align();
-    });
+  focusClose() {
+    this.closeButton().nativeElement.focus({ preventScroll: true });
   }
 }

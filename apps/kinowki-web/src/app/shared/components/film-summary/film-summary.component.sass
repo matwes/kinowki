@@ -48,3 +48,35 @@
 
   .attributes
     margin-top: .375rem
+
+:host(.filmography)
+  .movie span
+    display: none
+
+  @container (max-width: 760px)
+    display: block
+    grid-column: auto
+
+    .dates
+      display: none
+
+    .movie
+      font-size: 15px
+
+      span
+        display: inline
+        font-size: 12px
+        color: var(--p-text-muted-color)
+
+  @container (max-width: 530px)
+    .film-info
+      display: flex
+      align-items: center
+      flex-wrap: wrap
+      gap: .5rem
+
+    .original
+      display: none
+
+    .attributes
+      margin: 0 0 0 auto

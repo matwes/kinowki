@@ -37,12 +37,12 @@ export class FilmGroupService {
   }
 
   async forFilm(id: string, userId?: string): Promise<FilmGroupDetailsDto> {
-    const film = await this.filmService.catalogFilm(id);
+    const { film, groupName } = await this.filmService.filmWithGroupName(id);
     const group = film.group;
     const members = group ? await this.filmService.forGroup(group) : [film];
     const films = await this.catalog.withReleases(members, userId);
     films.sort((a, b) => a.year - b.year || (a.releases[0]?.date ?? '').localeCompare(b.releases[0]?.date ?? ''));
-    return { group: { id: group ?? film._id, name: group ? 'collection' : film.title, virtual: !group }, films };
+    return { group: { id: group ?? film._id, name: groupName ?? film.title, virtual: !group }, films };
   }
 
   getPage(page: NamedQueryDto) {

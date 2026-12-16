@@ -130,6 +130,37 @@ function options(count: number) {
   }));
 }
 
+test('adding a flyer keeps selected releases and tags fully visible', async ({ page, api }) => {
+  const data = options(2);
+  data[1].film.title = 'Nowy film z bardzo długim tytułem, który zawija się na mniejszych ekranach';
+  api.respond('GET /release/options', { json: { data, totalRecords: data.length } });
+  await page.goto('/ulotki');
+  await page.getByRole('button', { name: 'Dodaj ulotkę' }).click();
+  const dialog = page.locator('app-flyer-dialog');
+  const releases = dialog.locator('#releases');
+  const chips = releases.locator('.p-chip');
+  await releases.click();
+  const search = await searchReleases(page, 'Nowy');
+  await page.getByRole('option', { name: data[0].film.title }).click();
+  await expect(chips).toBeInViewport({ ratio: 1 });
+  await page.getByRole('option', { name: data[1].film.title }).click();
+  await search.press('Escape');
+  await expect(search).toBeHidden();
+
+  await dialog.locator('#tags').click();
+  await page.getByRole('option', { name: 'Festiwal' }).click();
+  await search.press('Escape');
+  await expect(search).toBeHidden();
+  const tags = dialog.locator('#tags .p-multiselect-label');
+  await expect(tags).toHaveText('Festiwal');
+  await expect(tags).toBeInViewport({ ratio: 1 });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(chips).toHaveCount(2);
+  for (const chip of await chips.all()) await expect(chip).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByText('Highlight')).toBeInViewport({ ratio: 1 });
+});
+
 test('large release searches keep previous selections and block oversized select-all', async ({ page, api }) => {
   const dialog = await editFlyer(page);
   const data = options(50);

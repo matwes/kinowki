@@ -11,6 +11,7 @@ import { flyerImage } from '../../utils/flyer-image';
   styleUrl: './flyer-scans.component.sass',
   host: {
     '[class.large]': "size() === 'large'",
+    '[style.--ratio]': "size() === 'passport' ? (aspectRatio() ?? 105 / 148) : null",
     '[class.single]': 'scans().length === 1',
     '[class.horizontal]': 'horizontal()',
   },
@@ -18,7 +19,7 @@ import { flyerImage } from '../../utils/flyer-image';
 })
 export class FlyerScansComponent {
   readonly images = input.required<ImageDto[]>();
-  readonly size = input.required<'small' | 'medium' | 'large'>();
+  readonly size = input.required<'small' | 'medium' | 'large' | 'passport'>();
   readonly orientation = input<FlyerOrientation | null>();
   readonly scans = computed(() => this.images().map(flyerImage));
 

@@ -1,5 +1,11 @@
-:host ::ng-deep .p-multiselect
-  height: 3.25rem
+:host ::ng-deep app-release-search
+  .p-multiselect-label:has(.p-chip)
+    padding-block: 1.3125rem .1875rem
+    flex-wrap: wrap
 
-  > .p-multiselect-label-container
-    padding-top: 0.875rem
+  .p-multiselect-chip
+    white-space: normal
+    overflow-wrap: anywhere
+
+  .p-chip-remove-icon
+    flex-shrink: 0

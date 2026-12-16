@@ -7,7 +7,7 @@ import { FilmAttributesComponent } from './film-attributes.component';
 @Component({
   selector: 'app-film-summary',
   styleUrl: './film-summary.component.sass',
-  host: { '[class.passport]': "layout() === 'passport'" },
+  host: { '[class.filmography]': "layout() === 'filmography'", '[class.passport]': "layout() === 'passport'" },
   template: `
     @let movie = film();
     <div class="dates">
@@ -21,9 +21,16 @@ import { FilmAttributesComponent } from './film-attributes.component';
         <div class="release-info">{{ label }}</div>
       }
       @if (movie) {
-        <a class="film-link" [routerLink]="['/film', movie._id]">
-          <b>{{ movie.title }}</b>
-        </a>
+        @if (layout() === 'filmography') {
+          <div class="movie">
+            <b>{{ movie.title }}</b>
+            <span> · {{ movie.year }}</span>
+          </div>
+        } @else {
+          <a class="film-link" [routerLink]="['/film', movie._id]" [replaceUrl]="replaceUrl()">
+            <b>{{ movie.title }}</b>
+          </a>
+        }
         @if (movie.originalTitle && (layout() === 'row' || movie.originalTitle !== movie.title)) {
           <div class="original">{{ movie.originalTitle }}</div>
         }
@@ -37,6 +44,7 @@ import { FilmAttributesComponent } from './film-attributes.component';
 })
 export class FilmSummaryComponent {
   readonly film = input.required<FilmSummaryDto | null>();
-  readonly layout = input<'row' | 'passport'>('row');
+  readonly layout = input<'row' | 'passport' | 'filmography'>('row');
   readonly info = input<string>();
+  readonly replaceUrl = input(false);
 }
