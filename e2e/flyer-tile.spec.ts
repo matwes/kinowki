@@ -38,7 +38,8 @@ for (const collection of [true, false]) {
     const button = triggers.first();
     const panel = page.getByRole('dialog', { name: 'Paszport ulotki' });
     await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await expect(button.locator('time')).toHaveText('2026-12-01');
+    await expect(tiles.first().locator('.details time')).toHaveText('2026-12-01');
+    await expect(button.locator('time')).toHaveCount(0);
 
     const positionsOfDates = () =>
       tiles.evaluateAll((elements) =>
@@ -73,6 +74,57 @@ for (const collection of [true, false]) {
     expect(api.calls(endpoint)).toHaveLength(1);
   });
 }
+
+test('medium flyers align dates below titles and keep the owner count between status and passport', async ({
+  api,
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  const data = ['Kino', 'Niesamowite przygody skarpetek. Do roboty!'].map((title, index) => ({
+    ...offer,
+    _id: String(index).repeat(24),
+    film: { _id: film._id, title },
+    filterName: title,
+    sortName: title,
+    have: Array.from({ length: 10 }, (_, i) => String(i)),
+    trade: [partner._id, user._id],
+  }));
+  api.respond('GET /flyer/collection', { json: { data, totalRecords: data.length } });
+  await page.goto('/kolekcja?r=2026');
+  const tiles = page.locator('app-flyer-tile');
+  await expect(tiles).toHaveCount(2);
+  await expect(tiles.first().locator('.users')).toHaveText('12');
+  const dates = await tiles.evaluateAll((nodes) =>
+    nodes.map((tile) => {
+      const bounds = tile.getBoundingClientRect();
+      const box = (selector: string) => {
+        const element = tile.querySelector(selector);
+        if (!element) throw new Error('Missing ' + selector);
+        return element.getBoundingClientRect();
+      };
+      const date = box('time');
+      const scans = box('.scans');
+      const status = box('app-user-flyer-status-button button');
+      const owners = box('.users');
+      const info = box('app-flyer-passport button');
+      const center = bounds.left + bounds.width / 2;
+      return {
+        top: date.top,
+        betweenTitleAndScans: box('.title').bottom <= date.top && date.bottom <= scans.top,
+        dateOffset: date.left + date.width / 2 - center,
+        ownersOffset: owners.left + owners.width / 2 - center,
+        ordered: status.right <= owners.left && owners.right <= info.left && info.right <= bounds.right,
+      };
+    })
+  );
+  expect(dates[0].top).toEqual(dates[1].top);
+  for (const date of dates) {
+    expect(date.betweenTitleAndScans).toBe(true);
+    expect(date.dateOffset).toBeCloseTo(0, 0);
+    expect(date.ownersOffset).toBeCloseTo(0, 0);
+    expect(date.ordered).toBe(true);
+  }
+});
 
 test('exchange keeps all film links, saves a status and updates the member count', async ({ page, api }) => {
   const payload = { flyer: flyer._id, status: UserFlyerStatus.TRADE };
@@ -302,6 +354,10 @@ test('release scans stay together with equal controls on the right and extra spa
   await page.goto('/premiery?r=2026&m=12');
   const tiles = page.locator('app-flyer-tile.small');
   await expect(tiles).toHaveCount(3);
+  const actions = tiles.nth(1).locator('.actions button');
+  await expect(actions.nth(0)).toHaveAttribute('aria-label', 'Zmień status ulotki');
+  await expect(actions.nth(1)).toHaveAttribute('aria-label', 'Pokaż użytkowników według statusu');
+  await expect(actions.nth(2)).toHaveAttribute('aria-label', 'Szczegóły ulotki');
   const counter = tiles.nth(1).locator('.users');
   await counter.hover();
   await expect(counter).toHaveText('12');

@@ -6,7 +6,7 @@
     <div class="relative" [style.--ratio]="size() === 'large' ? aspectRatio() : null">
       <p-image [previewImageSrc]="scan.original" [preview]="true">
         <ng-template #image>
-          @if (!measure()) {
+          @if (src !== ratioSource()) {
             <img [src]="src" alt="skan ulotki" loading="lazy" decoding="async" />
           } @else {
             <img
@@ -15,17 +15,12 @@
               alt="skan ulotki"
               loading="lazy"
               decoding="async"
-              (load)="loaded(src, scanImage)" />
+              (load)="setAspectRatio(scanImage)" />
           }
         </ng-template>
       </p-image>
-      @if (size() === 'large') {
-        @if (scan.thumbnail) {
-          <div class="quality-badge">HQ</div>
-        }
-        @if (isAdmin() && sizes()[src]; as size) {
-          <div class="size-badge">{{ size.width }}×{{ size.height }}</div>
-        }
+      @if (size() === 'large' && scan.thumbnail) {
+        <div class="quality-badge">HQ</div>
       }
     </div>
   }

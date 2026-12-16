@@ -59,7 +59,7 @@ export class FlyerTileComponent {
   });
   readonly date = computed(() => {
     const item = this.flyer();
-    if (this.size() === 'small' || !('sortDate' in item)) return null;
+    if (!('sortDate' in item)) return null;
     return 'releases' in item ? (item.releases[0]?.date ?? item.sortDate) : item.sortDate;
   });
 }

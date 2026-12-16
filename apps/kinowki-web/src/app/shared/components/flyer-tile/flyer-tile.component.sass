@@ -19,10 +19,12 @@
 
 .details
   display: grid
-  align-content: center
+  grid-template-rows: 1fr auto
+  align-items: center
+  gap: 2px
   text-align: center
   padding-inline: 6px
-  padding-bottom: 5px
+  padding-bottom: 6px
   height: var(--details-height)
 
 .title
@@ -36,7 +38,15 @@
   line-height: 15px
   text-wrap: balance
 
+time
+  justify-self: center
+  color: var(--p-text-muted-color)
+  font-size: 11px
+  line-height: 14px
+  font-variant-numeric: tabular-nums
+
 .actions
+  --action-inset: 5px
   display: grid
   grid-template-columns: 1fr auto 1fr
   align-items: center
@@ -47,16 +57,13 @@
 app-flyer-users-popover
   position: absolute
 
-app-flyer-passport
-  grid-column: 2
-  color: var(--p-text-muted-color)
-  font-size: 11px
-  line-height: 14px
-
 .users
   @include action.trigger
-  justify-self: end
+  grid-column: 2
   font-size: 12px
+
+app-flyer-passport
+  justify-self: end
 
 :host(.small)
   flex-direction: row
@@ -94,10 +101,3 @@ app-flyer-passport
 @container (max-width: 145px)
   .title
     font-size: 12px
-
-@container (max-width: 156px)
-  app-flyer-passport
-    font-size: 10px
-  :host(:not(.small)) .users
-    font-size: 11px
-    gap: 2px

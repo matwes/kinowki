@@ -13,13 +13,9 @@ import { FlyerPassportDetailsComponent } from './flyer-passport-details.componen
       type="button"
       title="Szczegóły ulotki"
       aria-label="Szczegóły ulotki"
-      [attr.aria-description]="date() || null"
       aria-haspopup="dialog"
       [attr.aria-expanded]="popover.visible()"
       (click)="toggle($event)">
-      @if (date()) {
-        <time>{{ date() }}</time>
-      }
       <i class="pi pi-info-circle" aria-hidden="true"></i>
     </button>
     @if (popover.visible()) {
@@ -41,7 +37,6 @@ import { FlyerPassportDetailsComponent } from './flyer-passport-details.componen
 })
 export class FlyerPassportComponent {
   readonly flyer = input.required<string | FlyerPassportDto>();
-  readonly date = input<string>();
 
   private readonly panel = viewChild(Popover);
   readonly popover = flyerPopover(this.panel);

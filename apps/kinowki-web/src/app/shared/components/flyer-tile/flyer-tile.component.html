@@ -15,6 +15,9 @@
         {{ fallback() }}
       }
     </div>
+    @if (date() | releaseDate: 'short'; as releaseDate) {
+      <time [attr.datetime]="releaseDate">{{ releaseDate }}</time>
+    }
   </div>
 }
 <div class="scans">
@@ -31,7 +34,6 @@
       <div class="save-error" role="alert">{{ message }}</div>
     }
   </ng-container>
-  <app-flyer-passport [flyer]="item._id" [date]="date() | releaseDate: 'short'" />
   <button
     type="button"
     class="users"
@@ -41,5 +43,6 @@
     (click)="users.toggle($event)">
     <i class="pi pi-users" aria-hidden="true"></i><span>{{ item.have.length + item.trade.length }}</span>
   </button>
+  <app-flyer-passport [flyer]="item._id" />
 </div>
 <app-flyer-users-popover #users [flyer]="item" />

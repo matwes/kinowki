@@ -26,17 +26,6 @@ img
   border: 0.0625rem solid
   font-weight: bold
 
-.size-badge
-  position: absolute
-  bottom: 4px
-  right: 6px
-  background: rgba(0, 0, 0, 0.6)
-  color: #fff
-  font-size: 0.75rem
-  padding: 2px 4px
-  border-radius: 4px
-  pointer-events: none
-
 :host
   overflow: hidden
   user-select: none
@@ -60,7 +49,7 @@ img
     width: 100%
     height: 100%
 
-  // Keep the preview mask and badges on the printed area of a single scan or a landscape pair.
+  // Keep the preview mask and HQ badge on the printed area of a single scan or a landscape pair.
   &.large.single, &.large.horizontal
     container-type: size
 

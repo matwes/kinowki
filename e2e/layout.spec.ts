@@ -69,10 +69,32 @@ test('calendar keeps the year at heading size', async ({ page }) => {
 test('mobile flyer list fits the viewport', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 720 });
   await page.goto('/ulotki');
-  await expect(page.locator('app-large-flyer img').first()).toBeVisible();
+  const scans = page.locator('app-large-flyer app-flyer-scans');
+  await expect(scans.locator('img')).toBeVisible();
+  await expect(scans.locator('img')).toHaveJSProperty('complete', true);
+  await expect(scans).toHaveText('HQ');
   await expect(page.locator('.p-dataview-paginator-bottom')).toBeInViewport({ ratio: 0.99 });
   await fixSnapshotFont(page);
   await expect(page).toHaveScreenshot('mobile-flyers.png', { maxDiffPixelRatio: 0.005 });
+});
+
+test('large flyers infer orientation and blank-side proportions from the first available scan', async ({
+  api,
+  page,
+}) => {
+  const item = { ...flyer, orientation: null, images: [{ original: 'blank' }, { original: '/landscape.jpg' }] };
+  api.respond('GET /flyer', { json: { data: [item], totalRecords: 1 } });
+  await page.route('**/landscape.jpg', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="100"/>',
+    })
+  );
+  await page.goto('/ulotki');
+  const scans = page.locator('app-large-flyer app-flyer-scans');
+  await expect(scans.locator('img')).toHaveCSS('object-position', '50% 0%');
+  await expect(scans.locator('.blank')).toHaveCSS('--ratio', '3');
+  await expect(scans).toHaveText('');
 });
 
 test('large flyers align scans and actions across different releases and overflowing notes', async ({ api, page }) => {
