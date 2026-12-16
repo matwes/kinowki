@@ -126,6 +126,40 @@ test('medium flyers align dates below titles and keep the owner count between st
   }
 });
 
+test('exchange loads only the mini scan until zoom requests the original', async ({ page }) => {
+  const paths: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.hostname === 'cdn.kinowki.pl') paths.push(url.pathname);
+  });
+  await page.goto(exchangeUrl);
+  const scans = page.locator('app-flyer-tile app-flyer-scans');
+  await expect(scans.locator('img')).toHaveJSProperty('naturalWidth', 100);
+  expect(paths).toEqual(['/scan.mini.webp']);
+  await scans.locator('.p-image-preview-mask').click();
+  await expect(page.locator('.p-image-original')).toBeInViewport();
+  expect(paths).toEqual(['/scan.mini.webp', '/scan.jpg']);
+});
+
+test('missing mini scans retry once per side with the thumbnail or the only image', async ({ page, api }) => {
+  const images = [
+    { original: '/2026/01/Film-1.jpg', thumbnail: '/2026/01/Film-1th.jpg' },
+    { original: '/2026/01/Film-2.PNG' },
+  ];
+  api.respond('GET /user-flyer', { json: { data: [{ ...offer, orientation: null, images }], totalRecords: 1 } });
+  const missing: string[] = [];
+  await page.route('**/*.mini.webp', (route) => {
+    missing.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 404 });
+  });
+  await page.goto(exchangeUrl);
+  const scans = page.locator('app-flyer-tile app-flyer-scans img');
+  await expect(scans.first()).toHaveAttribute('src', 'https://cdn.kinowki.pl/2026/01/Film-1th.jpg');
+  await expect(scans.last()).toHaveAttribute('src', 'https://cdn.kinowki.pl/2026/01/Film-2.PNG');
+  for (const scan of await scans.all()) await expect(scan).toHaveJSProperty('naturalWidth', 100);
+  expect(missing.sort()).toEqual(['/2026/01/Film-1.mini.webp', '/2026/01/Film-2.mini.webp']);
+});
+
 test('exchange keeps all film links, saves a status and updates the member count', async ({ page, api }) => {
   const payload = { flyer: flyer._id, status: UserFlyerStatus.TRADE };
   api.respond('POST /user-flyer', {
@@ -235,8 +269,8 @@ for (const path of ['/filmy', '/premiery?r=2026&m=12', '/dystrybutorzy?dystrybut
     const tiles = frame.locator('app-flyer-tile.small');
     await expect(tiles).toHaveCount(flyers.length);
     const firstTile = tiles.first();
-    await expect(firstTile.locator('img')).toHaveAttribute('src', /\/thumb.jpg$/);
-    await expect(tiles.nth(1).locator('img').last()).toHaveAttribute('src', /\/back.jpg$/);
+    await expect(firstTile.locator('img')).toHaveAttribute('src', /\/front\.mini\.webp$/);
+    await expect(tiles.nth(1).locator('img').last()).toHaveAttribute('src', /\/back\.mini\.webp$/);
     await expect(firstTile.locator('.blank')).toHaveCSS('--ratio', String(100 / 140));
     const bounds = await frame.boundingBox();
     if (!bounds) throw new Error('Missing flyer group');

@@ -157,7 +157,7 @@ test('both densities size scans for two A6 sides and align a landscape pair at t
   const data = album(3);
   data[1].images = data[1].images.slice(0, 1);
   data[2].orientation = FlyerOrientation.LANDSCAPE;
-  await page.route('**/*003-*.jpg', (route) =>
+  await page.route('**/*003-*.mini.webp', (route) =>
     route.fulfill({
       contentType: 'image/svg+xml',
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="120"/>',
@@ -173,6 +173,7 @@ test('both densities size scans for two A6 sides and align a landscape pair at t
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('app-flyer-tile.small')).toHaveCount(compact ? data.length : 0);
+    await expect(scans.first().locator('img').first()).toHaveAttribute('src', /001-front\.mini\.webp$/);
     const [pair, postcard, bookmark] = await scans.evaluateAll((elements) =>
       elements.map((el) => el.getBoundingClientRect().height)
     );
@@ -353,7 +354,7 @@ async function rendered(page: Page, count: number, last = false) {
     return {
       ms: Math.round(performance.now()),
       cards: document.querySelectorAll('app-flyer-tile').length,
-      scans: performance.getEntriesByType('resource').filter((entry) => entry.name.includes('/thumb-')).length,
+      scans: performance.getEntriesByType('resource').filter((entry) => entry.name.endsWith('.mini.webp')).length,
     };
   });
 }

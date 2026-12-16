@@ -19,6 +19,7 @@ import { FlyerSizeApiService } from '../../../core/api/flyer-size-api.service';
 import { apiErrorMessage } from '../../../core/errors/api-error';
 import { ListErrorComponent } from '../../list/list-error.component';
 import { ReleaseDatePipe } from '../../pipes/release-date';
+import { firstScan } from '../../utils/flyer-image';
 import { FilmSummaryComponent } from '../film-summary/film-summary.component';
 import { FlyerScansComponent } from '../flyer-scans/flyer-scans.component';
 import { FlyerMetadataComponent } from './flyer-metadata.component';
@@ -44,7 +45,7 @@ export class FlyerPassportDetailsComponent {
   readonly modal = !this.panel;
   readonly releaseTypes = releaseTypeMap;
   readonly cover = computed(() => {
-    const scan = this.flyer().images.find(({ original }) => original && original !== 'blank');
+    const scan = firstScan(this.flyer().images);
     return scan ? [scan] : [];
   });
   readonly passport = rxResource({

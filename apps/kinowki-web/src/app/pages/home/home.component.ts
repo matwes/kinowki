@@ -2,10 +2,10 @@ import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 
-import { environment } from '../../../environments/environment';
 import { FlyerApiService } from '../../core/api';
 import { ListErrorComponent, listState } from '../../shared/list';
 import { ReleaseDatePipe } from '../../shared/pipes/release-date';
+import { cdnImageUrl, firstScan } from '../../shared/utils/flyer-image';
 
 import { features, stats, heroFlyers } from './home-content';
 
@@ -33,14 +33,15 @@ export class HomeComponent {
         const data = res.data
           .flatMap((flyer) => {
             const release = flyer.releases[0];
-            if (!release?.film || !flyer.images[0]) return [];
+            const cover = firstScan(flyer.images);
+            if (!release?.film || !cover) return [];
 
             return {
               _id: flyer._id,
               filmId: release.film._id,
               title: release.film.title,
               releaseDate: release.date,
-              image: `${environment.cdnUrl}${flyer.images[0].thumbnail || flyer.images[0].original}`,
+              image: cdnImageUrl(cover.thumbnail || cover.original),
             };
           })
           .sort((a, b) => {

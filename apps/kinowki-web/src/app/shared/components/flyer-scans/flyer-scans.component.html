@@ -1,28 +1,24 @@
 @for (scan of scans(); track $index) {
-  @if (scan.original === 'blank') {
-    <div class="blank" [style.--ratio]="aspectRatio()"></div>
-  } @else {
-    @let src = scan.thumbnail || scan.original;
+  @if (scan) {
     <div class="relative" [style.--ratio]="size() === 'large' ? aspectRatio() : null">
       <p-image [previewImageSrc]="scan.original" [preview]="true">
         <ng-template #image>
-          @if (src !== ratioSource()) {
-            <img [src]="src" alt="skan ulotki" loading="lazy" decoding="async" />
-          } @else {
-            <img
-              #scanImage
-              [src]="src"
-              alt="skan ulotki"
-              loading="lazy"
-              decoding="async"
-              (load)="setAspectRatio(scanImage)" />
-          }
+          <img
+            #scanImage
+            [src]="scan.src"
+            alt="skan ulotki"
+            [loading]="size() === 'passport' ? 'eager' : 'lazy'"
+            decoding="async"
+            (error)="useFallback(scan)"
+            (load)="scan.src === ratioSource() && setAspectRatio(scanImage)" />
         </ng-template>
       </p-image>
-      @if (size() === 'large' && scan.thumbnail) {
+      @if (size() === 'large' && scan.hasThumbnail) {
         <div class="quality-badge">HQ</div>
       }
     </div>
+  } @else {
+    <div class="blank" [style.--ratio]="aspectRatio()"></div>
   }
 } @empty {
   <div class="no-images">

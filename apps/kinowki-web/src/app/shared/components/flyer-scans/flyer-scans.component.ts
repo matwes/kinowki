@@ -3,7 +3,7 @@ import { ImageModule } from '@openng/optimus-ui/image';
 
 import { FlyerOrientation, type ImageDto } from '@kinowki/shared';
 
-import { flyerImage } from '../../utils/flyer-image';
+import { flyerImage, type FlyerScan, type ScanSize } from '../../utils/flyer-image';
 
 @Component({
   selector: 'app-flyer-scans',
@@ -19,19 +19,21 @@ import { flyerImage } from '../../utils/flyer-image';
 })
 export class FlyerScansComponent {
   readonly images = input.required<ImageDto[]>();
-  readonly size = input.required<'small' | 'medium' | 'large' | 'passport'>();
+  readonly size = input.required<ScanSize>();
   readonly orientation = input<FlyerOrientation | null>();
-  readonly scans = computed(() => this.images().map(flyerImage));
+  readonly scans = linkedSignal(() => {
+    const size = this.size();
+    return this.images().map((image) => flyerImage(image, size));
+  });
 
   readonly ratioSource = computed(() => {
     const scans = this.scans();
     const orientation = this.orientation() ?? null;
     const fitPreview = this.size() === 'large' && (scans.length === 1 || orientation === FlyerOrientation.LANDSCAPE);
-    const needsRatio = orientation === null || fitPreview || scans.some((scan) => scan.original === 'blank');
+    const needsRatio = orientation === null || fitPreview || scans.includes(null);
     if (!needsRatio) return null;
 
-    const first = scans.find((scan) => scan.original !== 'blank');
-    return first?.thumbnail || first?.original;
+    return scans.find((scan) => scan !== null)?.src;
   });
   readonly aspectRatio = linkedSignal({ source: this.ratioSource, computation: (): number | null => null });
 
@@ -40,6 +42,12 @@ export class FlyerScansComponent {
     if (orientation === null || orientation === undefined) return (this.aspectRatio() ?? 1) > 1;
     return orientation === FlyerOrientation.LANDSCAPE;
   });
+
+  useFallback(scan: FlyerScan) {
+    const src = scan.fallback;
+    if (!src) return;
+    this.scans.update((scans) => scans.map((item) => (item === scan ? { ...scan, src, fallback: undefined } : item)));
+  }
 
   setAspectRatio(image: HTMLImageElement) {
     if (image.naturalHeight) this.aspectRatio.set(image.naturalWidth / image.naturalHeight);

@@ -72,6 +72,7 @@ test('mobile flyer list fits the viewport', async ({ page }) => {
   const scans = page.locator('app-large-flyer app-flyer-scans');
   await expect(scans.locator('img')).toBeVisible();
   await expect(scans.locator('img')).toHaveJSProperty('complete', true);
+  await expect(scans.locator('img')).toHaveAttribute('src', 'https://cdn.kinowki.pl/thumb.jpg');
   await expect(scans).toHaveText('HQ');
   await expect(page.locator('.p-dataview-paginator-bottom')).toBeInViewport({ ratio: 0.99 });
   await fixSnapshotFont(page);
