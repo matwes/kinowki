@@ -1,7 +1,7 @@
 img
   object-fit: contain
 
-:host(:not(.single):not(.horizontal))
+:host(:not(.single):not(.stacked))
   .relative:nth-child(odd) img
     object-position: right
 
@@ -44,7 +44,7 @@ img
   height: 100%
   gap: var(--scan-gap, 3px)
 
-  &.horizontal
+  &.stacked
     grid-auto-flow: row
     grid-template-columns: 100%
     grid-template-rows: none
@@ -55,8 +55,8 @@ img
     width: 100%
     height: 100%
 
-  // Keep the preview mask and HQ badge on the printed area of a single scan or a landscape pair.
-  &.large.single, &.large.horizontal
+  // Keep the preview mask and HQ badge on the printed area of a single scan or stacked scans.
+  &.large.single, &.large.stacked
     container-type: size
 
     .relative
@@ -64,9 +64,9 @@ img
       width: min(100cqw, var(--side-height, 100cqh) * var(--ratio, 1))
       aspect-ratio: var(--ratio, 1)
 
-  &.large.horizontal:not(.single)
+  &.large.stacked
     .relative
-      --side-height: calc((100cqh - var(--scan-gap, 3px)) / 2)
+      --side-height: calc((100cqh + var(--scan-gap)) / var(--scan-count) - var(--scan-gap))
 
     .relative:first-child
       align-self: end
@@ -74,7 +74,7 @@ img
       align-self: start
 
   // Keep the two landscape scans together, even for narrow bookmarks.
-  &.horizontal:not(.single)
+  &.stacked
     .relative:first-child img
       object-position: bottom
 
@@ -100,8 +100,8 @@ img
       width: min(100cqw, 100cqh * var(--ratio, 1))
       aspect-ratio: var(--ratio, 1)
 
-  &:not(.horizontal) .blank:first-child::before
+  &:not(.stacked) .blank:first-child::before
     justify-self: end
 
-  &:not(.horizontal) .blank:last-child::before
+  &:not(.stacked) .blank:last-child::before
     justify-self: start

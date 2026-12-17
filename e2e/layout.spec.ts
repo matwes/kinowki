@@ -79,6 +79,45 @@ test('mobile flyer list fits the viewport', async ({ page }) => {
   await expect(page).toHaveScreenshot('mobile-flyers.png', { maxDiffPixelRatio: 0.005 });
 });
 
+test('large flyers fit unfolded scans above each other without changing the A6 frame', async ({ api, page }) => {
+  const data = [
+    { ...flyer, images: [{ original: '/front.jpg' }, { original: '/back.jpg' }] },
+    {
+      ...flyer,
+      _id: '8'.repeat(24),
+      images: [{ original: '/wide-front.jpg' }, { original: '/wide-back.jpg' }],
+    },
+  ];
+  api.respond('GET /flyer', { json: { data, totalRecords: data.length } });
+  await page.route('**/wide-*.jpg', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="840" height="300"/>',
+    })
+  );
+  await page.goto('/ulotki');
+  const scans = page.locator('app-large-flyer app-flyer-scans');
+  const regular = scans.first();
+  const unfolded = scans.last();
+  await expect(regular.locator('img').first()).toHaveJSProperty('naturalWidth', 100);
+  await expect(unfolded.locator('img').first()).toHaveCSS('object-position', '50% 100%');
+  const [normal, wide] = await scans.evaluateAll((frames) =>
+    frames.map((frame) => ({
+      height: frame.getBoundingClientRect().height,
+      sides: Array.from(frame.querySelectorAll('img'), (img) => {
+        const { width, height, left, right, top, bottom } = img.getBoundingClientRect();
+        return { width, height, left, right, top, bottom };
+      }),
+    }))
+  );
+  expect(wide.height).toBeCloseTo(normal.height, 0);
+  expect(normal.sides[1].left).toBeGreaterThan(normal.sides[0].right);
+  const [front, back] = wide.sides;
+  expect(back.top - front.bottom).toBeCloseTo(3, 0);
+  expect(front.width).toBeGreaterThan(normal.sides[0].width * 1.9);
+  expect(front.width / front.height).toBeCloseTo(2.8, 2);
+});
+
 test('large flyers infer orientation and blank-side proportions from the first available scan', async ({
   api,
   page,

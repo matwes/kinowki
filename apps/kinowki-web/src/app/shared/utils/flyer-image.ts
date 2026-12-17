@@ -1,4 +1,4 @@
-import type { ImageDto } from '@kinowki/shared';
+import { FlyerOrientation, type ImageDto } from '@kinowki/shared';
 
 import { environment } from '../../../environments/environment';
 
@@ -19,6 +19,19 @@ export function cdnImageUrl(path: string): string {
 
 export function firstScan(images: readonly ImageDto[]): ImageDto | undefined {
   return images.find(({ original }) => original && original !== 'blank');
+}
+
+// Ignoring the small gap, equal sides occupy more area stacked when their
+// width-to-height ratio exceeds that of the frame reserved for two A6 sides.
+const frameRatio = 210 / 148;
+const tieTolerance = frameRatio * 0.01;
+
+export function shouldStackScans(ratio: number | null, orientation?: FlyerOrientation | null): boolean {
+  // Keep the initial layout for near ties, including rounding in 256px previews.
+  if (ratio === null || Math.abs(ratio - frameRatio) <= tieTolerance) {
+    return orientation === FlyerOrientation.LANDSCAPE;
+  }
+  return ratio > frameRatio;
 }
 
 export function flyerImage({ original, thumbnail }: ImageDto, size: ScanSize): FlyerScan | null {

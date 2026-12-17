@@ -535,7 +535,7 @@ integration('Film catalogue (MongoDB)', () => {
     });
   });
 
-  it('restricts collection reads to admins and rejects missing years and custom page sizes', async () => {
+  it('requires an administrator for collection reads and rejects missing years and custom page sizes', async () => {
     const url = (await app.getUrl()) + '/flyer/collection?';
     expect((await fetch(url + 'year=2026')).status).toBe(401);
     expect((await fetch(url + 'year=2026', { headers: { 'x-test-user': '1' } })).status).toBe(403);

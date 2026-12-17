@@ -1,3 +1,5 @@
+@use '../../shared/components/flyer-tile/status'
+
 :host
   --accent: var(--p-primary-color)
 
@@ -27,14 +29,10 @@ button
     color: var(--accent)
     background: color-mix(in srgb, var(--accent) 12%, transparent)
 
-[data-status=have]
-  --accent: #fb923c
-[data-status=trade]
-  --accent: #4ade80
-[data-status=want]
-  --accent: #fb7185
-[data-status=unwanted]
-  --accent: #a1a1aa
+@each $name, $icon in status.$palette
+  [data-status="#{$name}"]
+    --accent: #{$icon}
+
 [data-status=unmarked]
   --accent: #cbd5e1
 

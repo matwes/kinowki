@@ -75,26 +75,31 @@
         <td>
           <div class="columns">
             <div class="details">
-              @if (distributor.isArchived) {
-                <svg class="archive" viewBox="0 0 24 24" role="img" aria-label="Archiwum">
-                  <path d="M4 9v11h16V9M2 4h20v5H2zm8 9h4" />
-                </svg>
-              }
-              <b>{{ distributor.name }}</b>
-              <div class="years">
-                {{ distributor.releasesCount | i18nPlural: releaseCountLabels }}
-                @let first = distributor.firstYear ?? null;
-                @let last = distributor.lastYear ?? null;
-                @if (first !== null && last !== null) {
-                  ·
-                  @if (first === last) {
-                    {{ first }}
-                  } @else if (distributor.isArchived || last < currentYear) {
-                    {{ first }}–{{ last }}
-                  } @else {
-                    od {{ first }}
-                  }
+              <app-distributor-logo [name]="distributor.name" [logo]="distributor.logo" />
+              <div class="description">
+                <b>{{ distributor.name }}</b>
+                @if (distributor.isArchived) {
+                  <svg class="archive" viewBox="0 0 24 24" role="img" aria-label="Archiwum">
+                    <path d="M4 9v11h16V9M2 4h20v5H2zm8 9h4" />
+                  </svg>
                 }
+                <div class="years">
+                  {{ distributor.releasesCount | i18nPlural: releaseCountLabels }}
+                  @let first = distributor.firstYear ?? null;
+                  @let last = distributor.lastYear ?? null;
+                  @if (first !== null && last !== null) {
+                    <span class="white-space-nowrap">
+                      ·
+                      @if (first === last) {
+                        {{ first }}
+                      } @else if (distributor.isArchived || last < currentYear) {
+                        {{ first }}–{{ last }}
+                      } @else {
+                        od {{ first }}
+                      }
+                    </span>
+                  }
+                </div>
               </div>
             </div>
             <app-flyer-probability class="metric" [source]="{ overall: distributor }" [showEmpty]="true" />

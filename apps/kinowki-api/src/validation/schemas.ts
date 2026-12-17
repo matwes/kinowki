@@ -5,6 +5,8 @@ import {
   FlyerOrientation,
   UserFlyerFilter,
   UserFlyerStatus,
+  distributorLogoMaxLength,
+  distributorLogoPattern,
   flyerKindMap,
   flyerTypeMap,
   genreMap,
@@ -57,6 +59,8 @@ export const flyerSizeBodies = { create: flyerSize, update: flyerSize.extend({ r
 const hasChanges = (value: object) => Object.keys(value).some((key) => key !== 'revision');
 const named = z.strictObject({ name: text(250) });
 export const namedBodies = { create: named, update: named.extend({ revision }) };
+const distributor = named.extend({ logo: text(distributorLogoMaxLength).regex(distributorLogoPattern).nullish() });
+export const distributorBodies = { create: distributor, update: distributor.extend({ revision }) };
 export const userBodies = crud({ name, city, email, password, role: z.enum(userRoles), isActive: z.boolean() });
 const filmFields = {
   title: text(500),

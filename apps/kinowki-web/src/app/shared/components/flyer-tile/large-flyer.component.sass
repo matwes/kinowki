@@ -1,4 +1,7 @@
+@use 'status'
+
 :host
+  @include status.tile
   // Align scans and controls within each row even with multiple releases or long notes.
   display: grid
   grid-row: span 4
@@ -8,9 +11,6 @@
   text-align: center
   overflow-wrap: anywhere
   font-variant-numeric: tabular-nums
-
-  &:hover
-    background: color-mix(in srgb, currentColor 2%, transparent)
 
 header
   display: grid

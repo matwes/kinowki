@@ -1,7 +1,11 @@
 import type { CatalogRecord, CatalogRevision } from './catalog.dto';
 
+export const distributorLogoPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*\.(?:png|ico|webp|jpe?g)$/;
+export const distributorLogoMaxLength = 128;
+
 export interface CreateDistributorDto {
   name: string;
+  logo?: string | null;
 }
 
 export type UpdateDistributorDto = CreateDistributorDto & CatalogRevision;

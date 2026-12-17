@@ -1,6 +1,6 @@
 @for (scan of scans(); track $index) {
   @if (scan) {
-    <div class="relative" [style.--ratio]="size() === 'large' ? aspectRatio() : null">
+    <div class="relative">
       <p-image [previewImageSrc]="scan.original" [preview]="true">
         <ng-template #image>
           <img
@@ -10,7 +10,7 @@
             [loading]="size() === 'passport' ? 'eager' : 'lazy'"
             decoding="async"
             (error)="useFallback(scan)"
-            (load)="scan.src === ratioSource() && setAspectRatio(scanImage)" />
+            (load)="setAspectRatio(scanImage)" />
         </ng-template>
       </p-image>
       @if (size() === 'large' && scan.hasThumbnail) {

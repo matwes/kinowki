@@ -6,13 +6,7 @@
 button
   @include action.trigger
   position: relative
-
-  &[data-status="status-have"]
-    color: #fb923c
-  &[data-status="status-trade"]
-    color: #4ade80
-  &[data-status="status-want"]
-    color: #fb7185
+  color: var(--flyer-status-color, var(--p-text-muted-color))
 
   &.has-note::after
     content: ''

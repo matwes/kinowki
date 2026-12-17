@@ -48,21 +48,43 @@ function stat(page: Page, status: string) {
   return page.locator('button[data-status="' + status + '"]');
 }
 
-for (const role of ['user', null] as const) {
-  test((role ?? 'guest') + ' cannot open the collection or see its link', async ({ api, page }) => {
+for (const role of [null, 'user'] as const) {
+  test((role ?? 'guest') + ' cannot open the collection or see its link in either menu', async ({ api, page }) => {
     api.role = role;
     await page.goto('/kolekcja?r=2025');
     await expect(page).toHaveURL(/\/ulotki$/);
     await expect(page.locator('app-large-flyer')).toBeVisible();
-    await expect(page.locator('app-sidebar a[href="/kolekcja"]')).toHaveCount(0);
+    await expect(page.locator('.top-bar-menu a[href="/kolekcja"]')).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#hamburger-button button').click();
+    const menu = page.locator('.drawer');
+    await expect(menu.locator('a[href="/wymiana"]')).toBeVisible();
+    await expect(menu.locator('a[href="/kolekcja"]')).toHaveCount(0);
     expect(api.calls(endpoint)).toHaveLength(0);
   });
 }
 
-test('admins can reach the collection from the tablet menu between distributors and exchange', async ({
+test('an administrator can open a collection link and loses access on logout', async ({ api, page }) => {
+  api.role = 'admin';
+  api.respond(endpoint, { json: { data: album(5), totalRecords: 5 } });
+  await page.goto('/kolekcja?r=2025');
+  await expect(page.locator('app-flyer-tile')).toHaveCount(5);
+  await expect(stat(page, 'have')).toContainText('2');
+  const menu = page.locator('.top-bar-menu');
+  await expect(menu.locator('a[href="/kolekcja"]')).toBeVisible();
+
+  await menu.getByRole('button', { name: user.name }).click();
+  await page.getByText('Wyloguj', { exact: true }).click();
+  await expect(page).toHaveURL(/\/ulotki$/);
+  await expect(page.locator('app-collection')).toHaveCount(0);
+  await expect(menu.locator('a[href="/kolekcja"]')).toHaveCount(0);
+});
+
+test('an administrator can reach the collection from the tablet menu between distributors and exchange', async ({
   api,
   page,
 }) => {
+  api.role = 'admin';
   await page.setViewportSize({ width: 1024, height: 768 });
   api.respond(endpoint, { json: { data: [], totalRecords: 0 } });
   await page.goto('/kontakt');
@@ -153,10 +175,13 @@ test('the collection restores local filters and fetches new data only when the y
   ]);
 });
 
-test('both densities size scans for two A6 sides and align a landscape pair at the middle', async ({ api, page }) => {
+test('both densities size scans for two A6 sides and stack wide scans of a folded portrait flyer', async ({
+  api,
+  page,
+}) => {
   const data = album(3);
   data[1].images = data[1].images.slice(0, 1);
-  data[2].orientation = FlyerOrientation.LANDSCAPE;
+  data[2].orientation = FlyerOrientation.PORTRAIT;
   await page.route('**/*003-*.mini.webp', (route) =>
     route.fulfill({
       contentType: 'image/svg+xml',

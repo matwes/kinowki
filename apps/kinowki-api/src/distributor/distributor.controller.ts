@@ -5,7 +5,7 @@ import type { CreateDistributorDto, DistributorDto, PageResponseDto, UpdateDistr
 
 import { AdminGuard } from '../utils/admin.guard';
 import { BodySchema, QuerySchema } from '../validation/request-validation';
-import { deleteCatalogBody, distributorQuery, namedBodies } from '../validation/schemas';
+import { deleteCatalogBody, distributorBodies, distributorQuery } from '../validation/schemas';
 import { DistributorService } from './distributor.service';
 
 @Controller('distributor')
@@ -25,14 +25,14 @@ export class DistributorController {
 
   @Post()
   @UseGuards(AdminGuard)
-  @BodySchema(namedBodies.create)
+  @BodySchema(distributorBodies.create)
   async create(@Body() input: CreateDistributorDto) {
     return { message: 'distributor has been created successfully', data: await this.distributorService.create(input) };
   }
 
   @Put(':id')
   @UseGuards(AdminGuard)
-  @BodySchema(namedBodies.update)
+  @BodySchema(distributorBodies.update)
   async update(@Param('id') id: string, @Body() input: UpdateDistributorDto) {
     return {
       message: 'distributor has been successfully updated',

@@ -31,15 +31,21 @@ Film groups display each flyer under every linked release. The header counts eac
 
 Small and medium tiles request public details from `GET /flyer/:id/passport` only when opened. Duplicate tiles share the request. Successful responses are cached for five minutes and cleared after a successful local edit to a flyer, film, release, distributor or tag. Private notes stay with the viewer's status.
 
+## Distributor logos
+
+Upload square favicons to the CDN under `logos/` and enter just the filename in the distributor editor, e.g. `kino-swiat.png`. Use lowercase ASCII letters, digits and hyphens, with a PNG, ICO, WebP, JPG or JPEG extension in lowercase (128 characters total at most). The directory displays logos at 28 × 28 CSS pixels and falls back to initials when the image is missing. Clearing the field removes the reference without deleting the CDN file.
+
 ## Flyer scans
 
 Small and medium tiles derive the 256 px WebP URL from the original scan path. For example, `/2026/01/Film-1.jpg` becomes `/2026/01/Film-1.mini.webp`. If loading fails, the tile retries once with the existing thumbnail or, when none is specified, the original. Large tiles and passports keep the standard thumbnail. Zoom opens the original.
+
+All sides of a flyer share the same aspect ratio. The first loaded scan determines whether the sides fit better side by side or stacked in the two-A6 frame. The printed orientation sets the initial layout and breaks ties within 1% of the frame ratio. Folded flyers keep their physical dimensions and orientation in the catalogue.
 
 Run `bash generate-mini.sh` from the directory containing the year folders after copying `tools/generate-mini.sh` there. It requires ImageMagick with WebP support. Use `--dry-run` to check paths first. Upload the **contents** of `mini/` to the CDN alongside the originals. Repeat for new scans. Use `--overwrite` when replacing existing scans.
 
 ## Annual collection
 
-The admin-only page `/kolekcja?r=2025` uses `GET /flyer/collection?year=2025&first=0`. Both the route and the endpoint require an administrator. The API uses the indexed earliest release date (`sortDate`) to assign a flyer to one year. If several films share that date, the first title in Polish alphabetical order supplies the link. Dates ending in `-00` have an unknown day.
+The page `/kolekcja?r=2025` uses `GET /flyer/collection?year=2025&first=0`. Only administrators can access the page and the API endpoint. The API uses the indexed earliest release date (`sortDate`) to assign a flyer to one year. If several films share that date, the first title in Polish alphabetical order supplies the link. Dates ending in `-00` have an unknown day.
 
 Each request returns up to 500 records with the viewer's own status and public user IDs. The client follows subsequent pages automatically. Month (`m`), search (`tytul`), status and sort are URL parameters applied locally. Counts always cover the entire year. Owned includes trade. Available means another user offers a wanted flyer. A saved status updates counts and the filtered grid without a refetch.
 

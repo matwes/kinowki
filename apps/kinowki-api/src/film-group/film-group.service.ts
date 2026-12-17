@@ -14,7 +14,7 @@ import { CatalogService } from '../catalog-read/catalog.service';
 import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { Film } from '../film/film.schema';
 import { FilmService } from '../film/film.service';
-import { namedPage, rename, toNamedDto } from '../utils/named-page';
+import { namedPage, toNamedDto, updateNamed } from '../utils/named-page';
 import { FilmGroup } from './film-group.schema';
 
 @Injectable()
@@ -54,7 +54,9 @@ export class FilmGroupService {
   }
 
   async update(id: string, input: UpdateFilmGroupDto): Promise<FilmGroupDto> {
-    const row = await this.writes.run((session) => rename(this.model, id, input, session));
+    const row = await this.writes.run((session) =>
+      updateNamed(this.model, id, input.revision, { name: input.name }, session)
+    );
     return toNamedDto(row);
   }
 

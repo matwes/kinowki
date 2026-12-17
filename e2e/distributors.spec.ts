@@ -122,3 +122,73 @@ test('upcoming releases omit missing data from the average and explain each resu
   const tooltip = page.getByRole('tooltip');
   await expect(tooltip).toContainText(/Luna Cinema.*4 z 10.*Studio.*2 z 3.*Nowy.*Brak danych/s);
 });
+
+test('logos use the CDN only for assigned files and fall back to initials when missing', async ({ api, page }) => {
+  api.role = 'user';
+  const data = [
+    { ...archived, name: 'Kino Świat', logo: 'kino-swiat.png' },
+    { ...archived, _id: '8'.repeat(24), name: 'Gutek Film' },
+    { ...archived, _id: '9'.repeat(24), name: 'Studio', logo: 'missing.ico' },
+  ];
+  api.respond('GET /distributor', { json: { data, totalRecords: data.length } });
+  const urls: string[] = [];
+  const warnings: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'warning') warnings.push(message.text());
+  });
+  await page.route('https://cdn.kinowki.pl/logos/**', (route) => {
+    const url = route.request().url();
+    urls.push(url);
+    return url.endsWith('/missing.ico') ? route.fulfill({ status: 404 }) : route.fallback();
+  });
+  await page.goto('/dystrybutorzy');
+  const logos = page.locator('.directory app-distributor-logo');
+  await expect(logos.first().locator('img')).toHaveJSProperty('complete', true);
+  await expect(logos.nth(1)).toHaveText('GF');
+  await expect(logos.last()).toHaveText('ST');
+  expect(urls.sort()).toEqual([
+    'https://cdn.kinowki.pl/logos/kino-swiat.png',
+    'https://cdn.kinowki.pl/logos/missing.ico',
+  ]);
+  expect(warnings.some((text) => text.includes('[logo]') && text.includes('missing.ico'))).toBe(true);
+});
+
+test('admin previews a logo, saves only its filename and can clear it', async ({ api, page }) => {
+  const item = { ...archived, name: 'Kino Świat', logo: 'kino-swiat.png' };
+  const path = 'PUT /distributor/' + item._id;
+  api.respond('GET /distributor', { json: { data: [], totalRecords: 0 } }, { json: { data: [item], totalRecords: 1 } });
+  api.respond('POST /distributor', { json: { data: item }, status: 201 });
+  api.respond(path, { json: { data: { ...item, logo: null } } });
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.route('https://cdn.kinowki.pl/logos/brak.png', (route) => route.fulfill({ status: 404 }));
+  await page.goto('/dystrybutorzy');
+  await page.getByRole('button', { name: 'Dodaj dystrybutora' }).click();
+  const dialog = page.getByRole('dialog');
+  const logo = dialog.getByLabel('Logo (opcjonalne)');
+  const preview = dialog.locator('app-distributor-logo');
+  const save = dialog.getByRole('button', { name: 'Zapisz' });
+  await dialog.getByLabel('Nazwa').fill(item.name);
+  await expect(preview).toHaveText('KŚ');
+  await logo.fill('../logo.png');
+  await save.click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  expect(api.calls('POST /distributor')).toHaveLength(0);
+  await logo.fill('brak.png');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await expect(dialog.getByText(/Nie udało się wczytać logo/)).toBeVisible();
+  await expect(preview).toHaveText('KŚ');
+  await logo.fill(item.logo);
+  await expect(dialog.getByText(/Nie udało się wczytać logo/)).toHaveCount(0);
+  await expect(preview.locator('img')).toHaveAttribute('src', 'https://cdn.kinowki.pl/logos/kino-swiat.png');
+  await save.click();
+  const row = page.locator('.directory .table-row');
+  await expect(row.locator('app-distributor-logo img')).toBeVisible();
+  expect(api.calls('POST /distributor')[0].postDataJSON()).toEqual({ name: item.name, logo: item.logo });
+  await row.getByRole('button', { name: 'Edytuj dystrybutora' }).click();
+  await expect(logo).toHaveValue(item.logo);
+  await logo.clear();
+  await expect(preview).toHaveText('KŚ');
+  await save.click();
+  await expect(dialog).toHaveCount(0);
+  expect(api.calls(path)[0].postDataJSON()).toEqual({ name: item.name, logo: null, revision: item.revision });
+});

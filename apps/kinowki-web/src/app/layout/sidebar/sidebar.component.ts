@@ -28,7 +28,7 @@ export class SidebarComponent {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly session = inject(SessionService);
   readonly loggingOut = signal(false);
-  readonly pages = computed(() => sidebarPages(this.session.isAdmin()));
+  readonly pages = computed(() => sidebarPages(this.session));
   readonly items: MenuItem[] = [
     {
       label: 'Ustawienia',

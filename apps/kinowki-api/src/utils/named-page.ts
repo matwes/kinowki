@@ -9,16 +9,17 @@ export function toNamedDto({ _id, name, revision }: { _id: Types.ObjectId; name:
   return { _id: _id.toString(), name, revision: revision ?? 0 };
 }
 
-export async function rename<T extends { name: string }>(
+export async function updateNamed<T extends { name: string }>(
   model: Model<T>,
   id: string,
-  { name, revision }: { name: string; revision: number },
+  revision: number,
+  fields: Pick<T, 'name'> & Partial<T>,
   session?: ClientSession
 ) {
   const row = await model
     .findOneAndUpdate(
       atRevision(id, revision),
-      { $set: { name }, $inc: { revision: 1 } },
+      { $set: fields, $inc: { revision: 1 } },
       { new: true, runValidators: true, session }
     )
     .lean<T & { _id: Types.ObjectId }>()

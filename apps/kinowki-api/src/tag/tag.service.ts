@@ -6,7 +6,7 @@ import type { NamedQueryDto, CreateTagDto, TagDto, UpdateTagDto } from '@kinowki
 
 import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { Flyer } from '../flyer/flyer.schema';
-import { namedPage, rename, toNamedDto } from '../utils/named-page';
+import { namedPage, toNamedDto, updateNamed } from '../utils/named-page';
 import { Tag } from './tag.schema';
 
 @Injectable()
@@ -35,7 +35,9 @@ export class TagService {
   }
 
   async update(id: string, input: UpdateTagDto): Promise<TagDto> {
-    const row = await this.writes.run((session) => rename(this.model, id, input, session));
+    const row = await this.writes.run((session) =>
+      updateNamed(this.model, id, input.revision, { name: input.name }, session)
+    );
     return toNamedDto(row);
   }
 

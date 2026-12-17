@@ -7,7 +7,7 @@ import { AuthController } from '../auth/auth.controller';
 import { TagController } from '../tag/tag.controller';
 import { UserController } from '../user/user.controller';
 import { RequestValidation } from './request-validation';
-import { filmBodies, flyerBodies, releaseBodies, userBodies, userFlyerBodies } from './schemas';
+import { distributorBodies, filmBodies, flyerBodies, releaseBodies, userBodies, userFlyerBodies } from './schemas';
 
 describe('Request validation', () => {
   const validation = new RequestValidation(new Reflector());
@@ -29,6 +29,23 @@ describe('Request validation', () => {
       expect(() => validation.intercept(context, next)).toThrow(BadRequestException);
     }
   );
+
+  it('only accepts local logo filenames on distributor writes', () => {
+    const name = 'Kino Świat';
+    for (const logo of ['kino-swiat.png', 'kino-2.ico', 'kino.webp', null, undefined]) {
+      expect(distributorBodies.create.safeParse({ name, logo }).success).toBe(true);
+    }
+    for (const logo of [
+      '../kino.png',
+      'logos/kino.png',
+      'https://other.test/kino.png',
+      'kino.svg',
+      'file.png?v=2',
+      'a'.repeat(125) + '.png',
+    ]) {
+      expect(distributorBodies.update.safeParse({ name, logo, revision: 0 }).success).toBe(false);
+    }
+  });
 
   it('restricts profile changes independently of administrator CRUD fields', () => {
     const req = { method: 'PUT', params: {}, query: {}, body: { name: 'Test', role: 'admin' } };

@@ -1,9 +1,9 @@
 import { Component, computed, input, linkedSignal } from '@angular/core';
 import { ImageModule } from '@openng/optimus-ui/image';
 
-import { FlyerOrientation, type ImageDto } from '@kinowki/shared';
+import type { FlyerOrientation, ImageDto } from '@kinowki/shared';
 
-import { flyerImage, type FlyerScan, type ScanSize } from '../../utils/flyer-image';
+import { firstScan, flyerImage, type FlyerScan, type ScanSize, shouldStackScans } from '../../utils/flyer-image';
 
 @Component({
   selector: 'app-flyer-scans',
@@ -11,9 +11,10 @@ import { flyerImage, type FlyerScan, type ScanSize } from '../../utils/flyer-ima
   styleUrl: './flyer-scans.component.sass',
   host: {
     '[class.large]': "size() === 'large'",
-    '[style.--ratio]': "size() === 'passport' ? (aspectRatio() ?? 105 / 148) : null",
+    '[style.--ratio]': 'previewRatio()',
+    '[style.--scan-count]': "size() === 'large' && stacked() ? scans().length : null",
     '[class.single]': 'scans().length === 1',
-    '[class.horizontal]': 'horizontal()',
+    '[class.stacked]': 'stacked()',
   },
   imports: [ImageModule],
 })
@@ -26,21 +27,16 @@ export class FlyerScansComponent {
     return this.images().map((image) => flyerImage(image, size));
   });
 
-  readonly ratioSource = computed(() => {
-    const scans = this.scans();
-    const orientation = this.orientation() ?? null;
-    const fitPreview = this.size() === 'large' && (scans.length === 1 || orientation === FlyerOrientation.LANDSCAPE);
-    const needsRatio = orientation === null || fitPreview || scans.includes(null);
-    if (!needsRatio) return null;
-
-    return scans.find((scan) => scan !== null)?.src;
-  });
-  readonly aspectRatio = linkedSignal({ source: this.ratioSource, computation: (): number | null => null });
-
-  readonly horizontal = computed(() => {
-    const orientation = this.orientation();
-    if (orientation === null || orientation === undefined) return (this.aspectRatio() ?? 1) > 1;
-    return orientation === FlyerOrientation.LANDSCAPE;
+  // A mini fallback or a status update does not change the proportions of the flyer.
+  private readonly source = computed(() => firstScan(this.images())?.original);
+  readonly aspectRatio = linkedSignal({ source: this.source, computation: (): number | null => null });
+  readonly stacked = computed(
+    () => this.scans().length > 1 && shouldStackScans(this.aspectRatio(), this.orientation())
+  );
+  readonly previewRatio = computed(() => {
+    if (this.size() === 'passport') return this.aspectRatio() ?? 105 / 148;
+    if (this.size() === 'large' && (this.scans().length === 1 || this.stacked())) return this.aspectRatio();
+    return null;
   });
 
   useFallback(scan: FlyerScan) {
@@ -51,6 +47,9 @@ export class FlyerScansComponent {
   }
 
   setAspectRatio(image: HTMLImageElement) {
+    // The first successful load is enough, even when the other side is blank or missing.
+    if (this.aspectRatio() !== null) return;
+    if (this.scans().length === 1 && (this.size() === 'small' || this.size() === 'medium')) return;
     if (image.naturalHeight) this.aspectRatio.set(image.naturalWidth / image.naturalHeight);
   }
 }

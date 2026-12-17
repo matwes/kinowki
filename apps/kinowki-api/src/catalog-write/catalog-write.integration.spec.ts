@@ -451,6 +451,19 @@ integration('Catalogue writes (MongoDB)', () => {
   const distributor = (name: string) => send<DistributorDto>('POST', 'distributor', { name });
   const readStats = (id: string) => send<DistributorDto>('GET', 'distributor/' + id);
 
+  it('persists distributor logos, preserves them on rename and clears them explicitly with revision checks', async () => {
+    const created = await send<DistributorDto>('POST', 'distributor', { name: 'Logo', logo: 'logo.png' });
+    const path = 'distributor/' + created._id;
+    expect(created.logo).toBe('logo.png');
+    expect(await send('PUT', path, { name: 'Renamed', revision: 0 })).toMatchObject({ logo: 'logo.png' });
+    await send('PUT', path, { name: 'Renamed', logo: '../bad.png', revision: 1 }, 400);
+    await send('PUT', path, { name: 'Renamed', logo: 'new.ico', revision: 1 });
+    await send('PUT', path, { name: 'Stale', logo: null, revision: 1 }, 409);
+    expect(await send('GET', 'distributor?name=Renamed')).toMatchObject([{ logo: 'new.ico', revision: 2 }]);
+    await send('PUT', path, { name: 'Renamed', logo: null, revision: 2 });
+    expect(await readStats(created._id)).toMatchObject({ logo: null, revision: 3 });
+  });
+
   it('updates both distributors in a batch and clears the last release on film deletion', async () => {
     const a = await distributor('Alpha');
     const b = await distributor('Beta');

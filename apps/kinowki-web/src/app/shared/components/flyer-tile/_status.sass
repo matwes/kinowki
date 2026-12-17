@@ -1,0 +1,25 @@
+// Status, icon color and tile tint.
+$palette: (have #75baff #428bff, trade #4ade80 #21ec77, want #fb7185 #ff355d, unwanted #aab1c2 #8192bf)
+
+@mixin tile
+  // Only the member's own status button determines the tile color.
+  @each $name, $icon, $tint in $palette
+    &:has([data-status="status-#{$name}"])
+      --flyer-status-color: #{$icon}
+      background-color: rgba($tint, .15)
+
+  &:has([data-status="status-unwanted"])
+    opacity: .3
+
+    @media (prefers-reduced-motion: no-preference)
+      transition: opacity .15s
+
+    &:has(:focus-visible, [aria-expanded=true], [role=alert])
+      opacity: 1
+
+    @media (hover: hover) and (pointer: fine)
+      &:hover
+        opacity: 1
+
+  &:hover
+    background-image: linear-gradient(#ffffff07, #ffffff07)

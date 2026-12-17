@@ -6,7 +6,7 @@ import type { CreateDistributorDto, DistributorDto, DistributorQueryDto, UpdateD
 
 import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { Release } from '../release/release.schema';
-import { rename, toNamedDto } from '../utils/named-page';
+import { toNamedDto, updateNamed } from '../utils/named-page';
 import { getRegex } from '../utils/regex';
 import { Distributor } from './distributor.schema';
 
@@ -21,6 +21,7 @@ function releaseDates(year: number) {
 function toDistributorDto(row: DistributorRow, isArchived = false): DistributorDto {
   return {
     ...toNamedDto(row),
+    logo: row.logo,
     isArchived,
     releasesCount: row.releasesCount ?? 0,
     pastReleasesCount: row.pastReleasesCount ?? 0,
@@ -106,7 +107,9 @@ export class DistributorService {
   }
 
   async update(id: string, input: UpdateDistributorDto): Promise<DistributorDto> {
-    const row = await this.writes.run((session) => rename(this.model, id, input, session));
+    const row = await this.writes.run((session) =>
+      updateNamed(this.model, id, input.revision, { name: input.name, logo: input.logo }, session)
+    );
     return this.withActivity(row);
   }
 

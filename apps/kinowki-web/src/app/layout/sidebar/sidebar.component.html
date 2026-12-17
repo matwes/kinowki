@@ -1,5 +1,5 @@
 <div class="sidebar shadow-3">
-  <div class="sidebar-content" [class.admin]="session.isAdmin()">
+  <div class="sidebar-content" [class.member]="session.isLoggedIn()">
     <app-logo class="cursor-pointer" routerLink="" />
     <div class="top-bar-menu">
       @for (page of pages(); track page.url) {

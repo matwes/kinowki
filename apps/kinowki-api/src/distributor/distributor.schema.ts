@@ -12,6 +12,9 @@ export class Distributor implements DistributorStatsDto {
   @Prop({ required: true, index: true, unique: true })
   name!: string;
 
+  @Prop({ type: String })
+  logo?: string | null;
+
   @Prop({ index: true, default: 0 })
   releasesCount!: number;
 

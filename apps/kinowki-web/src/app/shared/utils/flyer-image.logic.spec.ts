@@ -1,5 +1,6 @@
+import { FlyerOrientation } from '@kinowki/shared';
 import { environment } from '../../../environments/environment';
-import { firstScan, flyerImage } from './flyer-image';
+import { firstScan, flyerImage, shouldStackScans } from './flyer-image';
 
 const cdn = environment.cdnUrl;
 
@@ -24,5 +25,24 @@ describe('Flyer scan URLs', () => {
     expect(flyerImage(blank, 'small')).toBeNull();
     expect(firstScan([blank, back])).toEqual(back);
     expect(firstScan([blank])).toBeUndefined();
+  });
+});
+
+describe('Flyer scan layout', () => {
+  const { PORTRAIT, LANDSCAPE, SQUARE } = FlyerOrientation;
+
+  it('uses the unfolded proportions even when the printed orientation is known', () => {
+    expect(shouldStackScans(2800 / 1000, PORTRAIT)).toBe(true);
+    expect(shouldStackScans(180 / 256, LANDSCAPE)).toBe(false);
+    expect(shouldStackScans(1, SQUARE)).toBe(false);
+    expect(shouldStackScans(1.2, LANDSCAPE)).toBe(false);
+    expect(shouldStackScans(3, null)).toBe(true);
+  });
+
+  it('uses the printed orientation while loading and for near ties', () => {
+    expect(shouldStackScans(null, LANDSCAPE)).toBe(true);
+    expect(shouldStackScans(null, null)).toBe(false);
+    expect(shouldStackScans(148 / 105, LANDSCAPE)).toBe(true);
+    expect(shouldStackScans(256 / 180, PORTRAIT)).toBe(false);
   });
 });

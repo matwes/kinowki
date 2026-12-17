@@ -15,12 +15,14 @@ import {
   type ReleaseQueryDto,
 } from '@kinowki/shared';
 import { DistributorApiService } from '../../core/api';
+import { DistributorLogoComponent } from '../../shared/components/distributor-logo.component';
+import { openCatalogDialog } from '../../shared/dialogs/catalog-dialog';
 import { FlyerProbabilityComponent } from '../../shared/components/probability-badge';
 import { trackById, ListErrorComponent, listRoute, pagedList } from '../../shared/list';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
 import { DistributorReleasesComponent } from './distributor-releases.component';
-import { DistributorDialogService } from './distributor-dialog.service';
+import { DistributorDialogComponent } from './distributor-dialog.component';
 import { readDistributorQuery, writeDistributorQuery } from './distributor-query';
 
 @Component({
@@ -32,18 +34,19 @@ import { readDistributorQuery, writeDistributorQuery } from './distributor-query
     ConfirmDialogModule,
     I18nPluralPipe,
     InputTextModule,
+    DistributorLogoComponent,
     DistributorReleasesComponent,
     FlyerProbabilityComponent,
     ListErrorComponent,
     VisibleToDirective,
     TableModule,
   ],
-  providers: [ConfirmationService, DialogService, CatalogDeleteService, DistributorDialogService],
+  providers: [ConfirmationService, DialogService, CatalogDeleteService],
 })
 export class DistributorsComponent {
   private readonly distributors = inject(DistributorApiService);
   private readonly deletion = inject(CatalogDeleteService);
-  private readonly dialog = inject(DistributorDialogService);
+  private readonly dialogs = inject(DialogService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly trackById = trackById;
@@ -92,7 +95,14 @@ export class DistributorsComponent {
   }
 
   openDistributorDialog(item?: DistributorDto) {
-    this.dialog.open(item).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(this.distributorPage.reload);
+    openCatalogDialog(this.dialogs, DistributorDialogComponent, {
+      header: item ? 'Edytuj dystrybutora' : 'Dodaj dystrybutora',
+      width: '32rem',
+      breakpoints: { '580px': '95vw' },
+      data: { item },
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(this.distributorPage.reload);
   }
 
   deleteDistributor(item: DistributorDto) {

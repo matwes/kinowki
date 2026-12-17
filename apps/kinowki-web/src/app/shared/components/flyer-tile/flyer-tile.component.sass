@@ -1,6 +1,8 @@
 @use 'action'
+@use 'status'
 
 :host
+  @include status.tile
   display: flex
   position: relative
   box-sizing: border-box
@@ -8,9 +10,6 @@
   height: var(--card-height)
   min-width: 0
   padding: var(--card-inset) var(--card-inset) 0
-
-  &:hover
-    background: color-mix(in srgb, currentColor 2%, transparent)
 
 .scans
   flex: 1
