@@ -37,7 +37,6 @@ export class FlyerController {
   }
 
   @Get('collection')
-  @UseGuards(AdminGuard)
   @QuerySchema(collectionQuery)
   async getCollection(
     @Query() query: z.infer<typeof collectionQuery>,

@@ -50,7 +50,6 @@ export class DistributorsComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly trackById = trackById;
-  readonly currentYear = new Date().getUTCFullYear();
   readonly releaseCountLabels = { one: '# premiera', few: '# premiery', other: '# premier' };
   readonly filters = [
     { label: 'Wszyscy', value: undefined },

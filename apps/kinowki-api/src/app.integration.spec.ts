@@ -156,6 +156,37 @@ integration('API startup and global HTTP providers (MongoDB)', () => {
     });
   });
 
+  it('keeps tile colors enabled by default and restores the saved choice on login', async () => {
+    const email = 'tiles@example.test';
+    const password = 'example123';
+    const account = await app.get(UserService).create({ email, password, name: 'Tiles', role: 'user', isActive: true });
+    const login = () =>
+      fetch(url + '/auth/login', {
+        method: 'POST',
+        headers: { origin, 'content-type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+    const initial = await login();
+    expect(await initial.json()).toMatchObject({ user: { colorFlyerTiles: true } });
+    const cookie = initial.headers.get('set-cookie')?.split(';')[0];
+    ok(cookie);
+    const headers = { origin, 'content-type': 'application/json', cookie };
+    const save = (changes: object) =>
+      fetch(url + '/user/me', { method: 'PUT', headers, body: JSON.stringify(changes) });
+    expect((await save({ colorFlyerTiles: 'false' })).status).toBe(400);
+    expect((await save({ colorFlyerTiles: false })).status).toBe(200);
+    expect((await save({ city: 'Poznań' })).status).toBe(200);
+    expect(await (await fetch(url + '/user/me', { headers })).json()).toMatchObject({
+      data: { colorFlyerTiles: false, city: 'Poznań' },
+    });
+    expect(await (await fetch(url + '/auth/check', { headers })).json()).toMatchObject({ colorFlyerTiles: false });
+    const publicProfile = await fetch(url + '/user/' + account._id, { headers });
+    expect(publicProfile.status).toBe(200);
+    expect(await publicProfile.json()).not.toHaveProperty('data.colorFlyerTiles');
+    expect((await fetch(url + '/auth/logout', { method: 'POST', headers })).status).toBe(204);
+    expect(await (await login()).json()).toMatchObject({ user: { colorFlyerTiles: false } });
+  });
+
   it('checks a real admin session on catalogue edits and invalidates it on logout', async () => {
     const email = 'editor@example.test';
     const password = 'example123';

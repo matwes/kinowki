@@ -11,7 +11,7 @@ import { ReleaseDatePipe } from '../../pipes/release-date';
 })
 export class DistributorBadgeComponent {
   readonly release = input.required<Pick<FilmReleaseDto, 'date' | 'releaseType' | 'distributors' | 'note'>>();
-  readonly filmography = input(false);
+  readonly layout = input<'film' | 'filmography' | 'distributor'>('film');
   readonly releaseTypes = releaseTypeMap;
 
   readonly name = computed(() =>
@@ -21,7 +21,7 @@ export class DistributorBadgeComponent {
   );
   readonly note = computed(() => {
     const { releaseType, note } = this.release();
-    const type = this.filmography() && releaseType !== 1 ? releaseTypeMap[releaseType] : null;
+    const type = this.layout() !== 'film' && releaseType !== 1 ? releaseTypeMap[releaseType] : null;
     return [type, note].filter(Boolean).join(' · ');
   });
 }

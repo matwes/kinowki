@@ -45,7 +45,7 @@ Run `bash generate-mini.sh` from the directory containing the year folders after
 
 ## Annual collection
 
-The page `/kolekcja?r=2025` uses `GET /flyer/collection?year=2025&first=0`. Only administrators can access the page and the API endpoint. The API uses the indexed earliest release date (`sortDate`) to assign a flyer to one year. If several films share that date, the first title in Polish alphabetical order supplies the link. Dates ending in `-00` have an unknown day.
+The page `/kolekcja?r=2025` uses `GET /flyer/collection?year=2025&first=0`. Signed-in users can access their own collection through the page and the API. The API uses the indexed earliest release date (`sortDate`) to assign a flyer to one year. If several films share that date, the first title in Polish alphabetical order supplies the link. Dates ending in `-00` have an unknown day.
 
 Each request returns up to 500 records with the viewer's own status and public user IDs. The client follows subsequent pages automatically. Month (`m`), search (`tytul`), status and sort are URL parameters applied locally. Counts always cover the entire year. Owned includes trade. Available means another user offers a wanted flyer. A saved status updates counts and the filtered grid without a refetch.
 

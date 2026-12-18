@@ -44,7 +44,9 @@ export const authBodies = {
 };
 
 const nonEmpty = (value: object) => Object.keys(value).length > 0;
-export const profileBody = z.strictObject({ name: name.optional(), city }).refine(nonEmpty);
+export const profileBody = z
+  .strictObject({ name: name.optional(), city, colorFlyerTiles: z.boolean().optional() })
+  .refine(nonEmpty);
 
 function crud<T extends z.ZodRawShape>(shape: T) {
   const create = z.strictObject(shape);

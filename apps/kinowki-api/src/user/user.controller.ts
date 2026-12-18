@@ -35,14 +35,15 @@ export class UserController {
 
   @Get('me')
   getCurrentUser(@CurrentUser() user: UserDto): ApiResponseDto<UserSettingsDto> {
-    const { email, name, city } = user;
-    return { message: 'User settings loaded successfully', data: { email, name, city } };
+    const { email, name, city, colorFlyerTiles } = user;
+    return { message: 'User settings loaded successfully', data: { email, name, city, colorFlyerTiles } };
   }
 
   @Put('me')
   @BodySchema(profileBody)
   async updateCurrentUser(@CurrentUser() user: UserDto, @Body() input: z.infer<typeof profileBody>) {
-    await this.userService.update(user._id, { name: input.name, city: input.city });
+    const { name, city, colorFlyerTiles } = input;
+    await this.userService.update(user._id, { name, city, colorFlyerTiles });
     return { message: 'user has been successfully updated' };
   }
 

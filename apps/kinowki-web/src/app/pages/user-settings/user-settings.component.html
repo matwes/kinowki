@@ -43,6 +43,15 @@
         </div>
       }
     </p-card>
+    @if (settings.hasValue()) {
+      <p-card>
+        <ng-template #title>Wygląd ulotek</ng-template>
+        <div class="flex align-items-center justify-content-between gap-3">
+          <label for="colorFlyerTiles" class="cursor-pointer">Koloruj tło kafelków według statusu ulotki</label>
+          <p-toggleswitch inputId="colorFlyerTiles" [formField]="form.colorFlyerTiles" />
+        </div>
+      </p-card>
+    }
     <app-unmarked-flyers />
     <div class="actions">
       <p-button

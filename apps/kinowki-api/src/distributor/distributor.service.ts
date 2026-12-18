@@ -11,18 +11,12 @@ import { getRegex } from '../utils/regex';
 import { Distributor } from './distributor.schema';
 
 type DistributorRow = Distributor & { _id: Types.ObjectId };
-type ActivityRow = DistributorRow & { currentReleases: { _id: Types.ObjectId }[] };
 
-function releaseDates(year: number) {
-  // The catalogue uses day 00 when only the month is known.
-  return { $gte: `${year}-01-00`, $lt: `${year + 1}-01-00` };
-}
-
-function toDistributorDto(row: DistributorRow, isArchived = false): DistributorDto {
+function toDistributorDto(row: DistributorRow, year = new Date().getUTCFullYear()): DistributorDto {
   return {
     ...toNamedDto(row),
     logo: row.logo,
-    isArchived,
+    isArchived: row.lastYear != null && row.lastYear < year,
     releasesCount: row.releasesCount ?? 0,
     pastReleasesCount: row.pastReleasesCount ?? 0,
     pastReleasesWithFlyersCount: row.pastReleasesWithFlyersCount ?? 0,
@@ -47,57 +41,29 @@ export class DistributorService {
       .lean()
       .orFail(() => new NotFoundException())
       .exec();
-    return this.withActivity(row);
-  }
-
-  private async withActivity(row: DistributorRow) {
-    const year = new Date().getUTCFullYear();
-    if (!row.firstYear || row.firstYear >= year || row.lastYear === year) return toDistributorDto(row);
-    // A later booking does not imply a release in every intervening year.
-    const active =
-      row.lastYear && row.lastYear > year
-        ? await this.releases.exists({ distributors: row._id, date: releaseDates(year) })
-        : false;
-    return toDistributorDto(row, !active);
+    return toDistributorDto(row);
   }
 
   async getPage({ activity, name, first, rows }: DistributorQueryDto) {
     const year = new Date().getUTCFullYear();
-    const current: PipelineStage.Lookup = {
-      $lookup: {
-        from: this.releases.collection.name,
-        localField: '_id',
-        foreignField: 'distributors',
-        pipeline: [{ $match: { date: releaseDates(year) } }, { $limit: 1 }, { $project: { _id: 1 } }],
-        as: 'currentReleases',
-      },
-    };
     const pipeline: PipelineStage[] = [];
     if (name) pipeline.push({ $match: { name: getRegex(name) } });
-    // Without an activity filter only the visible page needs the lookup.
+    // The last known release includes future dates. Neither numeric range matches a missing year.
     if (activity) {
-      if (activity === 'archive') pipeline.push({ $match: { firstYear: { $lt: year } } });
-      pipeline.push(current, { $match: { 'currentReleases.0': { $exists: activity === 'active' } } });
+      pipeline.push({ $match: { lastYear: activity === 'active' ? { $gte: year } : { $lt: year } } });
     }
     pipeline.push({
       $facet: {
         count: [{ $count: 'total' }],
-        data: [
-          { $sort: { releasesCount: -1, name: 1, _id: 1 } },
-          { $skip: first },
-          { $limit: rows },
-          ...(activity ? [] : [current]),
-        ],
+        data: [{ $sort: { releasesCount: -1, name: 1, _id: 1 } }, { $skip: first }, { $limit: rows }],
       },
     });
     const [page] = await this.model
-      .aggregate<{ data: ActivityRow[]; count: { total: number }[] }>(pipeline)
+      .aggregate<{ data: DistributorRow[]; count: { total: number }[] }>(pipeline)
       .collation({ locale: 'pl', strength: 1 })
       .exec();
     return {
-      data: page.data.map((row) =>
-        toDistributorDto(row, !!row.firstYear && row.firstYear < year && !row.currentReleases.length)
-      ),
+      data: page.data.map((row) => toDistributorDto(row, year)),
       totalRecords: page.count[0]?.total ?? 0,
     };
   }
@@ -110,7 +76,7 @@ export class DistributorService {
     const row = await this.writes.run((session) =>
       updateNamed(this.model, id, input.revision, { name: input.name, logo: input.logo }, session)
     );
-    return this.withActivity(row);
+    return toDistributorDto(row);
   }
 
   async delete(id: string | Types.ObjectId, revision: number): Promise<DistributorDto> {

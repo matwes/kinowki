@@ -25,6 +25,7 @@ export class SessionService {
   readonly userId = computed(() => this.user()?._id ?? null);
   readonly isLoggedIn = computed(() => this.user() !== null);
   readonly isAdmin = computed(() => this.user()?.role === 'admin');
+  readonly colorFlyerTiles = computed(() => this.user()?.colorFlyerTiles ?? true);
   readonly userName = computed(() => this.user()?.name);
 
   restoreSession() {
@@ -56,9 +57,9 @@ export class SessionService {
       .pipe(switchMap(() => (this.isLoggedIn() ? this.check() : of(null))));
   }
 
-  updateProfile({ name, city }: Pick<UserDto, 'name' | 'city'>) {
+  updateProfile({ name, city, colorFlyerTiles }: Pick<UserDto, 'name' | 'city' | 'colorFlyerTiles'>) {
     if (this.userName() !== name) this.directory.invalidate();
-    this.user.update((user) => user && { ...user, name, city });
+    this.user.update((user) => user && { ...user, name, city, colorFlyerTiles });
   }
 
   // A delayed 401 from a previous session must not sign out a newly logged-in user.

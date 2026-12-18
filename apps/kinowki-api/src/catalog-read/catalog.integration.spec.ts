@@ -209,7 +209,7 @@ integration('Film catalogue (MongoDB)', () => {
     expect((await fetch(url + '/distributor?sort=name')).status).toBe(400);
   });
 
-  it('requires an actual release this year, including a month-only date, before pagination', async () => {
+  it('counts current and future releases as active before pagination, even after a gap', async () => {
     const year = new Date().getUTCFullYear();
     const records = [
       { _id: id(701), name: 'Case Previous', firstYear: year - 1, lastYear: year - 1, releasesCount: 1 },
@@ -228,22 +228,23 @@ integration('Film catalogue (MongoDB)', () => {
     await db.collection('distributors').insertMany(records);
     await db.collection('releases').insertMany(dates);
     try {
-      expect(await get('distributor?name=Case&activity=active&first=1&rows=1')).toMatchObject({
-        data: [{ name: 'Case January', isArchived: false }],
-        totalRecords: 2,
+      expect(await get('distributor?name=Case&activity=active&first=1&rows=3')).toMatchObject({
+        data: [
+          { name: 'Case Gap', isArchived: false },
+          { name: 'Case Future', isArchived: false },
+          { name: 'Case January', isArchived: false },
+        ],
+        totalRecords: 4,
       });
       expect(reads).toBe(1);
       expect(await get('distributor?name=Case&activity=archive')).toMatchObject({
-        data: [
-          { name: 'Case Gap', isArchived: true },
-          { name: 'Case Previous', isArchived: true },
-        ],
-        totalRecords: 2,
+        data: [{ name: 'Case Previous', isArchived: true }],
+        totalRecords: 1,
       });
       expect(await get('distributor?name=Case')).toMatchObject({
         data: [
           { name: 'Case December', isArchived: false },
-          { name: 'Case Gap', isArchived: true },
+          { name: 'Case Gap', isArchived: false },
           { name: 'Case Future', isArchived: false },
           { name: 'Case January', isArchived: false },
           { name: 'Case Previous', isArchived: true },
@@ -252,7 +253,7 @@ integration('Film catalogue (MongoDB)', () => {
         totalRecords: 6,
       });
       expect(reads).toBe(1);
-      expect(await get('distributor/' + id(702))).toMatchObject({ data: { isArchived: true } });
+      expect(await get('distributor/' + id(702))).toMatchObject({ data: { isArchived: false } });
     } finally {
       await db.collection('releases').deleteMany({ _id: { $in: dates.map((item) => item._id) } });
       await db.collection('distributors').deleteMany({ _id: { $in: records.map((item) => item._id) } });
@@ -535,12 +536,12 @@ integration('Film catalogue (MongoDB)', () => {
     });
   });
 
-  it('requires an administrator for collection reads and rejects missing years and custom page sizes', async () => {
+  it('requires a signed-in user for collection reads and rejects missing years and custom page sizes', async () => {
     const url = (await app.getUrl()) + '/flyer/collection?';
     expect((await fetch(url + 'year=2026')).status).toBe(401);
-    expect((await fetch(url + 'year=2026', { headers: { 'x-test-user': '1' } })).status).toBe(403);
+    expect((await fetch(url + 'year=2026', { headers: { 'x-test-user': '1' } })).status).toBe(200);
     for (const query of ['', 'year=999', 'year=2026&first=-1', 'year=2026&rows=1000']) {
-      const response = await fetch(url + query, { headers: { 'x-test-user': 'admin' } });
+      const response = await fetch(url + query, { headers: { 'x-test-user': '1' } });
       expect(response.status).toBe(400);
     }
   });
@@ -568,7 +569,7 @@ integration('Film catalogue (MongoDB)', () => {
       { _id: id(807), user: me, flyer: id(806), status: UserFlyerStatus.TRADE, note: 'mine' },
       { _id: id(808), user: other, flyer: id(806), status: UserFlyerStatus.WANT, note: 'private' },
     ]);
-    const result = await get<PageResponseDto<CollectionFlyerDto>>('flyer/collection?year=1997', 'admin');
+    const result = await get<PageResponseDto<CollectionFlyerDto>>('flyer/collection?year=1997');
     expect(reads).toBe(1);
     expect(result.totalRecords).toBe(1);
     expect(result.data).toEqual([
@@ -591,7 +592,7 @@ integration('Film catalogue (MongoDB)', () => {
         },
       },
     ]);
-    expect(await get('flyer/collection?year=1998', 'admin')).toMatchObject({ totalRecords: 0, data: [] });
+    expect(await get('flyer/collection?year=1998')).toMatchObject({ totalRecords: 0, data: [] });
   });
 
   it('pages a large collection deterministically in one read per page and tolerates missing references', async () => {

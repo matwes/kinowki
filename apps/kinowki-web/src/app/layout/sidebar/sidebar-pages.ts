@@ -9,7 +9,7 @@ export function sidebarPages(session: SessionService) {
     { label: 'Filmy', url: '/filmy', icon: OpenngIcons.VIDEO },
     { label: 'Premiery', url: '/premiery', icon: OpenngIcons.CALENDAR },
     { label: 'Dystrybutorzy', url: '/dystrybutorzy', icon: OpenngIcons.GLOBE },
-    ...(allowed(session, 'admin') ? [{ label: 'Kolekcja', url: '/kolekcja', icon: OpenngIcons.BOOK }] : []),
+    ...(allowed(session, 'member') ? [{ label: 'Kolekcja', url: '/kolekcja', icon: OpenngIcons.BOOK }] : []),
     { label: 'Wymiana', url: '/wymiana', icon: OpenngIcons.ARROW_RIGHT_ARROW_LEFT },
     ...(allowed(session, 'admin') ? [{ label: 'Admin', url: '/admin', icon: OpenngIcons.SHIELD }] : []),
     { label: 'Kontakt', url: '/kontakt', icon: OpenngIcons.INFO_CIRCLE },

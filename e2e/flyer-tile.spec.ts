@@ -446,13 +446,13 @@ test('catalogue rows show the production year separately from the release date a
 }) => {
   await page.setViewportSize({ width: 1550, height: 900 });
   const movie = { ...film, year: 1984, imdb: 86879, genres: [6, 11, 36] };
-  const release = { ...releases[0], film: movie, releaseType: 4 };
+  const release = { ...releases[0], film: movie, releaseType: 4, note: 'Wersja odrestaurowana 4K' };
   for (const path of ['/filmy', '/premiery?r=2026&m=12', '/dystrybutorzy?dystrybutor=' + distributor._id]) {
     const films = path === '/filmy';
     api.respond(films ? 'GET /film' : 'GET /release', { json: { data: [films ? movie : release], totalRecords: 1 } });
     await page.goto(path);
     const row = page.locator('.table-row').filter({ has: page.locator('app-film-summary') });
-    await expect(row.locator('.year')).toHaveText('1984');
+    await expect(row.locator('.year')).toContainText('1984');
     await expect(row.locator('.film-link')).toHaveText(movie.title);
     await expect(row.getByRole('link', { name: 'IMDb' })).toHaveAttribute(
       'href',
@@ -464,15 +464,18 @@ test('catalogue rows show the production year separately from the release date a
     expect(new Set(tops).size).toBe(1);
     if (path.startsWith('/dystrybutorzy')) {
       await expect(page.locator('app-distributor-releases th')).toHaveCount(0);
-      const date = row.locator('.date');
-      await expect(date).toHaveText(release.date);
+      const badge = row.locator('app-distributor-badge');
+      await expect(badge.locator('time')).toHaveText(release.date);
+      await expect(badge.locator('.badge-note')).toHaveText('wznowienie · ' + release.note);
+      await expect(badge).not.toContainText(distributor.name);
+      await expect(row.locator('.movie .year')).toBeVisible();
       for (const width of [1550, 1200]) {
         await page.setViewportSize({ width, height: 900 });
-        const premiere = await date.boundingBox();
+        const title = await row.locator('.film-link').boundingBox();
         const year = await row.locator('.year').boundingBox();
-        if (!premiere || !year) throw new Error('Missing film dates');
-        expect(year.y).toBeGreaterThanOrEqual(premiere.y + premiere.height);
-        expect(year.x + year.width / 2).toBeCloseTo(premiere.x + premiere.width / 2, 0);
+        if (!title || !year) throw new Error('Missing film title or year');
+        expect(year.x).toBeGreaterThanOrEqual(title.x + title.width);
+        expect(year.y).toBeLessThan(title.y + title.height);
       }
     }
   }
@@ -522,7 +525,8 @@ for (const path of ['/premiery?r=2026&m=12', '/dystrybutorzy?dystrybutor=' + dis
       expect(left.right).toBeLessThan(right.left);
       expect(right.right).toBeLessThanOrEqual(width);
       if (path.startsWith('/dystrybutorzy')) {
-        const date = rows.first().locator('.date');
+        const date = rows.first().locator('app-distributor-badge time');
+        await expect(rows.first().locator('.badge-note, .badge-name')).toHaveCount(0);
         await expect(date).toBeVisible();
         const year = rows.first().locator('.inline-year');
         await expect(year).toBeVisible();

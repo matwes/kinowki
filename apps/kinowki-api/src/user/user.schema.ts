@@ -19,6 +19,9 @@ export class User {
   @Prop({ type: String })
   city?: string | null;
 
+  @Prop({ default: true })
+  colorFlyerTiles!: boolean;
+
   @Prop({ type: String, enum: userRoles, required: true })
   role!: UserRole;
 

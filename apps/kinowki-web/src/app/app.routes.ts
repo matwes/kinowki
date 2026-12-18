@@ -18,7 +18,7 @@ export const appRoutes: Route[] = [
   { path: 'dystrybutorzy', loadComponent: () => import('./pages/distributors').then((m) => m.DistributorsComponent) },
   {
     path: 'kolekcja',
-    ...requireSession('admin'),
+    ...requireSession('member'),
     loadComponent: () => import('./pages/collection').then((m) => m.CollectionComponent),
   },
   { path: 'wymiana', loadComponent: () => import('./pages/exchange').then((m) => m.ExchangeComponent) },

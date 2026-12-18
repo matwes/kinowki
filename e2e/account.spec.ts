@@ -1,4 +1,5 @@
-import { user } from './data';
+import { UserFlyerStatus } from '@kinowki/shared';
+import { flyer, user } from './data';
 import { expect, test } from './fixtures';
 
 const unavailable = { status: 503, json: { code: 'INTERNAL_ERROR' } };
@@ -80,6 +81,39 @@ test('a failed profile save unlocks the form and clearing city sends null', asyn
   await save.click();
   await expect(page.getByRole('button', { name: 'Zapisano' })).toBeDisabled();
   expect(api.calls('PUT /user/me')[1].postDataJSON()).toMatchObject({ city: null });
+});
+
+test('a member can turn tile backgrounds off and back on without changing the status', async ({ api, page }) => {
+  api.role = 'user';
+  const userFlyer = { _id: '8'.repeat(24), user: user._id, status: UserFlyerStatus.HAVE };
+  const flyers = { json: { data: [{ ...flyer, userFlyer }], totalRecords: 1 } };
+  api.respond('GET /flyer', flyers, flyers, flyers);
+  const preference = page.getByRole('switch', { name: 'Koloruj tło kafelków według statusu ulotki' });
+  const tile = page.locator('app-large-flyer');
+  const status = tile.locator('[data-status="status-have"]');
+  const transparent = 'rgba(0, 0, 0, 0)';
+  const toggle = async (enabled: boolean) => {
+    await expect(preference).toBeChecked({ checked: !enabled });
+    await preference.click();
+    api.respond('PUT /user/me', { json: { message: 'ok' } });
+    await page.getByRole('button', { name: 'Zapisz zmiany' }).click();
+    await expect(page.getByRole('button', { name: 'Zapisano' })).toBeDisabled();
+    expect(api.calls('PUT /user/me').at(-1)?.postDataJSON()).toMatchObject({ colorFlyerTiles: enabled });
+    await page.getByRole('link', { name: 'Ulotki', exact: true }).click();
+    await expect(status).toBeVisible();
+  };
+
+  await page.goto('/ustawienia');
+  await toggle(false);
+  await expect(tile).toHaveCSS('background-color', transparent);
+  const saved = { ...user, role: 'user', colorFlyerTiles: false };
+  api.respond('GET /auth/check', { json: saved }, { json: saved });
+  await page.reload();
+  await expect(tile).toHaveCSS('background-color', transparent);
+  api.respond('GET /user/me', { json: { data: saved } });
+  await page.goto('/ustawienia');
+  await toggle(true);
+  await expect(tile).not.toHaveCSS('background-color', transparent);
 });
 
 test('bulk marking requires confirmation and refreshes the total once', async ({ api, page }) => {

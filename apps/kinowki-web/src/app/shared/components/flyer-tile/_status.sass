@@ -6,7 +6,7 @@ $palette: (have #75baff #428bff, trade #4ade80 #21ec77, want #fb7185 #ff355d, un
   @each $name, $icon, $tint in $palette
     &:has([data-status="status-#{$name}"])
       --flyer-status-color: #{$icon}
-      background-color: rgba($tint, .15)
+      background-color: var(--flyer-status-background, #{rgba($tint, .15)})
 
   &:has([data-status="status-unwanted"])
     opacity: .3

@@ -17,9 +17,10 @@ import { FlyerTileComponent } from './flyer-tile.component';
   },
   template: `
     @let item = release();
-    @if (details() !== 'none') {
-      <app-distributor-badge [release]="item" [filmography]="details() === 'filmography'">
-        @if (details() === 'film' && !item.flyers.length && upcoming()) {
+    @let layout = details();
+    @if (layout !== 'none') {
+      <app-distributor-badge [release]="item" [layout]="layout">
+        @if (layout === 'film' && !item.flyers.length && upcoming()) {
           <app-flyer-probability [source]="{ recent: item.distributors }" />
         }
       </app-distributor-badge>
@@ -32,7 +33,7 @@ import { FlyerTileComponent } from './flyer-tile.component';
           </div>
         }
       </div>
-    } @else if (details() !== 'film') {
+    } @else if (layout !== 'film') {
       <div class="empty">
         @if (upcoming()) {
           <app-probability-badge [distributors]="item.distributors" />

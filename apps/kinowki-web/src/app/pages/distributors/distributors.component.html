@@ -92,7 +92,7 @@
                       ·
                       @if (first === last) {
                         {{ first }}
-                      } @else if (distributor.isArchived || last < currentYear) {
+                      } @else if (distributor.isArchived) {
                         {{ first }}–{{ last }}
                       } @else {
                         od {{ first }}

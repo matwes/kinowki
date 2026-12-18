@@ -1,8 +1,8 @@
 @let item = release();
 <time class="badge-date" [title]="releaseTypes[item.releaseType]" [attr.datetime]="item.date | releaseDate: 'short'">
-  {{ item.date | releaseDate: (filmography() ? 'short' : 'full') }}
+  {{ item.date | releaseDate: (layout() === 'film' ? 'full' : 'short') }}
 </time>
-@if (name(); as distributorName) {
+@if (layout() !== 'distributor' && name(); as distributorName) {
   <span class="badge-name">{{ distributorName }}</span>
 }
 @if (note(); as description) {

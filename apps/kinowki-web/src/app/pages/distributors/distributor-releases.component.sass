@@ -29,17 +29,16 @@ header
 
 .film-row
   display: grid
-  grid-template-columns: 6.5rem minmax(0, 34%) minmax(0, 1fr)
+  grid-template-columns: clamp(6.5rem, 16cqi, 8.5rem) minmax(0, 34%) minmax(0, 1fr)
   align-items: center
   gap: 1rem
 
-.date
-  font-size: .875rem
-  font-weight: 600
+app-distributor-badge
+  font-size: .8125rem
+  text-align: left
+  text-wrap: pretty
 
-@container release-list (max-width: 660px)
-  .date
-    color: var(--p-text-muted-color)
+  @container release-list (max-width: 660px)
     font-size: 11px
     margin-bottom: .25rem
 

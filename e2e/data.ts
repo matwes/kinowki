@@ -17,6 +17,7 @@ export const user: UserDto = {
   role: 'admin',
   isActive: true,
   city: 'Kraków',
+  colorFlyerTiles: true,
 };
 
 export const partner = { _id: 'b'.repeat(24), name: 'Olek', email: 'olek@example.test' };

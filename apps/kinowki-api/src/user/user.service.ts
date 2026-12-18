@@ -10,6 +10,7 @@ import {
   type PageDto,
   type PageParams,
   type CreateUserDto,
+  type UpdateProfileDto,
   type UpdateUserDto,
   type UserDto,
   type UserNameDto,
@@ -59,6 +60,7 @@ export function toUserDto(user: UserDocument): UserDto {
     role: user.role,
     isActive: user.isActive ?? false,
     city: user.city,
+    colorFlyerTiles: user.colorFlyerTiles,
   };
 }
 
@@ -114,15 +116,24 @@ export class UserService {
     return result.modifiedCount === 1;
   }
 
-  async update(id: string | Types.ObjectId, dto: UpdateUserDto) {
-    const { name, email, city, role, isActive } = dto;
+  async update(id: string | Types.ObjectId, dto: UpdateUserDto & UpdateProfileDto) {
+    const { name, email, city, role, isActive, colorFlyerTiles } = dto;
     const password = dto.password === undefined ? undefined : await hashPassword(dto.password);
     const cancelActivation = isActive !== undefined || email !== undefined || role !== undefined;
     const updated = await this.model
       .findByIdAndUpdate(
         id,
         {
-          $set: { name, email, city, role, isActive, password, ...(cancelActivation && { activationPending: false }) },
+          $set: {
+            name,
+            email,
+            city,
+            role,
+            isActive,
+            colorFlyerTiles,
+            password,
+            ...(cancelActivation && { activationPending: false }),
+          },
           ...(password || isActive === false ? { $inc: { sessionVersion: 1 } } : {}),
           ...(password ? { $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 } } : {}),
         },

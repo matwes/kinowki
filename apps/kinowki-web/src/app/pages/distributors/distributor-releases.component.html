@@ -32,10 +32,8 @@
     <tr class="table-row" [class.no-flyer]="!release.flyers.length && release.date < today">
       <td>
         <div class="film-row">
-          <app-film-summary [film]="release.film">
-            <span class="date" [title]="releaseTypes[release.releaseType]">{{
-              release.date | releaseDate: 'short'
-            }}</span>
+          <app-film-summary [film]="release.film" [inlineYear]="true">
+            <app-distributor-badge [release]="release" layout="distributor" />
           </app-film-summary>
           <app-release-flyers [release]="release" (statusChanged)="page.saved($event)" />
         </div>

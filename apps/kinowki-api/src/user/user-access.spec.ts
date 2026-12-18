@@ -69,6 +69,6 @@ describe('User responses', () => {
     }).compile();
 
     const result = await moduleRef.get(AuthService).login(account.email, 'test-password');
-    expect(result.user).toStrictEqual({ ...account, _id: document._id.toString() });
+    expect(result.user).toStrictEqual({ ...account, _id: document._id.toString(), colorFlyerTiles: true });
   });
 });

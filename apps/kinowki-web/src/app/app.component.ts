@@ -30,6 +30,7 @@ import { ListErrorComponent } from './shared/list/list-error.component';
     }
   `,
   styleUrl: './app.component.sass',
+  host: { '[style.--flyer-status-background]': "session.colorFlyerTiles() ? null : 'transparent'" },
   providers: [MessageService],
   imports: [ListErrorComponent, RouterOutlet, SidebarComponent, ToastModule],
 })

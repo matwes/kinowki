@@ -5,6 +5,7 @@ import { ButtonModule } from '@openng/optimus-ui/button';
 import { CardModule } from '@openng/optimus-ui/card';
 import { IftaLabelModule } from '@openng/optimus-ui/iftalabel';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { ToggleSwitchModule } from '@openng/optimus-ui/toggleswitch';
 import { map, tap } from 'rxjs';
 
 import { UserApiService } from '../../core/api';
@@ -29,6 +30,7 @@ import { UnmarkedFlyersComponent } from './unmarked-flyers.component';
     IftaLabelModule,
     InputTextModule,
     ListErrorComponent,
+    ToggleSwitchModule,
     UnmarkedFlyersComponent,
   ],
 })
@@ -52,7 +54,12 @@ export class UserSettingsComponent implements OnDestroy {
 
   private readonly draft = linkedSignal(() => {
     const user = this.settings.hasValue() ? this.settings.value() : undefined;
-    return { name: user?.name ?? '', email: user?.email ?? '', city: user?.city ?? '' };
+    return {
+      name: user?.name ?? '',
+      email: user?.email ?? '',
+      city: user?.city ?? '',
+      colorFlyerTiles: user?.colorFlyerTiles ?? true,
+    };
   });
   readonly form = form(
     this.draft,
@@ -74,8 +81,12 @@ export class UserSettingsComponent implements OnDestroy {
 
   private async save() {
     if (!this.settings.hasValue() || !this.form().dirty()) return;
-    const { name, email, city } = this.draft();
-    const changes = { name: name.trim(), city: optionalValue(city.trim(), this.settings.value().city) };
+    const { name, email, city, colorFlyerTiles } = this.draft();
+    const changes = {
+      name: name.trim(),
+      city: optionalValue(city.trim(), this.settings.value().city),
+      colorFlyerTiles,
+    };
     await this.profile.submit(this.users.updateMe(changes), () => {
       this.settings.set({ ...changes, email });
       this.session.updateProfile(changes);
