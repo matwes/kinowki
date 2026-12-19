@@ -13,7 +13,7 @@ import { map } from 'rxjs';
 
 import { type ReleaseWithFlyersDto, months } from '@kinowki/shared';
 import { ReleaseApiService } from '../../core/api';
-import { trackById, ListErrorComponent, listState } from '../../shared/list';
+import { trackById, ListErrorComponent, listState, ScrollHeaderDirective } from '../../shared/list';
 import { FilmSummaryComponent } from '../../shared/components/film-summary/film-summary.component';
 import { ReleaseFlyersComponent } from '../../shared/components/flyer-tile/release-flyers.component';
 import { ReleaseDatePipe } from '../../shared/pipes/release-date';
@@ -32,11 +32,12 @@ import { adjacentMonth, readMonth } from './calendar';
     ButtonModule,
     ConfirmDialogModule,
     FilmSummaryComponent,
-    ReleaseFlyersComponent,
     FormField,
     ListErrorComponent,
     OptimusFieldDirective,
     ReleaseDatePipe,
+    ReleaseFlyersComponent,
+    ScrollHeaderDirective,
     SelectButtonModule,
     SelectModule,
     TableModule,

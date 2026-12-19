@@ -1,10 +1,7 @@
 @let state = collection.state();
-<section class="collection-scroll" aria-label="Kolekcja" #viewport>
+<section appScrollHeader class="collection-scroll" aria-label="Kolekcja" #viewport>
   <app-collection-header
-    #header
     class="collection-header"
-    [class.collapsed]="collapsed()"
-    (focusin)="collapsed.set(false)"
     [query]="route.query()"
     [stats]="stats()"
     [count]="results().length"

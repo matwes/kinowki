@@ -13,7 +13,7 @@ import { TableModule } from '@openng/optimus-ui/table';
 
 import { filmLetters, type FilmQueryDto, type FilmWithReleasesDto, genres } from '@kinowki/shared';
 import { FilmApiService } from '../../core/api';
-import { trackById, ListErrorComponent, listRoute, pagedList } from '../../shared/list';
+import { trackById, ListErrorComponent, listRoute, pagedList, ScrollHeaderDirective } from '../../shared/list';
 import { FilmSummaryComponent } from '../../shared/components/film-summary/film-summary.component';
 import { ReleaseFlyersComponent } from '../../shared/components/flyer-tile/release-flyers.component';
 import { OptimusFieldDirective } from '../../shared/directives/optimus-field.directive';
@@ -31,12 +31,13 @@ import { readFilmQuery, writeFilmQuery } from './film-query';
     ButtonModule,
     ConfirmDialogModule,
     FilmSummaryComponent,
-    ReleaseFlyersComponent,
     FormField,
     InputTextModule,
     ListErrorComponent,
     MultiSelectModule,
     OptimusFieldDirective,
+    ReleaseFlyersComponent,
+    ScrollHeaderDirective,
     SelectButtonModule,
     SelectModule,
     TableModule,

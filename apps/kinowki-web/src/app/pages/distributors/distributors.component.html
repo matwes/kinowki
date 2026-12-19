@@ -1,5 +1,6 @@
 <div class="card wide directory" [class.selected]="selection()">
   <p-table
+    appScrollHeader
     class="directory-list border-round-2xl overflow-hidden"
     [tableStyle]="{ 'table-layout': 'fixed' }"
     dataKey="_id"
@@ -121,6 +122,7 @@
     </ng-template>
   </p-table>
   <app-distributor-releases
+    appScrollHeader
     class="directory-detail"
     [query]="releaseQuery()"
     [selected]="selectedDistributor()"

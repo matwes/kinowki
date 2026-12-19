@@ -8,9 +8,14 @@
         Brak filmu
       }
       <div class="release">
-        <time>{{ release.date | releaseDate: 'short' }}</time>
+        @if (release.date) {
+          <time>
+            <i class="pi pi-calendar" aria-hidden="true"></i>
+            {{ release.date | releaseDate: 'short' }}
+          </time>
+        }
         @if (release.distributors.length) {
-          &ngsp;·&ngsp;<app-distributor-links [compact]="true" [distributors]="release.distributors" />
+          <app-distributor-links [compact]="true" [distributors]="release.distributors" />
         }
         @if (release.note) {
           <i> ({{ release.note }})</i>

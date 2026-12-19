@@ -9,7 +9,7 @@ import { UserFlyerApiService, UserOfferApiService } from '../../core/api';
 import { SessionService } from '../../core/auth/session.service';
 import { UserDirectoryService } from '../../core/user-directory.service';
 import { apiErrorMessage } from '../../core/errors/api-error';
-import { ListErrorComponent, pagedList, queryRoute } from '../../shared/list';
+import { ListErrorComponent, pagedList, queryRoute, ScrollHeaderDirective } from '../../shared/list';
 import { FlyerTileComponent } from '../../shared/components/flyer-tile/flyer-tile.component';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
 import { CollectorsComponent } from './collectors.component';
@@ -22,7 +22,7 @@ const emptyPage = { data: [] as ExchangeFlyerDto[], totalRecords: 0 };
   selector: 'app-exchange',
   templateUrl: './exchange.component.html',
   styleUrl: './exchange.component.sass',
-  imports: [CollectorsComponent, DataViewModule, FlyerTileComponent, ListErrorComponent],
+  imports: [CollectorsComponent, DataViewModule, FlyerTileComponent, ListErrorComponent, ScrollHeaderDirective],
 })
 export class ExchangeComponent {
   private readonly auth = inject(SessionService);

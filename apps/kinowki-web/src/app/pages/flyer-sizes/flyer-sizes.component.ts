@@ -16,6 +16,7 @@ import { ListErrorComponent } from '../../shared/list/list-error.component';
 import { readNamedQuery, validFirst, writeNamedQuery } from '../../shared/list/list-query';
 import { listRoute } from '../../shared/list/list-route';
 import { listState } from '../../shared/list/list-state';
+import { ScrollHeaderDirective } from '../../shared/list/scroll-header.directive';
 import { FlyerSizeDialogComponent } from './flyer-size-dialog.component';
 import { sizeGroupLabel } from './size-group-label';
 
@@ -40,7 +41,7 @@ function sizeRow(size: AdminFlyerSizeDto) {
 
 @Component({
   selector: 'app-flyer-sizes',
-  imports: [ButtonModule, ConfirmDialogModule, InputTextModule, ListErrorComponent, TableModule],
+  imports: [ButtonModule, ConfirmDialogModule, InputTextModule, ListErrorComponent, ScrollHeaderDirective, TableModule],
   templateUrl: './flyer-sizes.component.html',
   styleUrl: './flyer-sizes.component.sass',
   providers: [ConfirmationService, DialogService, CatalogDeleteService],

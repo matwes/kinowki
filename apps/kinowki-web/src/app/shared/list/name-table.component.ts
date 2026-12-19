@@ -16,6 +16,7 @@ import { ListErrorComponent } from './list-error.component';
 import { readNamedQuery, writeNamedQuery } from './list-query';
 import { listRoute } from './list-route';
 import { pagedList, trackById } from './list-state';
+import { ScrollHeaderDirective } from './scroll-header.directive';
 
 interface NamedItem extends CatalogRecord {
   name: string;
@@ -26,7 +27,7 @@ interface NamedItem extends CatalogRecord {
   providers: [ConfirmationService, DialogService, CatalogDeleteService],
   templateUrl: './name-table.component.html',
   styleUrl: './name-table.component.sass',
-  imports: [ButtonModule, ConfirmDialogModule, InputTextModule, ListErrorComponent, TableModule],
+  imports: [ButtonModule, ConfirmDialogModule, InputTextModule, ListErrorComponent, ScrollHeaderDirective, TableModule],
 })
 export class NameTableComponent {
   private readonly dialogs = inject(DialogService);

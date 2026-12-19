@@ -15,7 +15,7 @@ import { LargeFlyerComponent } from '../../shared/components/flyer-tile/large-fl
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
 import { OptimusFieldDirective } from '../../shared/directives/optimus-field.directive';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
-import { ListErrorComponent, listRoute, listState, pagedList } from '../../shared/list';
+import { ListErrorComponent, listRoute, listState, pagedList, ScrollHeaderDirective } from '../../shared/list';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
 import { FlyerDialogService } from './flyer-dialog';
 import { flyerSorts, readFlyerQuery, writeFlyerQuery } from './flyer-query';
@@ -39,6 +39,7 @@ const sizeGroups = [
     LargeFlyerComponent,
     ListErrorComponent,
     OptimusFieldDirective,
+    ScrollHeaderDirective,
     SelectModule,
     VisibleToDirective,
   ],

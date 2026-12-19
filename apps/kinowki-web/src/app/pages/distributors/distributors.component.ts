@@ -18,7 +18,14 @@ import { DistributorApiService } from '../../core/api';
 import { DistributorLogoComponent } from '../../shared/components/distributor-logo.component';
 import { openCatalogDialog } from '../../shared/dialogs/catalog-dialog';
 import { FlyerProbabilityComponent } from '../../shared/components/probability-badge';
-import { ActivityFilterComponent, trackById, ListErrorComponent, listRoute, pagedList } from '../../shared/list';
+import {
+  ActivityFilterComponent,
+  trackById,
+  ListErrorComponent,
+  listRoute,
+  pagedList,
+  ScrollHeaderDirective,
+} from '../../shared/list';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
 import { DistributorReleasesComponent } from './distributor-releases.component';
@@ -33,14 +40,15 @@ import { readDistributorQuery, writeDistributorQuery } from './distributor-query
     ActivityFilterComponent,
     ButtonModule,
     ConfirmDialogModule,
-    I18nPluralPipe,
-    InputTextModule,
     DistributorLogoComponent,
     DistributorReleasesComponent,
     FlyerProbabilityComponent,
+    I18nPluralPipe,
+    InputTextModule,
     ListErrorComponent,
-    VisibleToDirective,
+    ScrollHeaderDirective,
     TableModule,
+    VisibleToDirective,
   ],
   providers: [ConfirmationService, DialogService, CatalogDeleteService],
 })

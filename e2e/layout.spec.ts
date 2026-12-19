@@ -293,3 +293,92 @@ test('size pagination switches rows locally without reloading the list', async (
   await expect(page.locator('tr.table-row')).toContainText('Format 10');
   expect(api.calls('GET /flyer-size/admin')).toHaveLength(1);
 });
+
+test('phone pagination keeps widely spaced touch targets on one line at both ends and in the middle', async ({
+  api,
+  page,
+}) => {
+  const response = { json: { data: [flyer], totalRecords: 9127 } };
+  api.respond('GET /flyer', response, response, response);
+  await page.setViewportSize({ width: 375, height: 720 });
+  await page.goto('/ulotki');
+  const pager = page.locator('p-paginator');
+  const checkButtons = async (pages: string[]) => {
+    await expect(pager.locator('.p-paginator-page:visible')).toHaveText(pages);
+    const buttons = await pager
+      .locator('button:visible')
+      .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().toJSON()));
+    expect(buttons).toHaveLength(pages.length + 4);
+    for (const [index, button] of buttons.entries()) {
+      expect(button.width).toBeGreaterThanOrEqual(44);
+      expect(button.height).toBeGreaterThanOrEqual(44);
+      expect(button.top).toBe(buttons[0].top);
+      if (index) expect(button.left - buttons[index - 1].right).toBeGreaterThanOrEqual(4);
+    }
+    await expect(pager.locator('.p-paginator-last')).toBeInViewport({ ratio: 0.99 });
+  };
+  await checkButtons(['1', '2', '3']);
+  await pager.locator('.p-paginator-page').nth(2).click();
+  await checkButtons(['2', '3', '4']);
+  await pager.locator('.p-paginator-last').click();
+  await checkButtons(['911', '912', '913']);
+  await page.setViewportSize({ width: 320, height: 680 });
+  await checkButtons(['913']);
+  await page.setViewportSize({ width: 520, height: 730 });
+  await checkButtons(['909', '910', '911', '912', '913']);
+});
+
+for (const { url, path, row, header } of [
+  { url: '/ulotki', path: '/flyer', row: flyer, header: '.filter-bar' },
+  { url: '/filmy', path: '/film', row: film, header: '.filters' },
+  { url: '/premiery?r=2026&m=12', path: '/release', row: releases[0], header: '.releases-header' },
+  {
+    url: '/dystrybutorzy?dystrybutor=' + distributor._id,
+    path: '/release',
+    row: releases[0],
+    header: '.directory-detail header',
+  },
+  {
+    url: '/wymiana?uzytkownik=' + partner._id + '&status=trade',
+    path: '/user-flyer',
+    row: offer,
+    header: '.directory-detail header',
+  },
+]) {
+  test(url + ' hides its header on mobile only and restores it when scrolling up', async ({ api, page }) => {
+    const data = Array.from({ length: 10 }, (_, i) => ({ ...row, _id: String(i).repeat(24) }));
+    api.respond('GET ' + path, { json: { data, totalRecords: data.length } });
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.goto(url);
+    const toolbar = page.locator(header);
+    const viewport = page.locator('.p-datatable-table-container:visible, .p-dataview-content:visible');
+    await expect(toolbar).toBeInViewport({ ratio: 0.99 });
+    await expect(viewport.locator('.table-row, app-large-flyer, .flyers-grid .slot')).toHaveCount(data.length);
+    await viewport.evaluate((el) => (el.scrollTop = 240));
+    await expect(toolbar).not.toBeInViewport();
+    await viewport.evaluate((el) => (el.scrollTop -= 60));
+    await expect(toolbar).toBeInViewport({ ratio: 0.99 });
+    await viewport.evaluate((el) => (el.scrollTop = 250));
+    await expect(toolbar).not.toBeInViewport();
+    await page.setViewportSize({ width: 1100, height: 700 });
+    await expect(toolbar).toBeInViewport({ ratio: 0.99 });
+  });
+}
+
+test('focusing a hidden flyer filter at the end of the list restores it without hiding it again', async ({
+  api,
+  page,
+}) => {
+  const data = Array.from({ length: 10 }, (_, i) => ({ ...flyer, _id: String(i).repeat(24) }));
+  api.respond('GET /flyer', { json: { data, totalRecords: data.length } });
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('/ulotki');
+  await expect(page.locator('app-large-flyer')).toHaveCount(data.length);
+  const viewport = page.locator('.p-dataview-content');
+  const search = page.getByPlaceholder('Tytuł filmu');
+  await viewport.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(page.locator('.p-dataview-header')).not.toBeInViewport();
+  await search.focus();
+  await expect(search).toBeInViewport({ ratio: 0.99 });
+  await expect(search).toBeFocused();
+});

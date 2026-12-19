@@ -2,12 +2,18 @@ import { Component, input, output } from '@angular/core';
 import { TableModule } from '@openng/optimus-ui/table';
 import { TooltipModule } from '@openng/optimus-ui/tooltip';
 
-import { type Activity, ActivityFilterComponent, ListErrorComponent, trackById } from '../../shared/list';
+import {
+  type Activity,
+  ActivityFilterComponent,
+  ListErrorComponent,
+  trackById,
+  ScrollHeaderDirective,
+} from '../../shared/list';
 import { exchangeTitle, type ExchangeRow, type ExchangeSelection } from './exchange-rows';
 
 @Component({
   selector: 'app-collectors',
-  imports: [ActivityFilterComponent, ListErrorComponent, TableModule, TooltipModule],
+  imports: [ActivityFilterComponent, ListErrorComponent, ScrollHeaderDirective, TableModule, TooltipModule],
   templateUrl: './collectors.component.html',
   styleUrl: './collectors.component.sass',
 })
