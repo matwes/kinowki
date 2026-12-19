@@ -61,7 +61,7 @@ const releaseDetails = orderedLookup('releases', [
     },
   },
   { $set: { film: { $ifNull: [{ $first: '$film' }, null] } } },
-  ...orderedLookup('distributors', [{ $project: { name: 1 } }]),
+  ...orderedLookup('distributors', [{ $project: { name: 1, logo: 1 } }]),
   { $project: { date: 1, film: 1, distributors: 1, note: 1, releaseType: 1 } },
 ]);
 const flyerDetails = [...orderedLookup('tags', [{ $project: { name: 1 } }]), ...releaseDetails];

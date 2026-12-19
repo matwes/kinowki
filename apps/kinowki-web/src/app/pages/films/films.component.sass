@@ -20,21 +20,14 @@
   flex-wrap: wrap
   gap: .75rem 1rem
 
+  &:empty
+    display: none
+
+@container release-list (max-width: 760px)
+  .releases app-release-flyers:not(:only-child)
+    flex: 1 1 240px
+
 @media (max-width: 760px)
-  .film-row
-    grid-template-columns: 4rem minmax(0, 1fr) auto
-    gap: .75rem
-
-  .releases
-    grid-column: 1 / -1
-
-    &:empty
-      display: none
-
-  .admin
-    grid-column: 3
-    grid-row: 1
-
   .filters
     display: grid
     grid-template-columns: auto minmax(0, 1fr) auto

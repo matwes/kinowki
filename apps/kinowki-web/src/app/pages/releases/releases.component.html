@@ -58,8 +58,8 @@
       <tr class="table-row" [class.no-flyer]="!release.flyers.length && release.date < today">
         <td>
           <div class="film-row">
-            <app-film-summary [film]="release.film" [info]="release.info" />
-            <app-release-flyers [release]="release" (statusChanged)="releases.saved($event)" />
+            <app-film-summary [film]="release.film" />
+            <app-release-flyers details="calendar" [release]="release" (statusChanged)="releases.saved($event)" />
             <div class="admin" *appVisibleTo="'admin'">
               <p-button
                 icon="pi pi-trash"

@@ -25,6 +25,23 @@ import { flyerPage } from './flyer-page';
 import { publicStatuses } from './flyer-statuses';
 import { UserFlyer } from './user-flyer.schema';
 
+// Compare with the stored status in the write itself, including retries of a create.
+// Text values in an aggregation update must stay literal even when they start with "$".
+function statusUpdate({ status, note }: UpdateUserFlyerDto, name?: string) {
+  return [
+    {
+      $set: {
+        ...(status !== undefined && {
+          status,
+          activityAt: { $cond: [{ $eq: ['$status', status] }, '$activityAt', '$$NOW'] },
+        }),
+        ...(note !== undefined && { note: { $literal: note } }),
+        ...(name !== undefined && { flyerName: { $literal: name } }),
+      },
+    },
+  ];
+}
+
 @Injectable()
 export class UserFlyerService {
   constructor(
@@ -58,11 +75,10 @@ export class UserFlyerService {
       const flyer = await this.flyers.findById(input.flyer, { sortName: 1, sortDate: 1 }).lean().exec();
       if (!flyer) throw new NotFoundException('Nie znaleziono ulotki.');
       const row = await this.model
-        .findOneAndUpdate(
-          { user: input.user, flyer: flyer._id },
-          { $set: { ...input, flyerName: flyerName(flyer) } },
-          { upsert: true, new: true, runValidators: true }
-        )
+        .findOneAndUpdate({ user: input.user, flyer: flyer._id }, statusUpdate(input, flyerName(flyer)), {
+          upsert: true,
+          new: true,
+        })
         .lean()
         .orFail()
         .exec();
@@ -78,12 +94,19 @@ export class UserFlyerService {
         .lean()
         .exec();
       if (!missing.length) return 0;
+      const activityAt = new Date();
       const result = await this.model.bulkWrite(
         missing.map((flyer) => ({
           updateOne: {
             filter: { user, flyer: flyer._id },
             update: {
-              $setOnInsert: { user, flyer: flyer._id, flyerName: flyerName(flyer), status: UserFlyerStatus.WANT },
+              $setOnInsert: {
+                user,
+                flyer: flyer._id,
+                flyerName: flyerName(flyer),
+                status: UserFlyerStatus.WANT,
+                activityAt,
+              },
             },
             upsert: true,
           },
@@ -99,7 +122,7 @@ export class UserFlyerService {
     }
 
     const updated = await this.model
-      .findOneAndUpdate({ _id: id, user: userId }, { $set: { status, note } }, { new: true, runValidators: true })
+      .findOneAndUpdate({ _id: id, user: userId }, statusUpdate({ status, note }), { new: true })
       .lean()
       .exec();
     if (!updated) {

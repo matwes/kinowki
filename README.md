@@ -103,7 +103,11 @@ The first startup initializes the statistics for all distributors. The API check
 
 ## Live exchange
 
-`GET /user` returns a page of active collectors. MongoDB counts their statuses after pagination. The collection total includes both HAVE and TRADE. The other two totals count TRADE and WANT separately. Existing counter fields on user documents are ignored and require no migration. `GET /user/names` returns just IDs and names for flyer popovers. Deploy the API before the web client so this route is available.
+`GET /user` lists collectors with enabled accounts. The exchange defaults to collectors who added or changed a flyer status within the last three calendar months (Europe/Warsaw). Editing only a note, saving an unchanged status or visiting the site does not renew activity. The API exposes only the boolean `recentlyActive`. Switching tabs filters the loaded directory locally and preserves the selected flyers.
+
+Migration `004-exchange-activity` assigns the initial activity date to existing statuses without one and creates the index for the most recent status per collector. Collectors with no statuses start in the inactive tab. Deploy the API first and allow time for this one-time update of `userflyers`.
+
+MongoDB counts their statuses after pagination. The collection total includes both HAVE and TRADE. The other two totals count TRADE and WANT separately. Existing counter fields on user documents are ignored and require no migration. `GET /user/names` returns just IDs and names for flyer popovers. Deploy the API before the web client so this route is available.
 
 Deleting a flyer also deletes its statuses. A replica set or sharded cluster supports rollback of both writes in a single transaction. Standalone MongoDB only serializes catalogue writes within one API process.
 

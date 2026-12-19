@@ -24,18 +24,6 @@ import { updateRelease } from '../../shared/utils/flyer-updates';
 import { years } from '../../shared/utils/calendar-years';
 import { adjacentMonth, readMonth } from './calendar';
 
-interface ReleaseRow extends ReleaseWithFlyersDto {
-  info: string;
-}
-
-const releaseLabels: Partial<Record<number, string>> = { 3: 'wideo', 4: 'wznowienie', 6: 'wycofana' };
-
-function releaseRow(release: ReleaseWithFlyersDto): ReleaseRow {
-  const note = release.note || releaseLabels[release.releaseType];
-  const info = [...release.distributors.map((distributor) => distributor.name), note].filter(Boolean).join(' • ');
-  return { ...release, info };
-}
-
 @Component({
   selector: 'app-releases',
   templateUrl: './releases.component.html',
@@ -69,10 +57,7 @@ export class ReleasesComponent {
     requireSync: true,
   });
   readonly selection = form(linkedSignal(this.calendar));
-  readonly releases = listState(
-    () => this.api.getAll(this.calendar()).pipe(map((page) => ({ ...page, data: page.data.map(releaseRow) }))),
-    updateRelease
-  );
+  readonly releases = listState(() => this.api.getAll(this.calendar()), updateRelease);
 
   move(direction: 1 | -1) {
     const next = adjacentMonth(this.calendar(), direction);

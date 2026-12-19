@@ -1,20 +1,25 @@
-@mixin table
+@mixin rows
+  @media (max-width: 480px)
+    .card
+      margin-inline: -.75rem
+
+  p-table
+    container: release-list / inline-size
+
   .table-row > td
     padding-block: .4rem
 
   .no-flyer
     opacity: .6
 
-@mixin rows
-  @include table
-
   .film-row
     display: grid
-    grid-template-columns: 4rem clamp(21rem, 28%, 25rem) minmax(0, 1fr) auto
+    grid-template-columns: 4rem clamp(15rem, 34%, 25rem) minmax(0, 1fr)
     gap: 1rem
     align-items: center
 
   .admin
+    grid-column: 4
     display: flex
     gap: .5rem
 
@@ -22,11 +27,7 @@
     .table-row:not(:hover):not(:focus-within) .admin
       opacity: 0
 
-@mixin release-list
-  p-table
-    container: release-list / inline-size
-
-  @container release-list (max-width: 660px)
+  @container release-list (max-width: 760px)
     .table-row > td
       padding: .875rem .75rem
 
@@ -37,11 +38,19 @@
       &:has(.admin)
         grid-template-columns: minmax(0, 1fr) clamp(124px, 41%, 186px) auto
 
-      &:has(app-release-flyers.multiple)
+      &:has(app-release-flyers.multiple, app-release-flyers + app-release-flyers, .releases:empty)
         grid-template-columns: minmax(0, 1fr) auto
+
+        > :is(app-release-flyers, .releases)
+          grid-column: 1 / -1
+
+        // Keep the same right edge as single releases beside the admin controls.
+        &:has(.admin) > :is(app-release-flyers, .releases)
+          grid-column-end: 2
 
     .admin
       grid-column: -2
+      flex-direction: column
       grid-row: 1
       --p-button-outlined-danger-border-color: transparent
 
@@ -50,6 +59,3 @@
 
     app-release-flyers
       width: 100%
-
-      &.multiple
-        grid-column: 1 / -1

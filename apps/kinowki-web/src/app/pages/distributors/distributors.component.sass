@@ -1,8 +1,6 @@
-.card.directory
-  display: grid
-  grid-template-columns: max(23rem, 32%) minmax(0, 1fr)
-  grid-template-rows: 100%
-  column-gap: 2%
+@use '../../shared/list/directory'
+
+@include directory.layout(32%)
 
 .directory
   --p-paginator-padding: .5rem 0
@@ -13,45 +11,8 @@
 p-table
   container-type: inline-size
 
-@media (max-width: 760px)
-  .card.directory
-    grid-template-columns: 100%
-
-    &.selected > p-table, &:not(.selected) app-distributor-releases
-      display: none
-
-@media (max-width: 480px)
-  .card.directory.selected
-    margin-inline: -.75rem
-
 th
   padding-bottom: .5rem
-
-.filters
-  display: flex
-  gap: .25rem
-  margin-block: .625rem .75rem
-
-  button
-    flex: 1
-    background: transparent
-    border: 0
-    border-radius: var(--p-border-radius-md)
-    padding: .5rem .25rem
-    color: var(--p-text-muted-color)
-    cursor: pointer
-    font: inherit
-    font-size: .875rem
-    font-weight: normal
-
-    &:hover
-      background: var(--p-surface-800)
-      color: var(--p-text-color)
-
-    &[aria-pressed="true"]
-      color: var(--p-primary-color)
-      background: color-mix(in srgb, currentColor 12%, transparent)
-      font-weight: bold
 
 .columns
   display: grid

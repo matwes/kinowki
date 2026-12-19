@@ -53,7 +53,7 @@ const titles: Record<UserFlyerFilter, (name: string) => string> = {
 };
 
 export function exchangeTitle(selection: ExchangeSelection | null, name?: string) {
-  if (!selection) return 'Wybierz kolekcję do przeglądania klikając na przycisk z liczbą z listy użytkowników';
+  if (!selection) return 'Wybierz liczbę przy użytkowniku, aby zobaczyć ulotki';
   if (!name) return '';
   return titles[selection.state](name);
 }

@@ -18,7 +18,7 @@ import { DistributorApiService } from '../../core/api';
 import { DistributorLogoComponent } from '../../shared/components/distributor-logo.component';
 import { openCatalogDialog } from '../../shared/dialogs/catalog-dialog';
 import { FlyerProbabilityComponent } from '../../shared/components/probability-badge';
-import { trackById, ListErrorComponent, listRoute, pagedList } from '../../shared/list';
+import { ActivityFilterComponent, trackById, ListErrorComponent, listRoute, pagedList } from '../../shared/list';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
 import { DistributorReleasesComponent } from './distributor-releases.component';
@@ -30,6 +30,7 @@ import { readDistributorQuery, writeDistributorQuery } from './distributor-query
   templateUrl: './distributors.component.html',
   styleUrl: './distributors.component.sass',
   imports: [
+    ActivityFilterComponent,
     ButtonModule,
     ConfirmDialogModule,
     I18nPluralPipe,
@@ -51,11 +52,6 @@ export class DistributorsComponent {
 
   readonly trackById = trackById;
   readonly releaseCountLabels = { one: '# premiera', few: '# premiery', other: '# premier' };
-  readonly filters = [
-    { label: 'Wszyscy', value: undefined },
-    { label: 'Aktywni', value: 'active' },
-    { label: 'Archiwum', value: 'archive' },
-  ] as const;
   readonly recentReleaseLimit = recentReleaseLimit;
   readonly route = listRoute(readDistributorQuery, writeDistributorQuery);
   readonly selection = computed(() => {
@@ -67,7 +63,7 @@ export class DistributorsComponent {
   readonly distributorQuery = computed<DistributorQueryDto>(
     () => {
       const { first, rows, name, activity } = this.route.query();
-      return { first, rows, name, activity };
+      return { first, rows, name, activity: activity === 'all' ? undefined : activity };
     },
     { equal: (a, b) => a.first === b.first && a.name === b.name && a.activity === b.activity }
   );
@@ -76,9 +72,9 @@ export class DistributorsComponent {
     (query) => this.distributors.getPage(query),
     this.route.page
   );
-  readonly selectedName = computed(() => {
+  readonly selectedDistributor = computed(() => {
     const id = this.selection()?._id;
-    return this.distributorPage.state().data.find((item) => item._id === id)?.name;
+    return this.distributorPage.state().data.find((item) => item._id === id);
   });
 
   readonly releaseQuery = computed<ReleaseQueryDto>(

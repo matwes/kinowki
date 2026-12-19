@@ -1,11 +1,19 @@
 @let item = release();
-<time class="badge-date" [title]="releaseTypes[item.releaseType]" [attr.datetime]="item.date | releaseDate: 'short'">
-  {{ item.date | releaseDate: (layout() === 'film' ? 'full' : 'short') }}
-</time>
-@if (layout() !== 'distributor' && name(); as distributorName) {
-  <span class="badge-name">{{ distributorName }}</span>
+@if (layout() !== 'calendar') {
+  <time class="badge-date" [title]="releaseTypes[item.releaseType]" [attr.datetime]="item.date | releaseDate: 'short'">
+    {{ item.date | releaseDate: 'full' }}
+  </time>
+}
+@if (coDistributors(); as partners) {
+  @if (partners.length) {
+    <div class="co-distributors">
+      <span>wraz z</span>
+      <app-distributor-links [distributors]="partners" />
+    </div>
+  }
+} @else if (item.distributors.length) {
+  <app-distributor-links class="badge-name" [distributors]="item.distributors" />
 }
 @if (note(); as description) {
   <span class="badge-note">{{ description }}</span>
 }
-<ng-content />

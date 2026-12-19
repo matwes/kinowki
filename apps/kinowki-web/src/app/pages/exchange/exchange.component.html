@@ -1,16 +1,20 @@
-<div class="card wide flex-row">
+<div class="card wide directory" [class.selected]="page().selection">
   <app-collectors
-    [users]="collectors()"
+    class="directory-list"
+    [users]="visibleCollectors()"
+    [activity]="route.query().activity"
+    (activityChange)="route.change({ activity: $event })"
     [selected]="page().selection"
     [loading]="directory.isLoading()"
     [error]="usersError()"
     (retry)="directory.reload()"
     (selectCollection)="navigate($event, 0)" />
-  <div class="flex-none" [style.width.%]="2"></div>
   <p-dataview
-    class="flex-auto overflow-hidden"
+    class="directory-detail overflow-hidden"
     dataKey="_id"
-    [emptyMessage]="flyers.state().error || flyers.state().loading ? ' ' : 'Nie znaleziono pasujących ulotek'"
+    [emptyMessage]="
+      !page().selection || flyers.state().error || flyers.state().loading ? ' ' : 'Nie znaleziono pasujących ulotek'
+    "
     [value]="flyers.state().data"
     [totalRecords]="flyers.state().totalRecords"
     [rows]="rows"
@@ -23,7 +27,12 @@
     [showCurrentPageReport]="true"
     (onLazyLoad)="changePage($event.first)">
     <ng-template #header>
-      <div class="w-full text-center font-bold">{{ flyersTitle() }}</div>
+      <header>
+        <button type="button" aria-label="Wróć do użytkowników" (click)="navigate(null, 0)">
+          <i class="pi pi-arrow-left" aria-hidden="true"></i>
+        </button>
+        <div class="w-full text-center font-bold">{{ flyersTitle() }}</div>
+      </header>
       @if (flyers.state().error; as error) {
         <app-list-error [message]="error" (retry)="flyers.reload()" />
       }

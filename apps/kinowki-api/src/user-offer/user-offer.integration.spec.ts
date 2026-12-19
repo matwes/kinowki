@@ -5,6 +5,7 @@ import { createConnection, Types } from 'mongoose';
 
 import { UserFlyerFilter, UserFlyerStatus } from '@kinowki/shared';
 
+import { seedExchangeActivity } from '../migrations/versions/004-exchange-activity';
 import { UserFlyer, UserFlyerSchema } from '../user-flyer/user-flyer.schema';
 import { UserFlyerService } from '../user-flyer/user-flyer.service';
 import { User, UserSchema } from '../user/user.schema';
@@ -73,6 +74,43 @@ integration('Live exchange (MongoDB)', () => {
         }))
       )
     );
+  });
+
+  it('starts existing collectors as active and refreshes only on a real status change', async () => {
+    await seedExchangeActivity.run(db);
+    expect((await collector(me))?.recentlyActive).toBe(true);
+    expect((await collector(empty))?.recentlyActive).toBe(false);
+    const old = new Date('2020-01-01');
+    await statuses.updateMany({ user: me }, { $set: { activityAt: old } });
+    await seedExchangeActivity.run(db);
+    const row = await statuses.findOne({ user: me, flyer: ids[0] }).orFail();
+    expect(row.activityAt).toEqual(old);
+    expect((await collector(me))?.recentlyActive).toBe(false);
+    const saved = await flyers.updateOwned(row.id, me, { note: '$status' });
+    expect(saved.note).toBe('$status');
+    await flyers.updateOwned(row.id, me, { status: TRADE, note: null });
+    await flyers.create({ user: me, flyer: ids[0].toString(), status: TRADE });
+    expect((await collector(me))?.recentlyActive).toBe(false);
+    await flyers.updateOwned(row.id, me, { status: HAVE });
+    expect((await collector(me))?.recentlyActive).toBe(true);
+    await flyers.create({ user: empty, flyer: ids[0].toString(), status: UNWANTED });
+    expect((await collector(empty))?.recentlyActive).toBe(true);
+  });
+
+  it('uses the last three months rather than the presence of any historical status', async () => {
+    const day = 86_400_000;
+    await statuses.updateMany({ user: me }, { $set: { activityAt: new Date(Date.now() - 94 * day) } });
+    await statuses.updateOne({ user: other }, { $set: { activityAt: new Date(Date.now() - 88 * day) } });
+    expect((await collector(me))?.recentlyActive).toBe(false);
+    expect((await collector(other))?.recentlyActive).toBe(true);
+  });
+
+  it('counts a bulk addition but leaves activity unchanged when there is nothing to mark', async () => {
+    expect(await flyers.markUnmarked(empty)).toBe(ids.length);
+    expect((await collector(empty))?.recentlyActive).toBe(true);
+    await statuses.updateMany({ user: empty }, { $set: { activityAt: new Date('2020-01-01') } });
+    expect(await flyers.markUnmarked(empty)).toBe(0);
+    expect((await collector(empty))?.recentlyActive).toBe(false);
   });
 
   it('counts both directions independently, including zeros and excluding self', async () => {

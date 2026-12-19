@@ -1,6 +1,13 @@
 @use '../../shared/components/flyer-tile/grid'
+@use '../../shared/list/directory'
+
+@include directory.layout(40%)
+@include directory.header
 
 :host ::ng-deep
+  .p-dataview-header
+    padding: 0
+
   .p-dataview-content
     position: relative
 

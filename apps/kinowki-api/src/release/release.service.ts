@@ -75,6 +75,7 @@ export class ReleaseService {
           film: 1,
           'distributors._id': 1,
           'distributors.name': 1,
+          'distributors.logo': 1,
           'distributors.flyerProbability': 1,
           'distributors.pastReleasesCount': 1,
         },

@@ -9,6 +9,7 @@ import { User, UserSchema } from '../user/user.schema';
 import { mongoDatabase } from '../utils/mongo-database';
 import { MigrationRunner } from './migration-runner.service';
 import { seedFlyerSizes } from './versions/003-flyer-sizes';
+import { seedExchangeActivity } from './versions/004-exchange-activity';
 
 integration('Versioned migrations (MongoDB)', () => {
   const db = createConnection();
@@ -54,7 +55,12 @@ integration('Versioned migrations (MongoDB)', () => {
       expect.objectContaining({ key: { expiresAt: 1 }, expireAfterSeconds: 0 })
     );
     const before = await history().find().sort({ _id: 1 }).toArray();
-    expect(before.map((entry) => entry._id)).toContain(seedFlyerSizes.id);
+    expect(before.map((entry) => entry._id)).toEqual(
+      expect.arrayContaining([seedFlyerSizes.id, seedExchangeActivity.id])
+    );
+    expect(await db.collection('userflyers').indexes()).toContainEqual(
+      expect.objectContaining({ key: { user: 1, activityAt: -1 } })
+    );
     for (const entry of before)
       expect(entry).toMatchObject({ completedAt: expect.any(Date), durationMs: expect.any(Number) });
     await secondRunner.onModuleInit();

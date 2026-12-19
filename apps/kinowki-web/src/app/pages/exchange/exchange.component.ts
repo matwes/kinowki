@@ -1,6 +1,5 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { DataViewModule } from '@openng/optimus-ui/dataview';
 import { forkJoin, map, of, tap } from 'rxjs';
 
@@ -10,11 +9,11 @@ import { UserFlyerApiService, UserOfferApiService } from '../../core/api';
 import { SessionService } from '../../core/auth/session.service';
 import { UserDirectoryService } from '../../core/user-directory.service';
 import { apiErrorMessage } from '../../core/errors/api-error';
-import { ListErrorComponent, listState, validFirst } from '../../shared/list';
+import { ListErrorComponent, listState, queryRoute, validFirst } from '../../shared/list';
 import { FlyerTileComponent } from '../../shared/components/flyer-tile/flyer-tile.component';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
 import { CollectorsComponent } from './collectors.component';
-import { exchangePageSize, isMatch, readExchangePage } from './exchange-query';
+import { exchangePageSize, isMatch, readExchangePage, writeExchangePage } from './exchange-query';
 import { exchangeRows, exchangeTitle, type ExchangeSelection } from './exchange-rows';
 
 const emptyPage = { data: [] as ExchangeFlyerDto[], totalRecords: 0 };
@@ -30,11 +29,20 @@ export class ExchangeComponent {
   private readonly users = inject(UserDirectoryService);
   private readonly statuses = inject(UserFlyerApiService);
   private readonly offers = inject(UserOfferApiService);
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+  readonly route = queryRoute(readExchangePage, writeExchangePage);
 
   readonly rows = exchangePageSize;
-  readonly page = toSignal(this.route.queryParamMap.pipe(map(readExchangePage)), { requireSync: true });
+  // The directory filter does not change the open selection or reload its flyers.
+  readonly page = computed(
+    () => {
+      const { selection, first } = this.route.query();
+      return { selection, first };
+    },
+    {
+      equal: (a, b) =>
+        a.first === b.first && a.selection?.user === b.selection?.user && a.selection?.state === b.selection?.state,
+    }
+  );
   private readonly revision = signal(0);
   readonly directory = rxResource({
     params: () => ({ userId: this.auth.userId(), revision: this.revision() }),
@@ -45,6 +53,11 @@ export class ExchangeComponent {
       }).pipe(map(({ users, offers }) => exchangeRows(users, offers?.data ?? null))),
   });
   readonly collectors = computed(() => (this.directory.hasValue() ? this.directory.value() : []));
+  readonly visibleCollectors = computed(() => {
+    const { activity } = this.route.query();
+    const rows = this.collectors();
+    return activity === 'all' ? rows : rows.filter((row) => row.recentlyActive === (activity === 'active'));
+  });
   readonly usersError = computed(() => {
     const error = this.directory.error();
     return error && apiErrorMessage(error, 'Nie udało się pobrać użytkowników.');
@@ -95,7 +108,6 @@ export class ExchangeComponent {
   }
 
   navigate(selection: ExchangeSelection | null, first: number, replaceUrl = false) {
-    const queryParams = selection ? { uzytkownik: selection.user, status: selection.state, p: first } : {};
-    void this.router.navigate([], { relativeTo: this.route, queryParams, replaceUrl });
+    this.route.change({ selection, first }, replaceUrl);
   }
 }

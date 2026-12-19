@@ -1,46 +1,21 @@
 @use '../../shared/components/film-summary/layout'
+@use '../../shared/list/directory'
 
 :host
   display: flex
   flex-direction: column
   min-width: 0
 
-header
+@include directory.header
+
+.heading
+  flex: 1
   display: flex
   align-items: center
-  padding: var(--p-dataview-header-padding, .75rem 1rem)
-  overflow-wrap: anywhere
+  justify-content: center
+  gap: 6px
+  text-align: center
+  font-weight: bold
+  min-width: 0
 
-  button
-    display: none
-    border: 0
-    background: transparent
-    color: var(--p-text-color)
-    padding: .75rem
-    cursor: pointer
-
-@media (max-width: 760px)
-  header
-    padding-block: .25rem
-    padding-right: 3.5rem
-
-    button
-      display: block
-
-.film-row
-  display: grid
-  grid-template-columns: clamp(6.5rem, 16cqi, 8.5rem) minmax(0, 34%) minmax(0, 1fr)
-  align-items: center
-  gap: 1rem
-
-app-distributor-badge
-  font-size: .8125rem
-  text-align: left
-  text-wrap: pretty
-
-  @container release-list (max-width: 660px)
-    font-size: 11px
-    margin-bottom: .25rem
-
-@include layout.table
-@include layout.release-list
+@include layout.rows

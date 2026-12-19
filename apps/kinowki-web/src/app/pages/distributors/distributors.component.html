@@ -1,6 +1,6 @@
 <div class="card wide directory" [class.selected]="selection()">
   <p-table
-    class="border-round-2xl overflow-hidden"
+    class="directory-list border-round-2xl overflow-hidden"
     [tableStyle]="{ 'table-layout': 'fixed' }"
     dataKey="_id"
     [rowTrackBy]="trackById"
@@ -40,16 +40,10 @@
               icon="pi pi-plus"
               (onClick)="openDistributorDialog()" />
           </div>
-          <div class="filters" role="group" aria-label="Aktywność dystrybutora">
-            @for (filter of filters; track filter.label) {
-              <button
-                type="button"
-                [attr.aria-pressed]="distributorQuery().activity === filter.value"
-                (click)="route.filter({ activity: filter.value })">
-                {{ filter.label }}
-              </button>
-            }
-          </div>
+          <app-activity-filter
+            aria-label="Aktywność dystrybutora"
+            [activity]="route.query().activity"
+            (activityChange)="route.filter({ activity: $event })" />
           <div class="columns labels">
             <span>Dystrybutor</span>
             <span class="caption">Premiery z ulotką</span>
@@ -127,8 +121,9 @@
     </ng-template>
   </p-table>
   <app-distributor-releases
+    class="directory-detail"
     [query]="releaseQuery()"
-    [name]="selectedName()"
+    [selected]="selectedDistributor()"
     (back)="select(null)"
     (changePage)="route.change({ releaseFirst: $event.first }, $event.replaceUrl)" />
   <p-confirmDialog class="absolute" [style.width.rem]="28" />

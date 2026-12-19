@@ -1,0 +1,40 @@
+:host
+  display: grid
+  gap: 3px
+  max-width: 100%
+  font-size: 13px
+  font-weight: normal
+  line-height: 18px
+  color: color-mix(in srgb, var(--p-text-color) 85%, transparent)
+
+a
+  display: inline-grid
+  grid-template-columns: auto minmax(0, 1fr)
+  gap: 6px
+  width: fit-content
+  max-width: 100%
+  align-items: start
+  overflow-wrap: anywhere
+
+  &:is(:hover, :focus-visible) span
+    color: var(--p-primary-color)
+    text-decoration: underline
+    text-underline-offset: .15em
+
+:host(.compact)
+  --logo-size: 14px
+  display: inline
+  font-size: 12px
+  line-height: 16px
+  color: inherit
+
+  a
+    gap: 5px
+    vertical-align: top
+    text-align: left
+
+    & + a
+      margin-left: 6px
+
+  app-distributor-logo
+    margin-top: 1px

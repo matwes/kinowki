@@ -9,7 +9,8 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, NavigationSkipped, Router } from '@angular/router';
 import { Popover } from '@openng/optimus-ui/popover';
 import { of } from 'rxjs';
 
@@ -20,6 +21,7 @@ import { apiErrorMessage } from '../../../core/errors/api-error';
 import { ListErrorComponent } from '../../list/list-error.component';
 import { ReleaseDatePipe } from '../../pipes/release-date';
 import { firstScan } from '../../utils/flyer-image';
+import { DistributorLinksComponent } from '../distributor-links.component';
 import { FilmSummaryComponent } from '../film-summary/film-summary.component';
 import { FlyerScansComponent } from '../flyer-scans/flyer-scans.component';
 import { FlyerMetadataComponent } from './flyer-metadata.component';
@@ -31,7 +33,14 @@ export type PassportSource = Pick<SmallFlyerDto, '_id' | 'images'> | FlyerDto;
   templateUrl: './flyer-passport-details.component.html',
   styleUrl: './flyer-passport-details.component.sass',
   host: { '[class.modal]': 'modal' },
-  imports: [FilmSummaryComponent, FlyerScansComponent, FlyerMetadataComponent, ListErrorComponent, ReleaseDatePipe],
+  imports: [
+    DistributorLinksComponent,
+    FilmSummaryComponent,
+    FlyerScansComponent,
+    FlyerMetadataComponent,
+    ListErrorComponent,
+    ReleaseDatePipe,
+  ],
 })
 export class FlyerPassportDetailsComponent {
   private readonly api = inject(FlyerApiService);
@@ -61,6 +70,12 @@ export class FlyerPassportDetailsComponent {
   });
 
   constructor() {
+    // The current tile can survive navigation to another selection on the same page.
+    inject(Router)
+      .events.pipe(takeUntilDestroyed())
+      .subscribe((event) => {
+        if (event instanceof NavigationEnd || event instanceof NavigationSkipped) this.closeRequested.emit();
+      });
     this.sizes.load();
     const panel = this.panel;
     if (!panel) return;

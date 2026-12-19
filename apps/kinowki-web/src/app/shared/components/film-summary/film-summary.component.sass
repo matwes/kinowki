@@ -5,9 +5,7 @@
   align-items: center
 
 .dates
-  display: grid
-  gap: .25rem
-  text-align: var(--date-alignment, center)
+  text-align: center
   font-variant-numeric: tabular-nums
 
 .year
@@ -15,19 +13,6 @@
   font-size: 1rem
   font-weight: 600
   letter-spacing: 1px
-
-  &.inline-year
-    display: inline
-    font-size: .875rem
-    font-variant-numeric: tabular-nums
-    white-space: nowrap
-
-.release-info
-  text-transform: uppercase
-  font-size: .675rem
-  letter-spacing: 1px
-  color: var(--p-text-muted-color)
-  margin-bottom: .15rem
 
 .film-info
   overflow-wrap: anywhere
@@ -40,16 +25,12 @@
 .inline-year
   display: none
 
-@container release-list (max-width: 660px)
+@container release-list (max-width: 760px)
   :host(.row)
     grid-column: auto
     display: block
 
     .dates
-      text-align: left
-      gap: 0
-
-    .dates .year
       display: none
 
     .inline-year
@@ -62,19 +43,16 @@
       font-size: 14px
       text-wrap: balance
 
-    .release-info
-      font-size: 10px
-      letter-spacing: .06em
-      margin-bottom: .25rem
-
     .original
       font-size: 12px
 
 :host(.passport)
-  --date-alignment: left
   grid-column: auto
   grid-template-columns: minmax(0, 1fr)
   gap: 2px
+
+  .dates
+    text-align: left
 
   .film-link
     font-size: 16px

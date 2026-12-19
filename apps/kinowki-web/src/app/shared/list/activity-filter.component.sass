@@ -1,0 +1,25 @@
+:host
+  display: flex
+  gap: .25rem
+  margin-block: .625rem .75rem
+
+  button
+    flex: 1
+    background: transparent
+    border: 0
+    border-radius: var(--p-border-radius-md)
+    padding: .5rem .25rem
+    color: var(--p-text-muted-color)
+    cursor: pointer
+    font: inherit
+    font-size: .875rem
+    font-weight: normal
+
+    &:hover
+      background: var(--p-surface-800)
+      color: var(--p-text-color)
+
+    &[aria-pressed="true"]
+      color: var(--p-primary-color)
+      background: color-mix(in srgb, currentColor 12%, transparent)
+      font-weight: bold

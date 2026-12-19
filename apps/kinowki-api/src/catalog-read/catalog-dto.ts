@@ -115,7 +115,7 @@ export function toFlyerPassport(row: FlyerPassportRow): FlyerPassportDto {
         imdb: film.imdb,
         genres: film.genres ?? [],
       },
-      distributors: distributors.map(({ _id, name }) => ({ _id: String(_id), name })),
+      distributors: distributors.map(({ _id, name, logo }) => ({ _id: String(_id), name, logo })),
     })),
   };
 }

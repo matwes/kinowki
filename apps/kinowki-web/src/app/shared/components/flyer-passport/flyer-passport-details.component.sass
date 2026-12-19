@@ -54,6 +54,14 @@ app-flyer-scans.cover
   height: auto
   aspect-ratio: var(--ratio)
 
+.details
+  display: contents
+
+  &.single
+    display: grid
+    grid-template-columns: minmax(0, 1fr)
+    gap: inherit
+
 section
   display: grid
   grid-template-columns: minmax(0, 1fr)
@@ -71,7 +79,7 @@ app-flyer-metadata
 
 .detail
   display: grid
-  grid-template-columns: 14px minmax(0, 1fr)
+  grid-template-columns: 18px minmax(0, 1fr)
   column-gap: 6px
 
   .pi

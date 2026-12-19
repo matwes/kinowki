@@ -26,5 +26,7 @@ export interface DistributorDto extends CreateDistributorDto, DistributorStatsDt
 
 export const recentReleaseLimit = 10;
 
-export type DistributorSummaryDto = Pick<DistributorDto, '_id' | 'name'> &
+export type DistributorLinkDto = Pick<DistributorDto, '_id' | 'name' | 'logo'>;
+
+export type DistributorSummaryDto = DistributorLinkDto &
   Partial<Pick<DistributorStatsDto, 'flyerProbability' | 'pastReleasesCount'>>;

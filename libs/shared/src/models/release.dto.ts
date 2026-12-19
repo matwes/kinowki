@@ -1,5 +1,5 @@
 import type { CatalogRecord, CatalogRevision } from './catalog.dto';
-import type { DistributorSummaryDto } from './distributor.dto';
+import type { DistributorLinkDto, DistributorSummaryDto } from './distributor.dto';
 import type { FilmSummaryDto } from './film.dto';
 import type { SmallFlyerDto } from './flyer.dto';
 
@@ -35,5 +35,5 @@ export interface ReleaseLinkDto extends Pick<StoredReleaseDto, '_id' | 'date'> {
 
 export interface FlyerReleaseDto extends Pick<StoredReleaseDto, '_id' | 'date' | 'releaseType' | 'note'> {
   film: FilmSummaryDto | null;
-  distributors: Pick<DistributorSummaryDto, '_id' | 'name'>[];
+  distributors: DistributorLinkDto[];
 }

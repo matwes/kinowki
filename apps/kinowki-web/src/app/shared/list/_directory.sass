@@ -1,0 +1,39 @@
+@mixin layout($list-width)
+  .card.directory
+    display: grid
+    grid-template-columns: max(23rem, $list-width) minmax(0, 1fr)
+    grid-template-rows: 100%
+    column-gap: 2%
+
+    @media (max-width: 760px)
+      grid-template-columns: 100%
+
+      &.selected > .directory-list, &:not(.selected) > .directory-detail
+        display: none
+
+    @media (max-width: 480px)
+      &.selected
+        margin-inline: -.75rem
+
+@mixin header
+  header
+    display: flex
+    align-items: center
+    padding: var(--p-dataview-header-padding, .75rem 1rem)
+    overflow-wrap: anywhere
+
+    button
+      display: none
+      border: 0
+      background: transparent
+      color: var(--p-text-color)
+      padding: .75rem
+      cursor: pointer
+
+  @media (max-width: 760px)
+    header
+      padding-block: .25rem
+      padding-right: 3.5rem
+
+      button
+        display: block

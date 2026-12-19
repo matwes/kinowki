@@ -154,8 +154,8 @@ test('large flyers align scans and actions across different releases and overflo
   await page.goto('/ulotki');
   const tiles = page.locator('app-large-flyer');
   await expect(tiles).toHaveCount(data.length);
-  await expect(tiles.first().getByRole('link')).toHaveCount(flyer.releases.length);
-  await expect(tiles.first()).toContainText('Dystrybucja');
+  await expect(tiles.first().getByRole('link', { name: 'Kino' })).toHaveCount(flyer.releases.length);
+  await expect(tiles.first().getByRole('link', { name: 'Dystrybucja' })).toHaveCount(flyer.releases.length);
   const more = tiles.nth(1).getByRole('button', { name: /Pokaż paszport/ });
   await expect(more).toHaveText('+2');
   await expect(tiles.nth(1).getByText(note)).toBeHidden();

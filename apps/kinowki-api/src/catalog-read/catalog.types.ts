@@ -1,6 +1,7 @@
 import type { Types } from 'mongoose';
 
 import type {
+  DistributorLinkDto,
   DistributorSummaryDto,
   FilmSummaryDto,
   PageDto,
@@ -52,7 +53,7 @@ export type FlyerRow = Pick<StoredFlyerRow, keyof typeof catalogFields> & Status
 export type HighlightRow = Pick<StoredFlyerRow, '_id' | 'images'> & { releases: ReleaseLinkRow[] };
 type FlyerReleaseRow = Pick<MongoDoc<Release>, '_id' | 'date' | 'releaseType' | 'note'> & {
   film: MongoDoc<FilmSummaryDto> | null;
-  distributors: Pick<DistributorRow, '_id' | 'name'>[];
+  distributors: MongoDoc<DistributorLinkDto>[];
 };
 export type FlyerPassportRow = Omit<Pick<StoredFlyerRow, keyof typeof passportFields>, 'tags' | 'releases'> & {
   tags: TagRow[];

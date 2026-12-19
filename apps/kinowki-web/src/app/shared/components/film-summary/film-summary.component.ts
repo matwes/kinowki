@@ -15,15 +15,11 @@ import { FilmAttributesComponent } from './film-attributes.component';
   template: `
     @let movie = film();
     <div class="dates">
-      <ng-content />
-      @if (movie && !inlineYear()) {
+      @if (movie) {
         <span class="year" title="Rok produkcji">{{ movie.year }}</span>
       }
     </div>
     <div class="film-info">
-      @if (info(); as label) {
-        <div class="release-info">{{ label }}</div>
-      }
       @if (movie) {
         <div class="movie">
           @if (layout() === 'filmography') {
@@ -34,7 +30,7 @@ import { FilmAttributesComponent } from './film-attributes.component';
             </a>
           }
           @if (layout() !== 'passport') {
-            <span class="inline-year" [class.year]="inlineYear()" title="Rok produkcji"> · {{ movie.year }}</span>
+            <span class="inline-year" title="Rok produkcji"> · {{ movie.year }}</span>
           }
         </div>
         @if (movie.originalTitle && (layout() === 'row' || movie.originalTitle !== movie.title)) {
@@ -51,7 +47,5 @@ import { FilmAttributesComponent } from './film-attributes.component';
 export class FilmSummaryComponent {
   readonly film = input.required<FilmSummaryDto | null>();
   readonly layout = input<'row' | 'passport' | 'filmography'>('row');
-  readonly inlineYear = input(false);
-  readonly info = input<string>();
   readonly replaceUrl = input(false);
 }

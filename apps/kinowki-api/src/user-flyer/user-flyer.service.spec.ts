@@ -58,6 +58,10 @@ describe('User flyer update', () => {
       flyerName: 'Original',
       ...changes,
     });
-    expect(update).toHaveBeenCalledWith(expect.anything(), { $set: changes }, expect.anything());
+    expect(update).toHaveBeenCalledWith(
+      expect.anything(),
+      [{ $set: { status: changes.status, note: { $literal: changes.note }, activityAt: expect.any(Object) } }],
+      expect.anything()
+    );
   });
 });

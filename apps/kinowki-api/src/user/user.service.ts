@@ -168,6 +168,15 @@ export class UserService {
 
   getCollectors(params: PageParams) {
     return this.activePage<CollectorDto>(params, [
+      {
+        $lookup: {
+          from: 'userflyers',
+          localField: '_id',
+          foreignField: 'user',
+          pipeline: [{ $sort: { activityAt: -1 } }, { $limit: 1 }, { $project: { _id: 0, activityAt: 1 } }],
+          as: 'latest',
+        },
+      },
       countStatus(UserFlyerStatus.HAVE, 'have'),
       countStatus(UserFlyerStatus.TRADE, 'trade'),
       countStatus(UserFlyerStatus.WANT, 'want'),
@@ -175,6 +184,12 @@ export class UserService {
         $project: {
           _id: stringId,
           ...publicFields,
+          recentlyActive: {
+            $gte: [
+              { $first: '$latest.activityAt' },
+              { $dateSubtract: { startDate: '$$NOW', unit: 'month', amount: 3, timezone: 'Europe/Warsaw' } },
+            ],
+          },
           haveTotal: { $add: [total('have'), total('trade')] },
           tradeTotal: total('trade'),
           wantTotal: total('want'),

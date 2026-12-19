@@ -1,7 +1,6 @@
 @use '../../shared/components/film-summary/layout'
 
 @include layout.rows
-@include layout.release-list
 
 :host ::ng-deep
   #release-year
@@ -31,10 +30,6 @@
   border: none
   padding: 0 0.5rem 0.75rem
   gap: 1rem
-
-@media (max-width: 480px)
-  .card
-    margin-inline: -.75rem
 
 @media (max-width: 360px)
   .releases-header

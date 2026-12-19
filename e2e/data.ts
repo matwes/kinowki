@@ -22,8 +22,8 @@ export const user: UserDto = {
 
 export const partner = { _id: 'b'.repeat(24), name: 'Olek', email: 'olek@example.test' };
 export const collectors: CollectorDto[] = [
-  { ...partner, haveTotal: 7, wantTotal: 5, tradeTotal: 4 },
-  { ...user, haveTotal: 11, wantTotal: 3, tradeTotal: 6 },
+  { ...partner, recentlyActive: true, haveTotal: 7, wantTotal: 5, tradeTotal: 4 },
+  { ...user, recentlyActive: true, haveTotal: 11, wantTotal: 3, tradeTotal: 6 },
 ];
 
 export const sizeIds = {

@@ -5,6 +5,17 @@ import type { NamedQueryDto, PageParams } from '@kinowki/shared';
 export type QueryParams = Pick<ParamMap, 'get'>;
 export type SearchParams = Record<string, string | number | undefined>;
 
+export type Activity = 'active' | 'archive' | 'all';
+
+export function readActivity(params: QueryParams): Activity {
+  const value = params.get('aktywnosc');
+  return value === 'archive' || value === 'all' ? value : 'active';
+}
+
+export function writeActivity(activity: Activity) {
+  return activity === 'active' ? undefined : activity;
+}
+
 export function offset(value: string | null) {
   const first = Number(value);
   return Number.isInteger(first) && first >= 0 && first <= 1_000_000 ? first : 0;

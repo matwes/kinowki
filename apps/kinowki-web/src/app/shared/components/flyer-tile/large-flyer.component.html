@@ -1,6 +1,6 @@
 @let item = flyer();
 <header>
-  @for (release of releases(); track release._id) {
+  @for (release of item.releases; track release._id) {
     <div>
       @if (release.film) {
         <a class="film-link" [routerLink]="['/film', release.film._id]">{{ release.film.title }}</a>
@@ -9,7 +9,9 @@
       }
       <div class="release">
         <time>{{ release.date | releaseDate: 'short' }}</time>
-        {{ release.distributorsLabel }}
+        @if (release.distributors.length) {
+          &ngsp;·&ngsp;<app-distributor-links [compact]="true" [distributors]="release.distributors" />
+        }
         @if (release.note) {
           <i> ({{ release.note }})</i>
         } @else if (release.releaseType === 6) {

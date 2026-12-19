@@ -1,17 +1,26 @@
-import type { DistributorQueryDto } from '@kinowki/shared';
-import { objectId, offset, readNamedQuery, writeNamedQuery, type QueryParams } from '../../shared/list/list-query';
+import type { NamedQueryDto } from '@kinowki/shared';
+import {
+  type Activity,
+  objectId,
+  offset,
+  type QueryParams,
+  readActivity,
+  readNamedQuery,
+  writeActivity,
+  writeNamedQuery,
+} from '../../shared/list/list-query';
 
-interface DistributorQuery extends DistributorQueryDto {
+interface DistributorQuery extends NamedQueryDto {
+  activity: Activity;
   distributor?: string;
   releaseFirst: number;
 }
 
 export function readDistributorQuery(params: QueryParams): DistributorQuery {
   const distributor = objectId(params.get('dystrybutor'));
-  const activity = params.get('aktywnosc');
   return {
     ...readNamedQuery(params),
-    activity: activity === 'active' || activity === 'archive' ? activity : undefined,
+    activity: readActivity(params),
     distributor,
     releaseFirst: distributor ? offset(params.get('premiery')) : 0,
   };
@@ -20,7 +29,7 @@ export function readDistributorQuery(params: QueryParams): DistributorQuery {
 export function writeDistributorQuery(query: DistributorQuery) {
   return {
     ...writeNamedQuery(query),
-    aktywnosc: query.activity,
+    aktywnosc: writeActivity(query.activity),
     dystrybutor: query.distributor,
     premiery: (query.distributor && query.releaseFirst) || undefined,
   };

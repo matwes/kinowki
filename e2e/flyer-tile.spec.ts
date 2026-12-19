@@ -257,7 +257,7 @@ test('the same small flyer shares its passport across releases and links to the 
   await panel.locator('.film-link').first().click();
   await expect(page).toHaveURL('/film/' + film._id);
   await expect(page.locator('app-film h1')).toHaveText(film.title);
-  await expect(page.locator('app-release-flyers time')).toHaveText(['2026-12-01', '2026-12-02']);
+  await expect(page.locator('app-release-flyers time')).toHaveText(['1 grudnia 2026', '2 grudnia 2026']);
   await expect(tiles).toHaveCount(2);
   expect(api.calls(passportUrl)).toHaveLength(1);
 });
@@ -269,13 +269,13 @@ for (const path of ['/filmy', '/premiery?r=2026&m=12', '/dystrybutorzy?dystrybut
       _id: String(index).repeat(24),
       images: [{ original: '/front.jpg', thumbnail: '/thumb.jpg' }, { original: index === 0 ? 'blank' : '/back.jpg' }],
     }));
-    const showDetails = path === '/filmy';
-    const row = showDetails ? { ...film, releases: [{ ...film.releases[0], flyers }] } : { ...releases[0], flyers };
-    api.respond(showDetails ? 'GET /film' : 'GET /release', { json: { data: [row], totalRecords: 1 } });
+    const films = path === '/filmy';
+    const row = films ? { ...film, releases: [{ ...film.releases[0], flyers }] } : { ...releases[0], flyers };
+    api.respond(films ? 'GET /film' : 'GET /release', { json: { data: [row], totalRecords: 1 } });
     await page.goto(path);
     const frame = page.locator('app-release-flyers');
     await expect(frame).toHaveCount(1);
-    await expect(frame.locator('app-distributor-badge')).toHaveCount(showDetails ? 1 : 0);
+    await expect(frame.locator('app-distributor-badge')).toHaveCount(1);
     const tiles = frame.locator('app-flyer-tile.small');
     await expect(tiles).toHaveCount(flyers.length);
     const firstTile = tiles.first();
@@ -293,7 +293,7 @@ for (const path of ['/filmy', '/premiery?r=2026&m=12', '/dystrybutorzy?dystrybut
     expect(boxes[0].y).toBeCloseTo(bounds.y, 0);
     expect(Math.max(...boxes.map((box) => box.right))).toBeCloseTo(bounds.x + bounds.width, 0);
     expect(Math.max(...boxes.map((box) => box.bottom))).toBeCloseTo(bounds.y + bounds.height, 0);
-    if (!showDetails) expect(boxes[0].x).toBeCloseTo(bounds.x, 0);
+    expect(boxes[0].x).toBeGreaterThan(bounds.x);
     const start = boxes.findIndex((box) => box.y > boxes[0].y);
     expect(start).toBeGreaterThan(1);
     expect(boxes[start].x).toEqual(boxes[0].x);
@@ -340,11 +340,16 @@ test('film releases share a row on desktop and wrap with their own flyers on mob
   expect(parts[0]).toBeLessThan(parts[1]);
   expect(parts[1]).toBeLessThan(parts[2]);
   expect(a.right).toBeLessThan(b.left);
+  await page.setViewportSize({ width: 768, height: 900 });
+  const [left, right] = await positions();
+  expect(left.top).toEqual(right.top);
+  expect(left.right).toBeLessThan(right.left);
   await page.setViewportSize({ width: 375, height: 720 });
   const [first, second] = await positions();
   expect(first.bottom).toBeLessThanOrEqual(second.top);
   for (const item of [first, second]) {
     expect(item.scanLeft).toBeGreaterThanOrEqual(item.left);
+    expect(item.scanTop).toBeGreaterThan(item.top + 18);
     expect(item.right).toBeLessThanOrEqual(375);
   }
   await expect(page.getByPlaceholder('Szukaj wg tytułu...')).toBeInViewport();
@@ -445,8 +450,19 @@ test('catalogue rows show the production year separately from the release date a
   page,
 }) => {
   await page.setViewportSize({ width: 1550, height: 900 });
-  const movie = { ...film, year: 1984, imdb: 86879, genres: [6, 11, 36] };
-  const release = { ...releases[0], film: movie, releaseType: 4, note: 'Wersja odrestaurowana 4K' };
+  const details = {
+    releaseType: 4,
+    note: 'Wersja odrestaurowana 4K',
+    distributors: [{ ...distributor, logo: 'studio.png' }],
+  };
+  const movie = {
+    ...film,
+    year: 1984,
+    imdb: 86879,
+    genres: [6, 11, 36],
+    releases: [{ ...film.releases[0], ...details }],
+  };
+  const release = { ...releases[0], film: movie, ...details };
   for (const path of ['/filmy', '/premiery?r=2026&m=12', '/dystrybutorzy?dystrybutor=' + distributor._id]) {
     const films = path === '/filmy';
     api.respond(films ? 'GET /film' : 'GET /release', { json: { data: [films ? movie : release], totalRecords: 1 } });
@@ -462,21 +478,25 @@ test('catalogue rows show the production year separately from the release date a
     await expect(genres).toHaveText(['Biograficzny', 'Dokumentalny', 'Muzyczny']);
     const tops = await genres.evaluateAll((tags) => tags.map((tag) => tag.getBoundingClientRect().top));
     expect(new Set(tops).size).toBe(1);
+    const badge = row.locator('app-release-flyers app-distributor-badge');
+    await expect(badge.locator('.badge-note')).toHaveText('wznowienie · ' + release.note);
+    await expect(row.locator('.dates .year')).toBeVisible();
+    const title = await row.locator('.film-link').boundingBox();
+    const year = await row.locator('.year').boundingBox();
+    if (!title || !year) throw new Error('Missing film title or year');
+    expect(year.x + year.width).toBeLessThan(title.x);
+    if (path.startsWith('/premiery')) {
+      await expect(badge.locator('time')).toHaveCount(0);
+      await expect(page.locator('.group-header')).toContainText('1 grudnia');
+    } else {
+      await expect(badge.locator('time')).toHaveText('1 grudnia 2026');
+    }
     if (path.startsWith('/dystrybutorzy')) {
       await expect(page.locator('app-distributor-releases th')).toHaveCount(0);
-      const badge = row.locator('app-distributor-badge');
-      await expect(badge.locator('time')).toHaveText(release.date);
-      await expect(badge.locator('.badge-note')).toHaveText('wznowienie · ' + release.note);
       await expect(badge).not.toContainText(distributor.name);
-      await expect(row.locator('.movie .year')).toBeVisible();
-      for (const width of [1550, 1200]) {
-        await page.setViewportSize({ width, height: 900 });
-        const title = await row.locator('.film-link').boundingBox();
-        const year = await row.locator('.year').boundingBox();
-        if (!title || !year) throw new Error('Missing film title or year');
-        expect(year.x).toBeGreaterThanOrEqual(title.x + title.width);
-        expect(year.y).toBeLessThan(title.y + title.height);
-      }
+    } else {
+      await expect(badge.getByRole('link', { name: distributor.name })).toBeVisible();
+      await expect(badge.locator('img')).toHaveAttribute('src', 'https://cdn.kinowki.pl/logos/studio.png');
     }
   }
 });
@@ -512,6 +532,12 @@ for (const path of ['/premiery?r=2026&m=12', '/dystrybutorzy?dystrybutor=' + dis
         expect(group.y + group.height / 2).toBeCloseTo(summary.y + summary.height / 2, 0);
         expect(group.x + group.width).toBeLessThanOrEqual(width);
       }
+      for (const row of [rows.first(), rows.last()]) {
+        const badge = await row.locator('app-distributor-badge').boundingBox();
+        const scan = await row.locator('app-flyer-scans').first().boundingBox();
+        if (!badge || !scan) throw new Error('Missing mobile release details');
+        expect(badge.y + badge.height).toBeLessThanOrEqual(scan.y);
+      }
       const scans = rows.locator('app-flyer-scans');
       await expect(scans).toHaveCount(3);
       const [single, left, right] = await scans.evaluateAll((nodes) =>
@@ -541,6 +567,46 @@ for (const path of ['/premiery?r=2026&m=12', '/dystrybutorzy?dystrybutor=' + dis
       }
     }
   });
+}
+
+for (const path of ['/filmy', '/premiery?r=2026&m=12', '/dystrybutorzy?dystrybutor=' + distributor._id]) {
+  test(
+    path + ' aligns wrapped flyer groups and their last row with the single flyer on mobile',
+    async ({ api, page }) => {
+      const films = path === '/filmy';
+      const data = [1, 2, 5].map((count) => {
+        const flyers = Array.from({ length: count }, (_, index) => ({
+          ...releases[0].flyers[0],
+          _id: String(index).repeat(24),
+        }));
+        const _id = String(count).repeat(24);
+        return films ? { ...film, _id, releases: [{ ...film.releases[0], flyers }] } : { ...releases[0], _id, flyers };
+      });
+      api.respond(films ? 'GET /film' : 'GET /release', { json: { data, totalRecords: data.length } });
+      await page.goto(path);
+      const groups = page.locator('.film-row app-release-flyers');
+      await expect(groups).toHaveCount(3);
+      for (const width of [320, 390, 648]) {
+        await page.setViewportSize({ width, height: 900 });
+        const [single, pair, many] = await groups.evaluateAll((items) =>
+          items.map((item) => ({
+            right: item.getBoundingClientRect().right,
+            tiles: Array.from(item.querySelectorAll('.slot'), (tile) => {
+              const { left, right, top, width } = tile.getBoundingClientRect();
+              return { left, right, top, width };
+            }),
+          }))
+        );
+        for (const group of [pair, many]) {
+          expect(group.right).toBeCloseTo(single.right, 0);
+          expect(group.tiles.at(-1)?.right).toBeCloseTo(single.right, 0);
+          expect(group.tiles[0].left).toBeLessThan(group.tiles[1].left);
+          expect(group.tiles.every((tile) => tile.width >= 110)).toBe(true);
+        }
+        expect(many.tiles[4].top).toBeGreaterThan(many.tiles[0].top);
+      }
+    }
+  );
 }
 
 test('large flyers prioritise the note and reuse their data for both passport buttons', async ({ api, page }) => {
@@ -624,6 +690,36 @@ test('the passport enlarges just the first available scan and keeps the original
   await expect(panel).toBeVisible();
 });
 
+for (const count of [1, 2]) {
+  const placement = count === 1 ? 'the film for a single release' : 'both columns for multiple releases';
+  test(`desktop passport places metadata under ${placement}`, async ({ api, page }) => {
+    const item = { ...passport, releases: passport.releases.slice(0, count), size: sizeIds.a6, type: 1, note };
+    api.respond(passportUrl, { json: { data: item } });
+    await page.goto(exchangeUrl);
+    await page.getByRole('button', { name: 'Szczegóły ulotki' }).click();
+    const panel = page.getByRole('dialog', { name: 'Paszport ulotki' });
+    const metadata = panel.locator('app-flyer-metadata');
+    await expect(metadata).toContainText('A6');
+    await expect(metadata.getByText(note)).toBeVisible();
+    const [cover, films, fields] = await panel.locator('.cover, .releases, app-flyer-metadata').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { left, right, top, bottom } = node.getBoundingClientRect();
+        return { left, right, top, bottom };
+      })
+    );
+    expect(fields.top).toBeGreaterThan(films.bottom);
+    expect(fields.right).toBeCloseTo(films.right, 0);
+    if (count === 1) {
+      expect(fields.left).toBeCloseTo(films.left, 0);
+      expect(fields.top).toBeLessThan(cover.bottom);
+    } else {
+      expect(fields.left).toBeCloseTo(cover.left, 0);
+      expect(fields.top).toBeGreaterThan(cover.bottom);
+    }
+    expect(await metadata.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  });
+}
+
 test('a short mobile passport is centered and ends just below its metadata', async ({ api, page }) => {
   await page.setViewportSize({ width: 430, height: 900 });
   api.respond('GET /flyer', {
@@ -636,7 +732,10 @@ test('a short mobile passport is centered and ends just below its metadata', asy
   await expect(metadata).toContainText('A6');
   const box = await panel.boundingBox();
   const end = await metadata.boundingBox();
-  if (!box || !end) throw new Error('Missing mobile passport');
+  const film = await panel.locator('.releases').boundingBox();
+  if (!box || !end || !film) throw new Error('Missing mobile passport');
+  expect(end.y).toBeGreaterThan(film.y + film.height);
+  expect(end.width).toBeCloseTo(film.width, 0);
   expect(box.y).toBeGreaterThan(24);
   expect(box.y + box.height / 2).toBeCloseTo(450, 0);
   expect(box.y + box.height - end.y - end.height).toBeLessThan(24);

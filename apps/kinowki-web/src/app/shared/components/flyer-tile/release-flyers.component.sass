@@ -6,63 +6,39 @@
   display: flex
   align-items: center
   width: fit-content
-  gap: .75rem
+  border-radius: .45rem
+  overflow: clip
+  background: color-mix(in srgb, currentColor 4%, transparent)
 
-  &:has(.tiles), &.filmography
-    border-radius: .45rem
-    overflow: clip
-    background: color-mix(in srgb, currentColor 4%, transparent)
-
-    &:is(:hover, :focus-within)
-      background: color-mix(in srgb, currentColor 7%, transparent)
-
-  .tiles
-    @include grid.tiles
-    @include grid.small
-    --width: 164px
-    --action-gap: 8px
-    --card-inset: 13px
-    --scan-limit: 112px
-    width: calc(var(--count) * 186px)
-    min-width: min(144px, 100%)
-
-    @media (max-width: 760px)
-      --width: 142px
-      --card-inset: 7px
-      --action-gap: 5px
-
-@container release-list (max-width: 660px)
-  .empty
-    width: 100%
-    font-size: 12px
-    text-align: center
-    color: var(--p-text-muted-color)
-
-    app-probability-badge
-      flex-direction: column
-      gap: .375rem
-
-  :host(.multiple) .tiles
-    --width: min(142px, 50%)
-    --card-inset: 7px
-    --action-gap: 5px
+  &:is(:hover, :focus-within)
+    background: color-mix(in srgb, currentColor 7%, transparent)
 
 app-distributor-badge
-  margin-left: .75rem
+  padding: 8px 12px
+  width: clamp(148px, 22cqi, 178px)
+  flex-shrink: 0
 
-  &:has(+ .tiles)
-    width: clamp(112px, 18.5cqi, 154px)
-    flex-shrink: 0
+.empty
+  color: var(--p-text-muted-color)
+  padding: 8px 12px
+  font-size: 13px
+  min-width: 0
+
+.tiles
+  @include grid.tiles
+  @include grid.small
+  --width: 164px
+  --action-gap: 8px
+  --card-inset: 13px
+  --scan-limit: 112px
+  width: calc(var(--count) * 186px)
+  min-width: 0
 
 :host(.filmography)
-  gap: 0
   background: color-mix(in srgb, var(--p-surface-800) 85%, transparent)
 
   app-distributor-badge
-    margin: 0
-    padding: .5rem .75rem
     width: clamp(8.25rem, 16cqi, 9.5rem)
-    font-size: .8125rem
 
   .tiles
     border-left: 1px solid var(--grid-line)
@@ -71,66 +47,78 @@ app-distributor-badge
     --action-gap: 5px
     width: calc(var(--count) * 156px + 1px)
 
-  .empty
-    color: var(--p-text-muted-color)
-    padding: .5rem .75rem
-    font-size: .8125rem
-
 @mixin stacked
   flex-direction: column
-  align-items: start
+  align-items: stretch
+
+  app-distributor-badge
+    width: auto
+    padding: 7px 8px 4px
+    flex-direction: row
+    flex-wrap: wrap
+    align-items: center
+    gap: 3px 8px
 
   .tiles
     width: 100%
-    --width: min(142px, 50%)
+    --width: 100%
+    --card-inset: 7px
+    --action-gap: 5px
     border-left: none
 
+  &.multiple .tiles
+    --width: min(142px, 50%)
+
+  .empty
+    font-size: 12px
+    padding: 4px 8px 7px
+
+// A film can have a narrow release column even on a wide screen.
 @container (max-width: 440px)
-  :host(.film)
-    width: 100%
-    gap: .5rem
+  :host(:not(.filmography))
+    @include stacked
 
-    app-distributor-badge
-      margin-left: .5rem
-      flex-shrink: 1
+@container release-list (max-width: 760px)
+  :host
+    @include stacked
 
+  :host(.multiple)
+    max-width: min(100%, var(--count) * 186px)
+    margin-inline-start: auto
+
+    // Keep an incomplete last line against the right edge in reading order.
     .tiles
-      --card-inset: 7px
-      --width: 142px
-      min-width: min(144px, 55%)
+      display: flex
+      flex-wrap: wrap
+      justify-content: flex-end
+      container-type: inline-size
 
-    &.multiple
-      @include stacked
-      gap: .25rem
+    .slot
+      flex: 0 0 50%
 
-      app-distributor-badge
-        width: auto
-        max-width: calc(100% - .5rem)
+      @for $columns from 3 through 5
+        @container (min-width: #{$columns * 142px})
+          flex-basis: calc(100% / #{$columns})
+
+      &:last-child::after
+        left: auto
+        right: 100%
 
 @container (max-width: 530px)
   :host(.filmography)
     width: 100%
-    gap: 0
 
     app-distributor-badge
       width: auto
       flex: 1
-      font-size: 11px
+      font-size: 12px
 
     .empty
       max-width: 57%
-      font-size: 11px
+      font-size: 12px
 
     .tiles
       width: min(50%, 166px)
-      min-width: 0
 
     &.multiple
       @include stacked
-
-      app-distributor-badge
-        flex-direction: row
-        align-items: baseline
-        flex-wrap: wrap
-        gap: .25rem .625rem
-        padding-bottom: .25rem

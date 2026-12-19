@@ -1,6 +1,6 @@
 import { UserFlyerFilter } from '@kinowki/shared';
 
-import { objectId, offset, type QueryParams } from '../../shared/list/list-query';
+import { objectId, offset, readActivity, writeActivity, type QueryParams } from '../../shared/list/list-query';
 
 export const exchangePageSize = 18;
 
@@ -10,7 +10,16 @@ export function readExchangePage(params: QueryParams) {
   const selection = user && state ? { user, state } : null;
   // Older links use offsets in steps of 20. Keep the requested flyer on the page.
   const first = selection ? offset(params.get('p')) : 0;
-  return { selection, first: first - (first % exchangePageSize) };
+  return { activity: readActivity(params), selection, first: first - (first % exchangePageSize) };
+}
+
+export function writeExchangePage({ selection, first, activity }: ReturnType<typeof readExchangePage>) {
+  return {
+    aktywnosc: writeActivity(activity),
+    uzytkownik: selection?.user,
+    status: selection?.state,
+    p: selection ? first : undefined,
+  };
 }
 
 export function isMatch(state: UserFlyerFilter) {

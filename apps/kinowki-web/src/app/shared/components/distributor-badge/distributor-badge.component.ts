@@ -2,26 +2,30 @@ import { Component, computed, input } from '@angular/core';
 
 import { type FilmReleaseDto, releaseTypeMap } from '@kinowki/shared';
 import { ReleaseDatePipe } from '../../pipes/release-date';
+import { DistributorLinksComponent } from '../distributor-links.component';
+
+export type ReleaseLayout = 'film' | 'filmography' | 'calendar' | { distributorId: string };
 
 @Component({
   selector: 'app-distributor-badge',
   templateUrl: './distributor-badge.component.html',
   styleUrl: './distributor-badge.component.sass',
-  imports: [ReleaseDatePipe],
+  imports: [DistributorLinksComponent, ReleaseDatePipe],
 })
 export class DistributorBadgeComponent {
   readonly release = input.required<Pick<FilmReleaseDto, 'date' | 'releaseType' | 'distributors' | 'note'>>();
-  readonly layout = input<'film' | 'filmography' | 'distributor'>('film');
+  readonly layout = input.required<ReleaseLayout>();
   readonly releaseTypes = releaseTypeMap;
 
-  readonly name = computed(() =>
-    this.release()
-      .distributors.map((distributor) => distributor.name)
-      .join(' • ')
-  );
+  readonly coDistributors = computed(() => {
+    const layout = this.layout();
+    if (typeof layout === 'string') return null;
+    return this.release().distributors.filter((item) => item._id !== layout.distributorId);
+  });
+
   readonly note = computed(() => {
     const { releaseType, note } = this.release();
-    const type = this.layout() !== 'film' && releaseType !== 1 ? releaseTypeMap[releaseType] : null;
+    const type = releaseType !== 1 ? releaseTypeMap[releaseType] : null;
     return [type, note].filter(Boolean).join(' · ');
   });
 }

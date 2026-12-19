@@ -2,29 +2,21 @@ import { formatDate } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
 
 import type { FilmReleaseDto, ReleaseWithFlyersDto, SavedFlyerStatusDto } from '@kinowki/shared';
-import { DistributorBadgeComponent } from '../distributor-badge';
-import { FlyerProbabilityComponent, ProbabilityBadgeComponent } from '../probability-badge';
+import { DistributorBadgeComponent, type ReleaseLayout } from '../distributor-badge';
+import { ProbabilityBadgeComponent } from '../probability-badge';
 import { FlyerTileComponent } from './flyer-tile.component';
 
 @Component({
   selector: 'app-release-flyers',
-  imports: [DistributorBadgeComponent, FlyerTileComponent, FlyerProbabilityComponent, ProbabilityBadgeComponent],
+  imports: [DistributorBadgeComponent, FlyerTileComponent, ProbabilityBadgeComponent],
   host: {
     '[style.--count]': 'release().flyers.length',
-    '[class.film]': "details() === 'film'",
     '[class.filmography]': "details() === 'filmography'",
     '[class.multiple]': 'release().flyers.length > 1',
   },
   template: `
     @let item = release();
-    @let layout = details();
-    @if (layout !== 'none') {
-      <app-distributor-badge [release]="item" [layout]="layout">
-        @if (layout === 'film' && !item.flyers.length && upcoming()) {
-          <app-flyer-probability [source]="{ recent: item.distributors }" />
-        }
-      </app-distributor-badge>
-    }
+    <app-distributor-badge [release]="item" [layout]="details()" />
     @if (item.flyers.length) {
       <div class="tiles">
         @for (flyer of item.flyers; track flyer._id) {
@@ -33,7 +25,7 @@ import { FlyerTileComponent } from './flyer-tile.component';
           </div>
         }
       </div>
-    } @else if (layout !== 'film') {
+    } @else {
       <div class="empty">
         @if (upcoming()) {
           <app-probability-badge [distributors]="item.distributors" />
@@ -47,7 +39,7 @@ import { FlyerTileComponent } from './flyer-tile.component';
 })
 export class ReleaseFlyersComponent {
   readonly release = input.required<FilmReleaseDto | ReleaseWithFlyersDto>();
-  readonly details = input<'none' | 'film' | 'filmography'>('none');
+  readonly details = input.required<ReleaseLayout>();
   readonly statusChanged = output<SavedFlyerStatusDto>();
   readonly upcoming = computed(() => this.release().date >= formatDate(new Date(), 'yyyy-MM-dd', 'pl'));
 }

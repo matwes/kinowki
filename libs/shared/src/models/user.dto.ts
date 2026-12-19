@@ -21,6 +21,7 @@ export type UserNameDto = Pick<UserDto, '_id' | 'name'>;
 export type PublicUserDto = Pick<UserDto, '_id' | 'name' | 'email' | 'city'>;
 
 export interface CollectorDto extends PublicUserDto {
+  recentlyActive: boolean;
   haveTotal: number;
   tradeTotal: number;
   wantTotal: number;

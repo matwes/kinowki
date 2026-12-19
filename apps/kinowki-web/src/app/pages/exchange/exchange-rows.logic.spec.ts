@@ -7,6 +7,7 @@ describe('Exchange rows', () => {
     _id: name,
     name,
     email: name + '@example.test',
+    recentlyActive: true,
     haveTotal: 20,
     tradeTotal: 10,
     wantTotal: 4,

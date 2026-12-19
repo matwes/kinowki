@@ -1,3 +1,42 @@
+:host
+  display: grid
+  grid-template-rows: 100%
+  min-width: 0
+
+p-table
+  container-type: inline-size
+
+th
+  padding-block: .25rem .75rem
+
+.hint, .mobile-label
+  font-weight: normal
+  font-size: .8125rem
+  color: var(--p-text-muted-color)
+  text-align: center
+
+.columns
+  display: grid
+  grid-template-columns: minmax(0, 1fr) 5rem 8rem 8rem
+  gap: .75rem .5rem
+  align-items: center
+
+.labels
+  margin-top: 1rem
+  text-align: center
+
+  span:first-child
+    text-align: left
+
+.identity
+  display: flex
+  align-items: center
+  gap: .75rem
+  overflow-wrap: anywhere
+
+.mobile-label
+  display: none
+
 .user-city
   font-size: 0.75rem
   color: var(--p-text-muted-color)
@@ -45,3 +84,31 @@
       span
         background: var(--p-surface-800)
         box-shadow: var(--p-shadow-sm)
+
+@container (max-width: 34rem)
+  .columns
+    grid-template-columns: 2fr 3fr 3fr
+
+  .labels
+    display: none
+
+  .identity
+    grid-column: 1 / -1
+
+  .mail-link
+    order: 1
+    margin-left: auto
+
+  .mobile-label
+    display: block
+    margin-bottom: .25rem
+
+  .counts
+    max-width: 100%
+
+    button
+      min-height: 2.75rem
+
+      span
+        min-width: 2.5rem
+        padding-inline: .125rem

@@ -1,10 +1,11 @@
 import type { DistributorDto } from '@kinowki/shared';
-import { distributor, releases } from './data';
+import { distributor, film, flyer, releases } from './data';
 import { expect, test } from './fixtures';
 
 const archived: DistributorDto = {
   ...distributor,
   name: 'Luna Cinema',
+  logo: 'luna.png',
   releasesCount: 14,
   pastReleasesCount: 14,
   pastReleasesWithFlyersCount: 7,
@@ -49,17 +50,19 @@ test('distributor filters reset only the directory page and preserve the selecte
   api.respond('GET /release', {
     json: { data: [{ ...releases[0], distributors: [active, archived] }], totalRecords: 14 },
   });
-  await page.goto('/dystrybutorzy?p=10&nazwa=Luna&premiery=10&dystrybutor=' + archived._id);
+  await page.goto('/dystrybutorzy?aktywnosc=all&p=10&nazwa=Luna&premiery=10&dystrybutor=' + archived._id);
   const row = page.locator('.directory > p-table tbody tr');
   await expect(row.locator('.years')).toHaveText('14 premier · 2015');
   await expect(row.getByRole('img', { name: 'Archiwum' })).toBeVisible();
   await expect(row.getByRole('meter')).toHaveText(['50%', '40%']);
-  const header = page.locator('app-distributor-releases header');
+  const header = page.locator('app-distributor-releases > header');
   await expect(header).toHaveText('Premiery Luna Cinema');
-  await page.getByRole('button', { name: 'Aktywni' }).click();
+  await expect(header.locator('img')).toHaveAttribute('src', 'https://cdn.kinowki.pl/logos/luna.png');
+  await page.getByRole('button', { name: 'Aktywni', exact: true }).click();
   await expect(row).toContainText(active.name);
   await expect(header).toHaveText('Premiery Luna Cinema');
-  await page.getByRole('button', { name: 'Archiwum' }).click();
+  await expect(header.locator('img')).toHaveAttribute('src', 'https://cdn.kinowki.pl/logos/luna.png');
+  await page.getByRole('button', { name: 'Nieaktywni' }).click();
   await expect(row).toContainText(archived.name);
   const requests = api.calls('GET /distributor').map((request) => new URL(request.url()).searchParams);
   expect(requests.map((params) => params.get('activity'))).toEqual([null, 'active', 'archive']);
@@ -67,6 +70,40 @@ test('distributor filters reset only the directory page and preserve the selecte
   expect(requests.every((params) => params.get('name') === 'Luna')).toBe(true);
   expect(api.calls('GET /release')).toHaveLength(1);
   expect(new URL(page.url()).searchParams.get('premiery')).toBe('10');
+});
+
+test('shared releases link only the other distributors and follow the current selection', async ({ api, page }) => {
+  const studio = { ...distributor, _id: '8'.repeat(24), name: 'Kino Świat', logo: 'kino.png' };
+  const festival = { ...distributor, _id: '9'.repeat(24), name: 'Młode Horyzonty Dystrybucja' };
+  const shared = { ...releases[0], distributors: [studio, distributor, festival], releaseType: 4, note: 'Wersja 4K' };
+  const pair = { ...releases[1], distributors: [distributor, studio], flyers: [] };
+  const solo = { ...releases[0], _id: '4'.repeat(24) };
+  api.respond(
+    'GET /release',
+    { json: { data: [shared, pair, solo], totalRecords: 3 } },
+    { json: { data: [shared, pair], totalRecords: 2 } }
+  );
+  await page.goto('/dystrybutorzy?dystrybutor=' + distributor._id);
+  const badges = page.locator('app-distributor-releases app-distributor-badge');
+  const first = badges.first();
+  await expect(first.getByText('wraz z', { exact: true })).toHaveCount(1);
+  await expect(first.getByRole('link')).toHaveText([studio.name, festival.name]);
+  await expect(first.locator('img')).toHaveAttribute('src', 'https://cdn.kinowki.pl/logos/kino.png');
+  await expect(first).toContainText('wznowienie · Wersja 4K');
+  await expect(badges.nth(1).getByRole('link')).toHaveText(studio.name);
+  await expect(badges.last()).toHaveText('1 grudnia 2026');
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [a, b] = await first
+      .getByRole('link')
+      .evaluateAll((links) => links.map((link) => link.getBoundingClientRect()));
+    expect(a.bottom).toBeLessThanOrEqual(b.top);
+    expect(a.left).toEqual(b.left);
+    expect(await first.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  }
+  await first.getByRole('link', { name: studio.name }).click();
+  await expect(page.locator('app-distributor-releases > header')).toHaveText('Premiery ' + studio.name);
+  await expect(first.getByRole('link')).toHaveText([distributor.name, festival.name]);
 });
 
 test('a distributor with no past releases shows no percentage and can be opened on mobile', async ({ api, page }) => {
@@ -85,10 +122,12 @@ test('a distributor with no past releases shows no percentage and can be opened 
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/dystrybutorzy');
   const row = page.locator('.directory > p-table tbody tr');
+  await expect(page.getByRole('button', { name: 'Aktywni', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  expect(new URL(api.calls('GET /distributor')[0].url()).searchParams.get('activity')).toBe('active');
   await expect(row.locator('.metric')).toHaveText(['—', '—']);
   await expect(row.locator('.years')).toHaveText('1 premiera · 2099');
   await row.click();
-  await expect(page.locator('app-distributor-releases header')).toHaveText('Premiery Luna Cinema');
+  await expect(page.locator('app-distributor-releases > header')).toHaveText('Premiery Luna Cinema');
   await page.getByRole('button', { name: 'Wróć do dystrybutorów' }).click();
   await expect(row).toBeVisible();
 });
@@ -127,7 +166,7 @@ test('logos use the CDN only for assigned files and fall back to initials when m
   api.role = 'user';
   const data = [
     { ...archived, name: 'Kino Świat', logo: 'kino-swiat.png' },
-    { ...archived, _id: '8'.repeat(24), name: 'Gutek Film' },
+    { ...archived, _id: '8'.repeat(24), name: 'Gutek Film', logo: null },
     { ...archived, _id: '9'.repeat(24), name: 'Studio', logo: 'missing.ico' },
   ];
   api.respond('GET /distributor', { json: { data, totalRecords: data.length } });
@@ -191,4 +230,78 @@ test('admin previews a logo, saves only its filename and can clear it', async ({
   await save.click();
   await expect(dialog).toHaveCount(0);
   expect(api.calls(path)[0].postDataJSON()).toEqual({ name: item.name, logo: null, revision: item.revision });
+});
+
+test('distributor links open the selected release list from every catalogue view', async ({ api, page }) => {
+  for (const path of ['/ulotki', '/filmy', '/film/' + film._id, '/premiery?r=2026&m=12']) {
+    await page.goto(path);
+    const link = page.locator('app-distributor-links a').first();
+    await expect(link).toHaveText(distributor.name);
+    await expect(link.locator('app-distributor-logo')).toHaveCSS('width', path === '/ulotki' ? '14px' : '18px');
+    await link.click();
+    await expect(page.locator('app-distributor-releases > header')).toHaveText('Premiery ' + distributor.name);
+    const params = new URL(page.url()).searchParams;
+    expect(params.get('dystrybutor')).toBe(distributor._id);
+    expect(params.get('aktywnosc')).toBe('all');
+    const request = api.calls('GET /release').at(-1);
+    if (!request) throw new Error('Missing distributor releases request');
+    expect(new URL(request.url()).searchParams.get('distributor')).toBe(distributor._id);
+    await page.goBack();
+    await expect(page).toHaveURL(path);
+  }
+});
+
+for (const mobile of [false, true]) {
+  test('passport links each distributor separately on ' + (mobile ? 'mobile' : 'desktop'), async ({ api, page }) => {
+    const studio = { ...archived, name: 'Łódź & Film', logo: 'studio.png' };
+    const distributors = [
+      { _id: '8'.repeat(24), name: 'Bez logo' },
+      studio,
+      { _id: '9'.repeat(24), name: 'Uszkodzone logo', logo: 'missing.png' },
+    ];
+    const item = { ...flyer, releases: [{ ...flyer.releases[0], distributors }] };
+    const endpoint = 'GET /flyer/' + flyer._id + '/passport';
+    const origin = mobile ? '/ulotki' : '/premiery?r=2026&m=12';
+    if (mobile) {
+      await page.setViewportSize({ width: 375, height: 800 });
+      api.respond('GET /flyer', { json: { data: [item], totalRecords: 1 } });
+    } else {
+      api.respond(endpoint, { json: { data: item } });
+    }
+    api.respond('GET /distributor', { json: { data: [studio], totalRecords: 1 } });
+    await page.route('https://cdn.kinowki.pl/logos/missing.png', (route) => route.fulfill({ status: 404 }));
+    await page.goto(origin);
+    await page.getByRole('button', { name: 'Szczegóły ulotki' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Paszport ulotki' });
+    const links = dialog.locator('app-distributor-links a');
+    await expect(links).toHaveText(distributors.map((item) => item.name));
+    await expect(links.locator('.pi-building')).toHaveCount(2);
+    const logo = links.nth(1).locator('img');
+    await expect(logo).toHaveAttribute('src', 'https://cdn.kinowki.pl/logos/studio.png');
+    await expect(logo).toHaveCSS('width', '18px');
+    expect(api.calls(endpoint)).toHaveLength(mobile ? 0 : 1);
+    await logo.click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('app-distributor-releases > header')).toHaveText('Premiery ' + studio.name);
+    expect(new URL(page.url()).searchParams.get('nazwa')).toBe(studio.name);
+    await page.goBack();
+    await expect(page).toHaveURL(origin);
+    await expect(dialog).toBeHidden();
+  });
+}
+
+test('following a passport link within the distributor page dismisses the passport', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/dystrybutorzy?dystrybutor=' + distributor._id);
+  await page.getByRole('button', { name: 'Szczegóły ulotki' }).first().click();
+  const dialog = page.locator('dialog[aria-label="Paszport ulotki"]');
+  await dialog.locator('app-distributor-links a').first().click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('app-distributor-releases > header')).toHaveText('Premiery ' + distributor.name);
+  await page.getByRole('button', { name: 'Szczegóły ulotki' }).first().click();
+  await dialog.locator('app-distributor-links a').first().click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => Boolean(history.state?.passport))).toBe(false);
+  await page.goBack();
+  await expect(page).toHaveURL('/dystrybutorzy?dystrybutor=' + distributor._id);
 });

@@ -121,7 +121,7 @@ integration('Film catalogue (MongoDB)', () => {
       .insertMany([...films, { _id: id(110), title: 'Solo', description: 'Hidden', year: 2025, genres: [] }]);
     await db.collection('distributors').insertMany([
       { _id: id(111), name: 'A', firstYear: 2026, lastYear: 2026, pastReleasesCount: 3, flyerProbability: 66 },
-      { _id: id(112), name: 'B', releasesCount: 123, firstYear: 2026, lastYear: 2026 },
+      { _id: id(112), name: 'B', logo: 'studio-b.png', releasesCount: 123, firstYear: 2026, lastYear: 2026 },
     ]);
     await db.collection('tags').insertMany([
       { _id: id(113), name: 'X' },
@@ -273,7 +273,7 @@ integration('Film catalogue (MongoDB)', () => {
     expect(second.flyerCount).toBe(3);
     expect(first.releases[0].date).toBe('2026-02-00');
     expect(first.releases[0].distributors).toMatchObject([
-      { name: 'B' },
+      { name: 'B', logo: 'studio-b.png' },
       { name: 'A', pastReleasesCount: 3, flyerProbability: 66 },
     ]);
     for (const release of [...first.releases, second.releases[1]]) {
@@ -331,6 +331,7 @@ integration('Film catalogue (MongoDB)', () => {
       imdb: 10000,
     };
     expect(result.data[0].film).toEqual(summary);
+    expect(result.data[0].distributors.find((item) => item.name === 'B')?.logo).toBe('studio-b.png');
     expect(result.data[0].flyers[0].userFlyer?.note).toBe('mine');
     const distributor = await get<PageResponseDto<ReleaseWithFlyersDto>>(
       'release?first=0&rows=10&distributor=' + id(111)
@@ -379,7 +380,10 @@ integration('Film catalogue (MongoDB)', () => {
       want: [other.toString()],
     });
     expect(flyer.releases.map((r) => r._id)).toEqual(shared.releases.map(String));
-    expect(flyer.releases[0].distributors.map((d) => d.name)).toEqual(['B', 'A']);
+    expect(flyer.releases[0].distributors).toEqual([
+      { _id: String(id(112)), name: 'B', logo: 'studio-b.png' },
+      { _id: String(id(111)), name: 'A' },
+    ]);
     expect(flyer.releases[0].film).toMatchObject({ imdb: films[0].imdb, genres: films[0].genres });
     expect(flyer.releases[0].film).not.toHaveProperty('description');
     expect(flyer).not.toHaveProperty('sortName');
@@ -415,7 +419,7 @@ integration('Film catalogue (MongoDB)', () => {
           releaseType: release.releaseType,
           note: release.note,
           distributors: [
-            { _id: String(id(112)), name: 'B' },
+            { _id: String(id(112)), name: 'B', logo: 'studio-b.png' },
             { _id: String(id(111)), name: 'A' },
           ],
           film: { _id: String(_id), title, originalTitle, year, imdb, genres },
@@ -500,7 +504,15 @@ integration('Film catalogue (MongoDB)', () => {
       message: expect.any(String),
       totalRecords: 2,
       data: [
-        { _id: String(me), name: 'Collector', email: 'me@example.test', haveTotal: 1, tradeTotal: 0, wantTotal: 0 },
+        {
+          _id: String(me),
+          name: 'Collector',
+          email: 'me@example.test',
+          recentlyActive: true,
+          haveTotal: 1,
+          tradeTotal: 0,
+          wantTotal: 0,
+        },
       ],
     });
     expect(reads).toBe(1);
