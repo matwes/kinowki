@@ -8,7 +8,14 @@ import { FlyerTileComponent, type TileSize } from '../../shared/components/flyer
 import { flyerStatusSubmissions } from '../../shared/components/user-flyer-status-button';
 import { ListErrorComponent, listState, queryRoute } from '../../shared/list';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
-import { type CollectionQuery, collectionStats, collectionView, readCollection, writeCollection } from './collection';
+import {
+  type CollectionQuery,
+  collectionStats,
+  filterCollection,
+  readCollection,
+  sortCollection,
+  writeCollection,
+} from './collection';
 import { CollectionHeaderComponent } from './collection-header.component';
 
 function readPreference(key: string) {
@@ -46,7 +53,9 @@ export class CollectionComponent {
   readonly collection = listState(() => this.api.getCollection(this.year()), updateFlyer);
   readonly statusFor = flyerStatusSubmissions(this.collection.saved);
   readonly stats = computed(() => collectionStats(this.collection.state().data));
-  readonly results = computed(() => collectionView(this.collection.state().data, this.route.query()));
+  private readonly sort = computed(() => this.route.query().sort);
+  private readonly sorted = computed(() => sortCollection(this.collection.state().data, this.sort()));
+  readonly results = computed(() => filterCollection(this.sorted(), this.route.query()));
   readonly size = signal<TileSize>(readPreference(this.sizeKey) === 'small' ? 'small' : 'medium');
   readonly collapsed = signal(false);
 

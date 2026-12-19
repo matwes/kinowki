@@ -29,7 +29,7 @@ Films, film groups, releases and distributors use small tiles. Exchange uses med
 
 Film groups display each flyer under every linked release. The header counts each flyer once across the group. For signed-in users, the progress bar includes both owned and trade statuses.
 
-Small and medium tiles request public details from `GET /flyer/:id/passport` only when opened. Duplicate tiles share the request. Successful responses are cached for five minutes and cleared after a successful local edit to a flyer, film, release, distributor or tag. Private notes stay with the viewer's status.
+Small and medium tiles request public details from `GET /flyer/:id/passport` only when opened. Duplicate tiles share the request. Large tiles already have the passport data. Successful responses are cached for five minutes and cleared after a successful local edit to a flyer, film, release, distributor or tag. Private notes stay with the viewer's status.
 
 ## Distributor logos
 
@@ -42,6 +42,8 @@ Small and medium tiles derive the 256 px WebP URL from the original scan path. F
 All sides of a flyer share the same aspect ratio. The first loaded scan determines whether the sides fit better side by side or stacked in the two-A6 frame. The printed orientation sets the initial layout and breaks ties within 1% of the frame ratio. Folded flyers keep their physical dimensions and orientation in the catalogue.
 
 Run `bash generate-mini.sh` from the directory containing the year folders after copying `tools/generate-mini.sh` there. It requires ImageMagick with WebP support. Use `--dry-run` to check paths first. Upload the **contents** of `mini/` to the CDN alongside the originals. Repeat for new scans. Use `--overwrite` when replacing existing scans.
+
+For a single original, run `bash tools/generate-mini-one.sh '2026/01/Film-1.jpg'`. The script saves `Film-1.mini.webp` next to it. Pass `--overwrite` before the path to replace an existing miniature.
 
 ## Annual collection
 
@@ -68,6 +70,7 @@ The API runs pending migrations in order before accepting requests. MongoDB stor
 - `001-hash-reset-tokens` converts legacy plaintext reset tokens, preserving existing digests and concurrently replaced tokens.
 - `002-create-indexes` creates declared indexes once, including uniqueness and TTL indexes. It preserves indexes outside the application schemas. Resolve conflicting index definitions or duplicate data before retrying a failed index build.
 - `003-flyer-sizes-object-id` creates the 95 original formats in `flyersizes` and converts numeric `flyers.size` references to BSON ObjectIds. Missing and null sizes stay unchanged. Local installations that ran the numeric development version of 003 retain their own dictionary, including edits and new formats. The old counter is removed after reference verification.
+- `004-exchange-activity` initializes timestamps for existing statuses and indexes the latest activity per collector. See [Live exchange](#live-exchange).
 
 For subsequent data or index changes, add a new idempotent migration in `apps/kinowki-api/src/migrations/versions` and append it to the runner. Do not edit completed versions to apply new changes. Automatic index creation and startup index synchronization are disabled. Keep schema declarations in sync with new migrations.
 
@@ -97,7 +100,7 @@ Catalogue writes and account deletion share a queue within each API process. The
 
 ## Distributor statistics
 
-Catalogue writes refresh the affected distributors in one batch, using the catalogue transaction where supported. The distributor form accepts only a name. The API counts each release once per distributor, even when it has multiple flyers. The percentage shown in the distributor list uses all past releases. The forecast uses the ten most recent past releases, breaking date ties by descending release ID. Both percentages round down.
+Catalogue writes refresh the affected distributors in one batch, using the catalogue transaction where supported. The distributor form accepts a name and an optional logo filename. The API counts each release once per distributor, even when it has multiple flyers. The percentage shown in the distributor list uses all past releases. The forecast uses the ten most recent past releases, breaking date ties by descending release ID. Both percentages round down.
 
 The first startup initializes the statistics for all distributors. The API checks for newly past releases at startup and daily at 02:00 UTC. A date earlier than the current UTC day counts as past, so YYYY-MM-00 qualifies on the first day of that month. MongoDB stores the last successful batch boundary in `catalogCheckpoints` under `distributorStats`. An idle day only advances the in-memory boundary. A restart can safely recheck those dates.
 
@@ -172,76 +175,3 @@ On Railway, expose the API through public HTTPS only. Keep TCP Proxy disabled an
 No additional variable is required. The API detects Railway through `RAILWAY_DEPLOYMENT_ID` and uses a single valid IPv4 or IPv6 address from `X-Real-IP` for rate limits. Locally, when `RAILWAY_TCP_PROXY_DOMAIN` is set, or when the header is missing or invalid, the API uses the direct peer address. Clients behind the same proxy may then share a limit.
 
 Password reset links remain valid for 15 minutes and can be used once. At startup the API replaces legacy plaintext tokens with SHA-256 digests without changing their expiry. Retire old API instances during rollout so that they cannot write plaintext tokens again.
-
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
-
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
-
-[Learn more about this workspace setup and its capabilities](https://nx.dev/nx-api/node?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
-
-## Run tasks
-
-To run the dev server for your app, use:
-
-```sh
-npx nx serve kinowki-api
-```
-
-To create a production bundle:
-
-```sh
-npx nx build kinowki-api
-```
-
-To see all available targets to run for a project, run:
-
-```sh
-npx nx show project kinowki-api
-```
-
-These targets are either [inferred automatically](https://nx.dev/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
-
-[More about running tasks in the docs &raquo;](https://nx.dev/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Add new projects
-
-While you could add new projects to your workspace manually, you might want to leverage [Nx plugins](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) and their [code generation](https://nx.dev/features/generate-code?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) feature.
-
-Use the plugin's generator to create new projects.
-
-To generate a new application, use:
-
-```sh
-npx nx g @nx/node:app demo
-```
-
-To generate a new library, use:
-
-```sh
-npx nx g @nx/node:lib mylib
-```
-
-You can use `npx nx list` to get a list of installed plugins. Then, run `npx nx list <plugin-name>` to learn about more specific capabilities of a particular plugin. Alternatively, [install Nx Console](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) to browse plugins and generators in your IDE.
-
-[Learn more about Nx plugins &raquo;](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) | [Browse the plugin registry &raquo;](https://nx.dev/plugin-registry?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Install Nx Console
-
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
-
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Useful links
-
-Learn more:
-
-- [Learn more about this workspace setup](https://nx.dev/nx-api/node?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects)
-- [Learn about Nx on CI](https://nx.dev/ci/intro/ci-with-nx?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Releasing Packages with Nx release](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [What are Nx plugins?](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-And join the Nx community:
-- [Discord](https://go.nx.dev/community)
-- [Follow us on X](https://twitter.com/nxdevtools) or [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [Our Youtube channel](https://www.youtube.com/@nxdevtools)
-- [Our blog](https://nx.dev/blog?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)

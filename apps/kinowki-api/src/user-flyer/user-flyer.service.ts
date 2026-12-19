@@ -6,7 +6,6 @@ import {
   type CreateUserFlyerDto,
   type ExchangeFlyerDto,
   type PageDto,
-  type PageParams,
   type SavedFlyerStatusDto,
   type UpdateUserFlyerDto,
   type UserFlyerDto,
@@ -49,10 +48,6 @@ export class UserFlyerService {
     @InjectModel(Flyer.name) private readonly flyers: Model<Flyer>,
     private readonly users: UserService
   ) {}
-
-  getPage({ user, state, ...page }: UserFlyerQueryDto, viewer?: string) {
-    return this.getAllWithReleases(state, user, viewer, page);
-  }
 
   async countUnmarked(user: string) {
     const [total, marked] = await Promise.all([
@@ -131,11 +126,9 @@ export class UserFlyerService {
     return toUserFlyer(updated);
   }
 
-  async getAllWithReleases(
-    state: UserFlyerFilter,
-    userId: string,
-    activeUser: string | undefined,
-    { first, rows }: PageParams
+  async getPage(
+    { state, user: userId, first, rows }: UserFlyerQueryDto,
+    activeUser?: string
   ): Promise<PageDto<ExchangeFlyerDto>> {
     const user = new Types.ObjectId(userId);
     let source: PipelineStage[];

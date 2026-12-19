@@ -28,7 +28,7 @@ integration('Live exchange (MongoDB)', () => {
   const { HAVE, TRADE, WANT, UNWANTED } = UserFlyerStatus;
   const { TRADE_MATCH, WANT_MATCH } = UserFlyerFilter;
 
-  const page = (state: UserFlyerFilter, first = 0) => flyers.getAllWithReleases(state, other, me, { first, rows: 1 });
+  const page = (state: UserFlyerFilter, first = 0) => flyers.getPage({ state, user: other, first, rows: 1 }, me);
 
   beforeAll(async () => {
     await db.openUri(testMongoUrl(), { dbName: 'exchange_test_' + randomUUID() });
@@ -136,7 +136,7 @@ integration('Live exchange (MongoDB)', () => {
     const reverse = await page(TRADE_MATCH);
     expect(reverse.totalRecords).toBe(1);
     expect(reverse.data[0]._id.toString()).toBe(ids[2].toString());
-    expect(await flyers.getAllWithReleases(TRADE_MATCH, other, undefined, { first: 0, rows: 20 })).toEqual({
+    expect(await flyers.getPage({ state: TRADE_MATCH, user: other, first: 0, rows: 20 })).toEqual({
       data: [],
       totalRecords: 0,
     });
@@ -170,7 +170,7 @@ integration('Live exchange (MongoDB)', () => {
       [UserFlyerFilter.TRADE, 3],
       [UserFlyerFilter.WANT, 1],
     ] as const) {
-      expect((await flyers.getAllWithReleases(state, me, undefined, { first: 0, rows: 20 })).totalRecords).toBe(total);
+      expect((await flyers.getPage({ state, user: me, first: 0, rows: 20 })).totalRecords).toBe(total);
     }
   });
 });

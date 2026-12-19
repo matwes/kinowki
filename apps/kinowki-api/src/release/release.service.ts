@@ -17,6 +17,7 @@ import type { ReleaseDetailsRow, ReleaseOptionRow } from '../catalog-read/catalo
 import { CatalogService } from '../catalog-read/catalog.service';
 import { FilmEditorService } from '../catalog-write/film-editor.service';
 import { Film } from '../film/film.schema';
+import { pageFacet } from '../utils/page-facet';
 import { getRegex } from '../utils/regex';
 import { withStringId } from '../utils/string-id';
 import { Release } from './release.schema';
@@ -135,18 +136,12 @@ export class ReleaseService {
         ];
     const pipeline: PipelineStage[] = [
       ...source,
-      {
-        $facet: {
-          count: [{ $count: 'total' }],
-          data: [
-            { $sort: { date: revertDateSort ? -1 : 1, 'film.title': 1, _id: 1 } },
-            { $skip: params.first },
-            { $limit: params.rows },
-            ...details,
-          ],
-        },
-      },
-      { $project: { data: 1, totalRecords: { $ifNull: [{ $first: '$count.total' }, 0] } } },
+      ...pageFacet([
+        { $sort: { date: revertDateSort ? -1 : 1, 'film.title': 1, _id: 1 } },
+        { $skip: params.first },
+        { $limit: params.rows },
+        ...details,
+      ]),
     ];
     const aggregate = title ? this.films.aggregate<PageDto<T>>(pipeline) : this.model.aggregate<PageDto<T>>(pipeline);
     const [page] = await aggregate.collation({ locale: 'pl', strength: 1 }).exec();

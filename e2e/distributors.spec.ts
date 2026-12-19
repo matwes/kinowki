@@ -153,7 +153,7 @@ test('upcoming releases omit missing data from the average and explain each resu
   ];
   api.respond('GET /release', { json: { data, totalRecords: data.length } });
   await page.goto('/premiery?r=2026&m=12');
-  const badges = page.locator('app-probability-badge');
+  const badges = page.locator('app-release-flyers .empty');
   await expect(badges.last()).toHaveText('na razie brak ulotki');
   const meter = badges.getByRole('meter');
   await expect(meter).toHaveText('53%');

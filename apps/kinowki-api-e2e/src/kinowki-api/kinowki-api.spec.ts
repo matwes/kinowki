@@ -1,27 +1,25 @@
-import axios from 'axios';
+const { HOST = 'localhost', PORT = '3000' } = process.env;
+const api = 'http://' + HOST + ':' + PORT;
 
 describe('Session authentication', () => {
   it.each(['/auth/check', '/user/me', '/user-offer', '/unmarked-flyers'])('requires a session for %s', async (path) => {
-    await expect(axios.get(path)).rejects.toMatchObject({ response: { status: 401 } });
+    expect((await fetch(api + path)).status).toBe(401);
   });
 
   it('rejects a cross-origin logout before changing the cookie', async () => {
-    const response = await axios.post(
-      '/auth/logout',
-      {},
-      {
-        headers: { Origin: 'https://untrusted.invalid' },
-        validateStatus: () => true,
-      }
-    );
+    const response = await fetch(api + '/auth/logout', {
+      method: 'POST',
+      headers: { Origin: 'https://untrusted.invalid', 'Content-Type': 'application/json' },
+      body: '{}',
+    });
     expect(response.status).toBe(403);
-    expect(response.headers['set-cookie']).toBeUndefined();
+    expect(response.headers.has('set-cookie')).toBe(false);
   });
 
   it('keeps the public catalogue available without a session', async () => {
-    const response = await axios.get('/flyer', { params: { rows: 1 } });
+    const response = await fetch(api + '/flyer?rows=1');
     expect(response.status).toBe(200);
-    expect(Array.isArray(response.data.data)).toBe(true);
+    expect(await response.json()).toMatchObject({ data: expect.any(Array) });
   });
 });
 
@@ -38,6 +36,6 @@ describe('Catalogue request validation', () => {
     '/distributor?unknown=1',
     '/user-flyer?state=have',
   ])('returns 400 for %s', async (path) => {
-    await expect(axios.get(path)).rejects.toMatchObject({ response: { status: 400 } });
+    expect((await fetch(api + path)).status).toBe(400);
   });
 });

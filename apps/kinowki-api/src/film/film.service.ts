@@ -6,6 +6,7 @@ import type { CatalogFilmDto, FilmQueryDto, PageDto, PageParams, SaveFilmDto, Up
 
 import { CatalogService } from '../catalog-read/catalog.service';
 import { FilmEditorService } from '../catalog-write/film-editor.service';
+import { pageFacet } from '../utils/page-facet';
 import { getRegex } from '../utils/regex';
 import { Film } from './film.schema';
 import { type CatalogFilmRow, toCatalogFilm, toFilmDto } from './film-dto';
@@ -53,11 +54,10 @@ export class FilmService {
   }
 
   async getPage({ title, genres, letter, ...params }: FilmQueryDto, userId?: string) {
+    const pattern = title && getRegex(title);
     const filters: FilterQuery<Film> = {
       ...(letter ? { firstLetter: letter.toUpperCase() } : {}),
-      ...(title
-        ? { $or: [{ title: { $regex: getRegex(title) } }, { originalTitle: { $regex: getRegex(title) } }] }
-        : {}),
+      ...(pattern ? { $or: [{ title: pattern }, { originalTitle: pattern }] } : {}),
       ...(genres ? { genres: { $all: genres } } : {}),
     };
     const { data, totalRecords } = await this.page(params, filters);
@@ -72,10 +72,7 @@ export class FilmService {
     ];
     // Share the expensive text scan. For indexed lists, keep sorting and pagination before the facet.
     const stages: PipelineStage[] = filters.$or
-      ? [
-          { $facet: { data: [...page, { $project: fields }], count: [{ $count: 'total' }] } },
-          { $project: { data: 1, totalRecords: { $ifNull: [{ $first: '$count.total' }, 0] } } },
-        ]
+      ? pageFacet([...page, { $project: fields }])
       : [
           ...page,
           { $facet: { data: [{ $project: fields }] } },

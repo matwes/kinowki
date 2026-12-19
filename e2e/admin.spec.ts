@@ -42,6 +42,22 @@ test('admin switches from groups to tags and submits the edited tag with its rev
   expect(api.calls(key)[0].postDataJSON()).toEqual({ name: 'Plener', revision: 0 });
 });
 
+test('removing a group explains what happens to its films and sends the current revision', async ({ api, page }) => {
+  const group = { _id: '4'.repeat(24), name: 'Seria', revision: 3 };
+  api.respond('GET /film-group', { json: { data: [group], totalRecords: 1 } });
+  await page.goto('/admin/grupy');
+  const row = page.locator('tr.table-row');
+  await row.hover();
+  await row.getByRole('button', { name: 'Usuń Seria' }).click();
+  await expect(page.locator('.p-confirmdialog-message')).toContainText('Filmy z tej grupy pozostaną w katalogu.');
+  const key = 'DELETE /film-group/' + group._id;
+  api.respond(key, { json: { data: group } });
+  api.respond('GET /film-group', { json: { data: [], totalRecords: 0 } });
+  await page.locator('.p-confirmdialog-accept-button').click();
+  await expect(row).toHaveCount(0);
+  expect(api.calls(key)[0].postDataJSON()).toEqual({ revision: group.revision });
+});
+
 test('editing a film and removing a release uses a single versioned write', async ({ page, api }) => {
   const dialog = await editFilm(page);
   const fields = dialog.locator('#genres,#release-distributors-0,#title,#year');

@@ -20,6 +20,7 @@ import {
 import { Session } from '../auth/session.schema';
 import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { UserFlyer } from '../user-flyer/user-flyer.schema';
+import { pageFacet } from '../utils/page-facet';
 import { hashResetToken } from './reset-token';
 import { User, type UserDocument } from './user.schema';
 
@@ -207,13 +208,7 @@ export class UserService {
       .aggregate<PageDto<T>>([
         { $match: { isActive: true } },
         { $sort: { name: 1, _id: 1 } },
-        {
-          $facet: {
-            data: [{ $skip: first }, { $limit: rows }, ...fields],
-            count: [{ $count: 'total' }],
-          },
-        },
-        { $project: { data: 1, totalRecords: { $ifNull: [{ $first: '$count.total' }, 0] } } },
+        ...pageFacet([{ $skip: first }, { $limit: rows }, ...fields]),
       ])
       .collation({ locale: 'pl', strength: 1 })
       .exec();

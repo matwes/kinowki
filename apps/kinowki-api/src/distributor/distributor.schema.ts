@@ -1,8 +1,5 @@
 import type { DistributorStatsDto } from '@kinowki/shared';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
-
-export type DistributorDocument = HydratedDocument<Distributor>;
 
 @Schema()
 export class Distributor implements DistributorStatsDto {

@@ -3,24 +3,19 @@ import type { PipelineStage } from 'mongoose';
 import { collectionPageSize, type CollectionQueryDto } from '@kinowki/shared';
 
 import { groupedFlyerStatuses } from '../user-flyer/flyer-statuses';
+import { pageFacet } from '../utils/page-facet';
 import { collectionFields } from './catalog-fields';
 
 export function collectionPage({ year, first }: CollectionQueryDto, userId: string): PipelineStage[] {
   return [
     // sortDate is the earliest release. Day 00 means the exact day is unknown.
     { $match: { sortDate: { $gte: year + '-01-00', $lte: year + '-12-31' } } },
-    {
-      $facet: {
-        count: [{ $count: 'total' }],
-        data: [
-          { $sort: { sortDate: 1, _id: 1 } },
-          { $skip: first },
-          { $limit: collectionPageSize },
-          { $project: collectionFields },
-        ],
-      },
-    },
-    { $project: { data: 1, totalRecords: { $ifNull: [{ $first: '$count.total' }, 0] } } },
+    ...pageFacet([
+      { $sort: { sortDate: 1, _id: 1 } },
+      { $skip: first },
+      { $limit: collectionPageSize },
+      { $project: collectionFields },
+    ]),
     // Join each collection once for the page instead of once per flyer.
     {
       $lookup: {

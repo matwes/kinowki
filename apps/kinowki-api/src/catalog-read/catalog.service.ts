@@ -78,7 +78,7 @@ export class CatalogService {
       byFilm.set(release.film, group);
     }
     return films.map((film) => {
-      const releases = byFilm.get(film._id.toString()) ?? [];
+      const releases = byFilm.get(film._id) ?? [];
       return { ...film, releases, flyerCount: releases.reduce((count, release) => count + release.flyers.length, 0) };
     });
   }
@@ -86,7 +86,7 @@ export class CatalogService {
   async withFlyers<TFilm>(releases: ReleaseDto<TFilm>[], userId?: string): Promise<ReleaseWithFlyersDto<TFilm>[]> {
     if (!releases.length) return [];
     const byRelease = new Map<string, SmallFlyerDto[]>();
-    for (const release of releases) byRelease.set(release._id.toString(), []);
+    for (const release of releases) byRelease.set(release._id, []);
 
     const rows = await this.flyers
       .aggregate<FlyerRow>([
@@ -106,7 +106,7 @@ export class CatalogService {
     return releases.map((release) => ({
       ...release,
       revision: release.revision ?? 0,
-      flyers: byRelease.get(release._id.toString()) ?? [],
+      flyers: byRelease.get(release._id) ?? [],
     }));
   }
 }

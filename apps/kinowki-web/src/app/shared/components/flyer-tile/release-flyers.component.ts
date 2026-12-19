@@ -3,12 +3,12 @@ import { Component, computed, input, output } from '@angular/core';
 
 import type { FilmReleaseDto, ReleaseWithFlyersDto, SavedFlyerStatusDto } from '@kinowki/shared';
 import { DistributorBadgeComponent, type ReleaseLayout } from '../distributor-badge';
-import { ProbabilityBadgeComponent } from '../probability-badge';
+import { FlyerProbabilityComponent } from '../probability-badge';
 import { FlyerTileComponent } from './flyer-tile.component';
 
 @Component({
   selector: 'app-release-flyers',
-  imports: [DistributorBadgeComponent, FlyerTileComponent, ProbabilityBadgeComponent],
+  imports: [DistributorBadgeComponent, FlyerTileComponent, FlyerProbabilityComponent],
   host: {
     '[style.--count]': 'release().flyers.length',
     '[class.filmography]': "details() === 'filmography'",
@@ -28,7 +28,8 @@ import { FlyerTileComponent } from './flyer-tile.component';
     } @else {
       <div class="empty">
         @if (upcoming()) {
-          <app-probability-badge [distributors]="item.distributors" />
+          <span>na razie brak ulotki</span>
+          <app-flyer-probability [source]="{ recent: item.distributors }" />
         } @else {
           brak ulotki
         }

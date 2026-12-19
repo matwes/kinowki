@@ -1,5 +1,12 @@
 import { type CollectionFlyerDto, UserFlyerStatus } from '@kinowki/shared';
-import { type CollectionQuery, collectionStats, collectionView, readCollection, writeCollection } from './collection';
+import {
+  type CollectionQuery,
+  collectionStats,
+  filterCollection,
+  readCollection,
+  sortCollection,
+  writeCollection,
+} from './collection';
 
 function flyer(title: string, date: string, status?: UserFlyerStatus): CollectionFlyerDto {
   return {
@@ -26,7 +33,8 @@ const items = [
 const query = readCollection(new URLSearchParams('r=2025'));
 
 function titles(patch: Partial<CollectionQuery>) {
-  return collectionView(items, { ...query, ...patch }).map((row) => row._id);
+  const filters = { ...query, ...patch };
+  return filterCollection(sortCollection(items, filters.sort), filters).map((row) => row._id);
 }
 
 describe('Annual collection', () => {

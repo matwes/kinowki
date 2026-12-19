@@ -1,7 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
-
-export type FilmDocument = HydratedDocument<Film>;
+import { SchemaTypes, Types } from 'mongoose';
 
 @Schema()
 export class Film {

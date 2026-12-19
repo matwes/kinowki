@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { flyer, sizeIds } from './data';
+import { distributor, film, flyer, offer, partner, releases, sizeIds, sizes } from './data';
 import { expect, test } from './fixtures';
 
 async function fixSnapshotFont(page: Page) {
@@ -216,4 +216,80 @@ test('ten large flyers fit below the filters at Full HD and scroll when space ru
   expect(await overflow()).toBeGreaterThan(0);
   await cards.last().scrollIntoViewIfNeeded();
   await expect(cards.last().locator('.actions')).toBeInViewport({ ratio: 0.99 });
+});
+
+const namedItem = { _id: '3'.repeat(24), name: 'Festiwal', revision: 0 };
+for (const { url, path, rows = 10, data, scope = 'p-table', item = 'tr.table-row' } of [
+  {
+    url: '/ulotki',
+    path: '/flyer',
+    data: Array.from({ length: 10 }, (_, i) => ({ ...flyer, _id: String(i).repeat(24) })),
+    scope: 'p-dataview',
+    item: 'app-large-flyer',
+  },
+  { url: '/filmy', path: '/film', rows: 20, data: [film] },
+  { url: '/dystrybutorzy', path: '/distributor', data: [distributor], scope: '.directory-list' },
+  {
+    url: '/dystrybutorzy?dystrybutor=' + distributor._id,
+    path: '/release',
+    data: [releases[0]],
+    scope: '.directory-detail',
+  },
+  {
+    url: '/wymiana?uzytkownik=' + partner._id + '&status=trade',
+    path: '/user-flyer',
+    rows: 18,
+    data: [offer],
+    scope: '.directory-detail',
+    item: 'app-flyer-tile',
+  },
+  { url: '/admin/tagi', path: '/tag', data: [namedItem] },
+  { url: '/admin/grupy', path: '/film-group', data: [namedItem] },
+]) {
+  test(path + ' keeps pagination visible while the next page is loading', async ({ api, page }) => {
+    api.respond('GET ' + path, { json: { data, totalRecords: 51 } }, { json: { data, totalRecords: 52 } });
+    await page.goto(url);
+    const list = page.locator(scope);
+    const report = list.locator('.p-paginator-current');
+    await expect(report).toHaveText(`1-${rows} z 51`);
+    await expect(list.locator(item)).toHaveCount(data.length);
+
+    let resume: () => void = () => undefined;
+    const pending = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    await page.route(
+      (url) => url.pathname === path,
+      async (route) => {
+        await pending;
+        await route.fallback();
+      }
+    );
+    try {
+      await list.locator('.p-paginator-next').click();
+      await expect(list.locator(item)).toHaveCount(0);
+      await expect(report).toHaveText(`${rows + 1}-${rows * 2} z 51`, { timeout: 1500 });
+      const selected = list.locator('.p-paginator-page-selected');
+      await expect(selected).toHaveText('2');
+      await expect(selected).toBeInViewport();
+    } finally {
+      resume();
+    }
+    await expect(report).toHaveText(`${rows + 1}-${rows * 2} z 52`);
+  });
+}
+
+test('size pagination switches rows locally without reloading the list', async ({ api, page }) => {
+  api.sizes = Array.from({ length: 11 }, (_, i) => ({
+    ...sizes[0],
+    _id: String(i).padStart(24, '0'),
+    name: 'Format ' + i,
+  }));
+  await page.goto('/admin/rozmiary');
+  const report = page.locator('.p-paginator-current');
+  await expect(report).toHaveText('1-10 z 11');
+  await page.locator('.p-paginator-next').click();
+  await expect(report).toHaveText('11-11 z 11');
+  await expect(page.locator('tr.table-row')).toContainText('Format 10');
+  expect(api.calls('GET /flyer-size/admin')).toHaveLength(1);
 });

@@ -2,11 +2,18 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model, PipelineStage, Types } from 'mongoose';
 
-import type { CreateDistributorDto, DistributorDto, DistributorQueryDto, UpdateDistributorDto } from '@kinowki/shared';
+import type {
+  CreateDistributorDto,
+  DistributorDto,
+  DistributorQueryDto,
+  PageDto,
+  UpdateDistributorDto,
+} from '@kinowki/shared';
 
 import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { Release } from '../release/release.schema';
 import { toNamedDto, updateNamed } from '../utils/named-page';
+import { pageFacet } from '../utils/page-facet';
 import { getRegex } from '../utils/regex';
 import { Distributor } from './distributor.schema';
 
@@ -52,19 +59,16 @@ export class DistributorService {
     if (activity) {
       pipeline.push({ $match: { lastYear: activity === 'active' ? { $gte: year } : { $lt: year } } });
     }
-    pipeline.push({
-      $facet: {
-        count: [{ $count: 'total' }],
-        data: [{ $sort: { releasesCount: -1, name: 1, _id: 1 } }, { $skip: first }, { $limit: rows }],
-      },
-    });
+    pipeline.push(
+      ...pageFacet([{ $sort: { releasesCount: -1, name: 1, _id: 1 } }, { $skip: first }, { $limit: rows }])
+    );
     const [page] = await this.model
-      .aggregate<{ data: DistributorRow[]; count: { total: number }[] }>(pipeline)
+      .aggregate<PageDto<DistributorRow>>(pipeline)
       .collation({ locale: 'pl', strength: 1 })
       .exec();
     return {
       data: page.data.map((row) => toDistributorDto(row, year)),
-      totalRecords: page.count[0]?.total ?? 0,
+      totalRecords: page.totalRecords,
     };
   }
 

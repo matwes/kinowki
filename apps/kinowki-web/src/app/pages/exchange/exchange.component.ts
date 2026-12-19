@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { DataViewModule } from '@openng/optimus-ui/dataview';
-import { forkJoin, map, of, tap } from 'rxjs';
+import { forkJoin, map, of } from 'rxjs';
 
 import type { ExchangeFlyerDto, SavedFlyerStatusDto } from '@kinowki/shared';
 
@@ -9,7 +9,7 @@ import { UserFlyerApiService, UserOfferApiService } from '../../core/api';
 import { SessionService } from '../../core/auth/session.service';
 import { UserDirectoryService } from '../../core/user-directory.service';
 import { apiErrorMessage } from '../../core/errors/api-error';
-import { ListErrorComponent, listState, queryRoute, validFirst } from '../../shared/list';
+import { ListErrorComponent, pagedList, queryRoute } from '../../shared/list';
 import { FlyerTileComponent } from '../../shared/components/flyer-tile/flyer-tile.component';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
 import { CollectorsComponent } from './collectors.component';
@@ -36,7 +36,7 @@ export class ExchangeComponent {
   readonly page = computed(
     () => {
       const { selection, first } = this.route.query();
-      return { selection, first };
+      return { selection, first, rows: this.rows };
     },
     {
       equal: (a, b) =>
@@ -69,20 +69,15 @@ export class ExchangeComponent {
     return exchangeTitle(selection, selected?.name);
   });
 
-  readonly flyers = listState(() => {
-    const { selection, first } = this.page();
-    if (!selection) return of(emptyPage);
-    if (!this.auth.userId() && isMatch(selection.state)) {
-      return of(emptyPage);
-    }
-    const query = { ...selection, first, rows: this.rows };
-    return this.statuses.getFlyers(query).pipe(
-      tap(({ totalRecords }) => {
-        const next = validFirst(query, totalRecords);
-        if (next !== first) this.navigate(selection, next, true);
-      })
-    );
-  }, updateFlyer);
+  readonly flyers = pagedList(
+    this.page,
+    ({ selection, first, rows }) => {
+      if (!selection || (!this.auth.userId() && isMatch(selection.state))) return of(emptyPage);
+      return this.statuses.getFlyers({ ...selection, first, rows });
+    },
+    (first, replaceUrl) => this.changePage(first, replaceUrl),
+    updateFlyer
+  );
 
   constructor() {
     effect(() => {
@@ -91,8 +86,8 @@ export class ExchangeComponent {
     });
   }
 
-  changePage(first: number) {
-    this.navigate(this.page().selection, first);
+  changePage(first: number, replaceUrl = false) {
+    this.navigate(this.page().selection, first, replaceUrl);
   }
 
   saved(flyer: ExchangeFlyerDto, saved: SavedFlyerStatusDto) {

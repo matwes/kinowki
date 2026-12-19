@@ -1,9 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
+import { SchemaTypes, Types } from 'mongoose';
 
 import { Image, ImageSchema } from '../utils';
-
-export type FlyerDocument = HydratedDocument<Flyer>;
 
 @Schema({ timestamps: { createdAt: true, updatedAt: false } })
 export class Flyer {

@@ -19,17 +19,10 @@ export const publicStatuses = {
 
 // Only the signed-in user may receive their own status, including the private note.
 function visibleStatus(userId?: string) {
+  const summary = { user: '$user', status: '$status' };
+  if (!userId) return summary;
   return {
-    $cond: [
-      userId ? { $eq: ['$user', new Types.ObjectId(userId)] } : false,
-      {
-        _id: '$_id',
-        user: '$user',
-        status: '$status',
-        note: '$note',
-      },
-      { user: '$user', status: '$status' },
-    ],
+    $cond: [{ $eq: ['$user', new Types.ObjectId(userId)] }, { ...summary, _id: '$_id', note: '$note' }, summary],
   };
 }
 

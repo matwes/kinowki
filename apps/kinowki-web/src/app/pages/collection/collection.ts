@@ -74,15 +74,18 @@ function category(flyer: CollectionFlyerDto) {
   }
 }
 
+function available(flyer: CollectionFlyerDto) {
+  return flyer.trade.some((id) => id !== flyer.userFlyer?.user);
+}
+
 function matches(flyer: CollectionFlyerDto, status: Filter) {
+  if (status === 'all') return true;
   const state = category(flyer);
   switch (status) {
-    case 'all':
-      return true;
     case 'have':
       return state === 'have' || state === 'trade';
     case 'available':
-      return state === 'want' && flyer.trade.some((id) => id !== flyer.userFlyer?.user);
+      return state === 'want' && available(flyer);
     default:
       return state === status;
   }
@@ -91,8 +94,9 @@ function matches(flyer: CollectionFlyerDto, status: Filter) {
 export function collectionStats(items: CollectionFlyerDto[]) {
   const counts = { all: items.length, have: 0, trade: 0, want: 0, unwanted: 0, unmarked: 0, available: 0 };
   for (const item of items) {
-    counts[category(item)]++;
-    if (matches(item, 'available')) counts.available++;
+    const state = category(item);
+    counts[state]++;
+    if (state === 'want' && available(item)) counts.available++;
   }
   counts.have += counts.trade;
   const percent = counts.all ? Math.floor((100 * counts.have) / counts.all) : 0;
@@ -125,20 +129,23 @@ function compareTitle(a: CollectionFlyerDto, b: CollectionFlyerDto) {
   return alphabet.compare(a.film?.title ?? a.sortName, b.film?.title ?? b.sortName);
 }
 
-export function collectionView(items: CollectionFlyerDto[], query: CollectionQuery) {
+export function sortCollection(items: CollectionFlyerDto[], sort: Sort) {
+  return [...items].sort(
+    (a, b) =>
+      compare(a, b, sort) ||
+      compareTitle(a, b) ||
+      alphabet.compare(a.sortName, b.sortName) ||
+      a._id.localeCompare(b._id)
+  );
+}
+
+export function filterCollection(items: CollectionFlyerDto[], query: CollectionQuery) {
   const title = query.title.toLowerCase().trim();
-  return items
-    .filter(
-      (item) =>
-        matches(item, query.status) &&
-        (!query.month || Number(item.sortDate.slice(5, 7)) === query.month) &&
-        (!title || item.filterName.toLowerCase().includes(title))
-    )
-    .sort(
-      (a, b) =>
-        compare(a, b, query.sort) ||
-        compareTitle(a, b) ||
-        alphabet.compare(a.sortName, b.sortName) ||
-        a._id.localeCompare(b._id)
-    );
+  if (!title && !query.month && query.status === 'all') return items;
+  return items.filter(
+    (item) =>
+      matches(item, query.status) &&
+      (!query.month || Number(item.sortDate.slice(5, 7)) === query.month) &&
+      (!title || item.filterName.toLowerCase().includes(title))
+  );
 }
