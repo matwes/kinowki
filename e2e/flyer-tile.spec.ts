@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+
 import { type CollectionFlyerDto, type ExchangeFlyerDto, UserFlyerStatus } from '@kinowki/shared';
 
 import { distributor, film, flyer, offer, passport, partner, releases, sizeIds, user } from './data';
@@ -569,10 +571,26 @@ for (const path of ['/premiery?r=2026&m=12', '/dystrybutorzy?dystrybutor=' + dis
   });
 }
 
+async function measureFlyerGroups(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  return page.locator('.film-row app-release-flyers').evaluateAll((items) =>
+    items.map((item) => ({
+      right: item.getBoundingClientRect().right,
+      admin: item.closest('.film-row')?.querySelector('.admin')?.getBoundingClientRect().left,
+      scans: item.querySelector('.scans')?.getBoundingClientRect().left,
+      scanWidth: item.querySelector('.scans')?.getBoundingClientRect().width,
+      actions: item.querySelector('.actions')?.getBoundingClientRect().left,
+      tiles: Array.from(item.querySelectorAll('.slot'), (tile) => {
+        const { left, right, top, width } = tile.getBoundingClientRect();
+        return { left, right, top, width };
+      }),
+    }))
+  );
+}
+
 for (const path of ['/filmy', '/premiery?r=2026&m=12', '/dystrybutorzy?dystrybutor=' + distributor._id]) {
-  test(
-    path + ' aligns wrapped flyer groups and their last row with the single flyer on mobile',
-    async ({ api, page }) => {
+  test.describe(path + ' flyer alignment', () => {
+    test.beforeEach(async ({ api, page }) => {
       const films = path === '/filmy';
       const data = [1, 2, 5].map((count) => {
         const flyers = Array.from({ length: count }, (_, index) => ({
@@ -580,23 +598,45 @@ for (const path of ['/filmy', '/premiery?r=2026&m=12', '/dystrybutorzy?dystrybut
           _id: String(index).repeat(24),
         }));
         const _id = String(count).repeat(24);
-        return films ? { ...film, _id, releases: [{ ...film.releases[0], flyers }] } : { ...releases[0], _id, flyers };
+        return films
+          ? { ...film, _id, releases: [{ ...film.releases[0], flyers }] }
+          : {
+              ...releases[0],
+              _id,
+              flyers,
+              distributors: count === 5 && path.startsWith('/premiery') ? [] : releases[0].distributors,
+            };
       });
       api.respond(films ? 'GET /film' : 'GET /release', { json: { data, totalRecords: data.length } });
       await page.goto(path);
-      const groups = page.locator('.film-row app-release-flyers');
-      await expect(groups).toHaveCount(3);
+      await expect(page.locator('.film-row app-release-flyers')).toHaveCount(3);
+    });
+
+    test('keeps scan and action columns aligned when flyers wrap', async ({ page }) => {
+      const widths = path.startsWith('/dystrybutorzy') ? [1280, 1420, 1550, 1920] : [844, 936, 1060, 1440, 1920];
+      for (const width of widths) {
+        const rows = await measureFlyerGroups(page, width);
+        const [single, pair] = rows;
+        expect(single.scans).toBeDefined();
+        expect(single.actions).toBeDefined();
+        for (const row of rows) {
+          expect(row.scans).toEqual(single.scans);
+          expect(row.scanWidth).toBe(112);
+          expect(row.actions).toEqual(single.actions);
+          expect(row.tiles.every((tile) => tile.width === single.tiles[0].width)).toBe(true);
+          expect(Math.max(...row.tiles.map((tile) => tile.right))).toBeCloseTo(row.right, 0);
+          if (row.admin !== undefined) expect(row.admin).toBeGreaterThan(row.right);
+          for (const [index, tile] of row.tiles.entries()) {
+            if (index && tile.top > row.tiles[index - 1].top) expect(tile.left).toEqual(single.tiles[0].left);
+          }
+        }
+        expect(pair.tiles[0].top).toEqual(pair.tiles[1].top);
+      }
+    });
+
+    test('aligns wrapped flyer groups and their last row with the single flyer on mobile', async ({ page }) => {
       for (const width of [320, 390, 648]) {
-        await page.setViewportSize({ width, height: 900 });
-        const [single, pair, many] = await groups.evaluateAll((items) =>
-          items.map((item) => ({
-            right: item.getBoundingClientRect().right,
-            tiles: Array.from(item.querySelectorAll('.slot'), (tile) => {
-              const { left, right, top, width } = tile.getBoundingClientRect();
-              return { left, right, top, width };
-            }),
-          }))
-        );
+        const [single, pair, many] = await measureFlyerGroups(page, width);
         for (const group of [pair, many]) {
           expect(group.right).toBeCloseTo(single.right, 0);
           expect(group.tiles.at(-1)?.right).toBeCloseTo(single.right, 0);
@@ -605,8 +645,8 @@ for (const path of ['/filmy', '/premiery?r=2026&m=12', '/dystrybutorzy?dystrybut
         }
         expect(many.tiles[4].top).toBeGreaterThan(many.tiles[0].top);
       }
-    }
-  );
+    });
+  });
 }
 
 test('large flyers prioritise the note and reuse their data for both passport buttons', async ({ api, page }) => {

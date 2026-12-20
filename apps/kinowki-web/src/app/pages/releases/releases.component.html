@@ -59,7 +59,9 @@
         <td>
           <div class="film-row">
             <app-film-summary [film]="release.film" />
-            <app-release-flyers details="calendar" [release]="release" (statusChanged)="releases.saved($event)" />
+            <div class="releases">
+              <app-release-flyers details="calendar" [release]="release" (statusChanged)="releases.saved($event)" />
+            </div>
             <div class="admin" *appVisibleTo="'admin'">
               <p-button
                 icon="pi pi-trash"

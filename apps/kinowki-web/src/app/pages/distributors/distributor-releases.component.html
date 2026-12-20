@@ -41,10 +41,12 @@
         <div class="film-row">
           <app-film-summary [film]="release.film" />
           @if (query().distributor; as distributorId) {
-            <app-release-flyers
-              [details]="{ distributorId }"
-              [release]="release"
-              (statusChanged)="page.saved($event)" />
+            <div class="releases">
+              <app-release-flyers
+                [details]="{ distributorId }"
+                [release]="release"
+                (statusChanged)="page.saved($event)" />
+            </div>
           }
         </div>
       </td>

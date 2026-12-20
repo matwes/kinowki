@@ -15,7 +15,7 @@
 
 app-distributor-badge
   padding: 8px 12px
-  width: clamp(148px, 22cqi, 178px)
+  width: var(--badge-width)
   flex-shrink: 0
 
 .empty
@@ -32,11 +32,11 @@ app-distributor-badge
 .tiles
   @include grid.tiles
   @include grid.small
-  --width: 164px
+  --width: var(--tile-width)
   --action-gap: 8px
   --card-inset: 13px
   --scan-limit: 112px
-  width: calc(var(--count) * 186px)
+  width: calc(var(--count) * var(--tile-width))
   min-width: 0
 
 :host(.filmography)
@@ -78,10 +78,34 @@ app-distributor-badge
     font-size: 12px
     padding: 4px 8px 7px
 
-// A film can have a narrow release column even on a wide screen.
-@container (max-width: 440px)
-  :host(:not(.filmography))
-    @include stacked
+@container release-list (width > 760px)
+  :host
+    --badge-width: clamp(148px, 100cqi - 372px, 178px)
+    --tile-width: 186px
+
+  // Keep the first scan and its controls aligned across releases, even after wrapping.
+  :host:has(.tiles)
+    --available: round(down, 100cqi - var(--badge-width), var(--tile-width))
+    width: calc(var(--badge-width) + min(var(--count) * var(--tile-width), var(--available)))
+
+    // Reserve the same column for releases without a distributor.
+    @container release-column (width >= 496px)
+      app-distributor-badge:empty
+        display: flex
+
+  // Two 112px previews fit beside a 148px badge by reducing only the side padding.
+  @container release-column (496px <= width < 520px)
+    :host
+      --tile-width: 174px
+
+    .tiles
+      --card-inset: 7px
+
+  @container release-column (width < 496px)
+    :host
+      @include stacked
+      --badge-width: 0px
+      --tile-width: min(186px, 50cqi)
 
 @container release-list (max-width: 760px)
   :host

@@ -25,7 +25,7 @@
 .inline-year
   display: none
 
-@container release-list (max-width: 760px)
+@container release-list (max-width: 960px)
   :host(.row)
     grid-column: auto
     display: block
@@ -39,6 +39,8 @@
       font-size: 11px
       white-space: nowrap
 
+@container release-list (max-width: 760px)
+  :host(.row)
     .movie
       font-size: 14px
       text-wrap: balance
