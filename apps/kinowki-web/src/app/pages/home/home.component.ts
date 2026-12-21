@@ -1,56 +1,37 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 
-import { FlyerApiService } from '../../core/api';
-import { ListErrorComponent, listState } from '../../shared/list';
-import { ReleaseDatePipe } from '../../shared/pipes/release-date';
-import { cdnImageUrl, firstScan } from '../../shared/utils/flyer-image';
+import { HomeApiService } from '../../core/api';
+import { SessionService } from '../../core/auth/session.service';
+import { apiErrorMessage } from '../../core/errors/api-error';
+import { AuthDialogsService } from '../../layout/auth-dialogs.service';
+import { ListErrorComponent, searchText } from '../../shared/list';
 
-import { features, stats, heroFlyers } from './home-content';
+import { stats } from './home-content';
+import { HomeFeedComponent } from './home-feed.component';
+import { HomeFooterComponent } from './home-footer.component';
 
 @Component({
   selector: 'app-home',
   templateUrl: './home.component.html',
   styleUrl: './home.component.sass',
-  imports: [RouterLink, ReleaseDatePipe, ListErrorComponent],
+  providers: [DialogService, AuthDialogsService],
+  imports: [DecimalPipe, RouterLink, ListErrorComponent, HomeFeedComponent, HomeFooterComponent],
 })
 export class HomeComponent {
   private readonly router = inject(Router);
-  private readonly flyerService = inject(FlyerApiService);
-  readonly features = features;
-  readonly stats = stats;
-  readonly heroFlyers = heroFlyers;
+  private readonly api = inject(HomeApiService);
+  protected readonly dialogs = inject(AuthDialogsService);
+  protected readonly loggedIn = inject(SessionService).isLoggedIn;
+  protected readonly stats = stats;
+  protected readonly home = rxResource({ stream: () => this.api.get() });
+  protected readonly errorMessage = apiErrorMessage;
 
   search(text: string) {
-    const query = text.trim();
+    const query = searchText(text);
     if (query) void this.router.navigate(['/ulotki'], { queryParams: { p: 0, nazwa: query } });
   }
-
-  readonly recentFlyers = listState(() =>
-    this.flyerService.getHighlight().pipe(
-      map((res) => {
-        const data = res.data
-          .flatMap((flyer) => {
-            const release = flyer.releases[0];
-            const cover = firstScan(flyer.images);
-            if (!release?.film || !cover) return [];
-
-            return {
-              _id: flyer._id,
-              filmId: release.film._id,
-              title: release.film.title,
-              releaseDate: release.date,
-              image: cdnImageUrl(cover.thumbnail || cover.original),
-            };
-          })
-          .sort((a, b) => {
-            const dateComparison = a.releaseDate.localeCompare(b.releaseDate);
-
-            return dateComparison !== 0 ? dateComparison : a.title.localeCompare(b.title, 'pl');
-          });
-        return { data, totalRecords: data.length };
-      })
-    )
-  );
 }

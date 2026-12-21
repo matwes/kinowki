@@ -58,6 +58,35 @@ test('removing a group explains what happens to its films and sends the current 
   expect(api.calls(key)[0].postDataJSON()).toEqual({ revision: group.revision });
 });
 
+test('four selections keep their names in the genre filter and film editor', async ({ api, page }) => {
+  const distributors = ['Kino Świat', 'Gutek Film', 'Best Film', 'Next Film'].map((name, i) => ({
+    _id: String(i + 1).repeat(24),
+    name,
+    revision: 0,
+  }));
+  const item = {
+    ...film,
+    genres: [1, 3, 12, 27],
+    releases: film.releases.map((release) => ({ ...release, distributors })),
+  };
+  api.respond('GET /film', { json: { data: [item], totalRecords: 1 } });
+  api.respond('GET /distributor', { json: { data: distributors, totalRecords: distributors.length } });
+  await page.goto('/filmy?gatunek=1,3,12,27');
+  const genres = 'Animacja, Anime, Dramat, Komedia';
+  await expect(page.locator('.genre-filter .p-multiselect-label')).toHaveText(genres);
+  const row = page.locator('tr.table-row');
+  await row.hover();
+  await row.locator('.pi-pencil').click();
+  const field = page.locator('#genres');
+  await expect(field.locator('.p-multiselect-label')).toHaveText(genres);
+  await expect(field).toHaveAttribute('title', genres);
+  await expect(page.locator('#release-distributors-0 .p-multiselect-label')).toHaveText(
+    distributors.map((d) => d.name).join(', ')
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(field.locator('.p-multiselect-label')).toHaveText(genres);
+});
+
 test('editing a film and removing a release uses a single versioned write', async ({ page, api }) => {
   const dialog = await editFilm(page);
   const fields = dialog.locator('#genres,#release-distributors-0,#title,#year');
@@ -189,6 +218,12 @@ test('adding a flyer keeps selected releases and tags fully visible', async ({ p
   // The default comes from the dictionary flag, even if it is not the first entry.
   const defaultId = randomBytes(12).toString('hex');
   api.sizes = [...api.sizes].reverse().map((size) => (size.isDefault ? { ...size, _id: defaultId } : size));
+  const tagsList = ['Festiwal', 'Ulotka', 'Wersja 4K', 'Kino'].map((name, i) => ({
+    _id: String(i + 1).repeat(24),
+    name,
+    revision: 0,
+  }));
+  api.respond('GET /tag', { json: { data: tagsList, totalRecords: tagsList.length } });
   const data = options(2);
   data[1].film.title = 'Nowy film z bardzo długim tytułem, który zawija się na mniejszych ekranach';
   api.respond('GET /release/options', { json: { data, totalRecords: data.length } });
@@ -206,17 +241,16 @@ test('adding a flyer keeps selected releases and tags fully visible', async ({ p
   await expect(search).toBeHidden();
 
   await dialog.locator('#tags').click();
-  await page.getByRole('option', { name: 'Festiwal' }).click();
+  for (const tag of tagsList) await page.getByRole('option', { name: tag.name, exact: true }).click();
   await search.press('Escape');
   await expect(search).toBeHidden();
   const tags = dialog.locator('#tags .p-multiselect-label');
-  await expect(tags).toHaveText('Festiwal');
+  await expect(tags).toHaveText(tagsList.map((tag) => tag.name).join(', '));
   await expect(tags).toBeInViewport({ ratio: 1 });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(chips).toHaveCount(2);
   for (const chip of await chips.all()) await expect(chip).toBeInViewport({ ratio: 1 });
-  await expect(dialog.getByText('Highlight')).toBeInViewport({ ratio: 1 });
 
   api.respond('POST /flyer', { json: { data: { ...flyer, size: defaultId } } });
   await dialog.getByRole('button', { name: 'Zapisz' }).click();
@@ -259,6 +293,13 @@ test('select all fills the remaining 98 places with two bounded requests', async
   await toggle.click();
   await expect(toggle).toBeChecked();
   await search.press('Escape');
+  const chips = dialog.locator('#releases .p-chip');
+  await expect(chips).toHaveCount(100);
+  await chips.last().scrollIntoViewIfNeeded();
+  await expect(chips.last()).toBeInViewport({ ratio: 1 });
+  const label = await dialog.locator('label[for=releases]').boundingBox();
+  const list = await dialog.locator('#releases .p-multiselect-label').boundingBox();
+  expect(list!.y).toBeGreaterThanOrEqual(label!.y + label!.height - 1);
   const key = 'PUT /flyer/' + flyer._id;
   api.respond(key, { json: { data: flyer } });
   await dialog.getByRole('button', { name: 'Zapisz' }).click();

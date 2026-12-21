@@ -19,6 +19,7 @@ const environmentSchema = z.object({
   JWT_ACTIVATION_SECRET: z.string().refine((value) => value.trim().length > 0),
   RESEND_API_KEY: required,
   RESEND_FROM: required,
+  CONTACT_EMAIL: required.pipe(z.email()),
   PORT: z.string().regex(/^\d+$/).transform(Number).pipe(z.int().min(1).max(65535)).default(3000),
   RAILWAY_DEPLOYMENT_ID: z.string().optional(),
   RAILWAY_TCP_PROXY_DOMAIN: z.string().optional(),

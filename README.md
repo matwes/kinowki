@@ -63,7 +63,7 @@ For multi-document rollback use MongoDB with transactions. Run only one API proc
 
 ## API startup and migrations
 
-The API validates configuration once before connecting to MongoDB. Set `MONGO_URL`, `FRONTEND_URL`, `JWT_ACTIVATION_SECRET`, `RESEND_API_KEY` and `RESEND_FROM`. Use HTTPS for the frontend outside localhost. `PORT` defaults to 3000 and accepts integers from 1 to 65535. Invalid settings stop startup and the error names the affected variables.
+The API validates configuration once before connecting to MongoDB. Set `MONGO_URL`, `FRONTEND_URL`, `JWT_ACTIVATION_SECRET`, `RESEND_API_KEY`, `RESEND_FROM` and `CONTACT_EMAIL`. Use HTTPS for the frontend outside localhost. `PORT` defaults to 3000 and accepts integers from 1 to 65535. Invalid settings stop startup and the error names the affected variables.
 
 The API runs pending migrations in order before accepting requests. MongoDB stores the version ID, completion time and duration in `migrations`. One instance holds a renewable 60-second lease per version. Other instances wait until completion or lease expiry. A failed migration stops startup and can be retried after resolving the cause.
 
@@ -71,8 +71,17 @@ The API runs pending migrations in order before accepting requests. MongoDB stor
 - `002-create-indexes` creates declared indexes once, including uniqueness and TTL indexes. It preserves indexes outside the application schemas. Resolve conflicting index definitions or duplicate data before retrying a failed index build.
 - `003-flyer-sizes-object-id` creates the 95 original formats in `flyersizes` and converts numeric `flyers.size` references to BSON ObjectIds. Missing and null sizes stay unchanged. Local installations that ran the numeric development version of 003 retain their own dictionary, including edits and new formats. The old counter is removed after reference verification.
 - `004-exchange-activity` initializes timestamps for existing statuses and indexes the latest activity per collector. See [Live exchange](#live-exchange).
+- `005-filmweb-index` indexes numeric Filmweb IDs and enforces uniqueness.
+- `006-first-scan` sets `firstScanAt` on flyers with scans using `createdAt` or the ObjectId timestamp for older imports. It indexes the new field and removes the obsolete `highlight` field and index. Deploy the API and web client together and refresh open editor tabs.
 
 For subsequent data or index changes, add a new idempotent migration in `apps/kinowki-api/src/migrations/versions` and append it to the runner. Do not edit completed versions to apply new changes. Automatic index creation and startup index synchronization are disabled. Keep schema declarations in sync with new migrations.
+
+## Home page
+
+`GET /home` returns public catalogue totals (including activated accounts) and up to 15 covers per list. The API shares the response for 15 minutes within each process and refreshes it on the next UTC day. A scan needs a nonempty original path other than `blank`. The API does not probe CDN files.
+
+- Upcoming films use the closest cinema release or reissue with a scan, starting today. Portrait soft A6 flyers rank first, followed by other portrait A6 flyers, other portrait sizes and the remaining formats. Catalogue order breaks ties.
+- Recent scans include separate editions and older entries receiving their first scan. Replacing, removing or reattaching a scan keeps the first scan timestamp. The Ulotki list still sorts by creation time.
 
 ## Flyer sizes
 
@@ -146,7 +155,7 @@ A session check retries one network error, timeout or server error after 500 ms.
 `POST /auth/resend-activation` accepts an email address and returns HTTP 202 regardless of account status. Only pending registrations receive mail. Sending is asynchronous and has no persistent queue. If the first email fails, registration returns HTTP 503 and the user may request a new link. Links expire after 24 hours. An administrator disabling the account cancels activation. For legacy inactive accounts without `activationPending`, still-valid links can work if the address and revocation state match. Verify these accounts manually before allowing a new activation.
 
 - Set `FRONTEND_URL` to the exact web origin including the port in development, e.g. `http://localhost:4200`. Keep the web app and API on the same site, e.g. `https://kinowki.pl` and `https://api.kinowki.pl`. Only loopback development supports plain HTTP. Use the same hostname for both local servers.
-- Keep `JWT_ACTIVATION_SECRET` for emailed activation links. The API requires it on startup. `JWT_SECRET` is no longer used for login. Keep `MONGO_URL`, `RESEND_API_KEY` and `RESEND_FROM` configured.
+- Keep `JWT_ACTIVATION_SECRET` for emailed activation links. The API requires it on startup. `JWT_SECRET` is no longer used for login. Keep `MONGO_URL`, `RESEND_API_KEY`, `RESEND_FROM` and `CONTACT_EMAIL` configured.
 - Forward `Cookie`, `Set-Cookie` and `Origin` through the proxy. The API checks the frontend origin on writes, including login, logout and activation. Angular submits the activation token in the body of `POST /auth/activate`. Emailed links still point to the web app.
 - `POST /auth/login` sets an HttpOnly, SameSite=Lax cookie. HTTPS uses a Secure, host-only `__Host-kinowki` cookie. `GET /auth/check` restores the current profile. `POST /auth/logout` ends the current session. A password change or account deactivation invalidates all sessions of that account.
 - The API creates the `sessions` collection and indexes automatically. Each record stores the token digest and both expiry dates. Sessions renew on activity at most once per 24 hours, with the cookie and database sharing the same expiry. Expiry is enforced even before MongoDB removes the record.
@@ -160,6 +169,8 @@ A session check retries one network error, timeout or server error after 500 ms.
 
 Run `npm ci` and deploy both applications together. The API rejects invalid IDs, unknown fields, unsupported filters and invalid pagination with HTTP 400. Paginated lists default to 100 records. Use `first` from 0 to 1,000,000 and `rows` from 1 to 100. The web client loads further pages for selectors and calendar views.
 
+`POST /contact` sends plain text through Resend from `RESEND_FROM` to the single mailbox in `CONTACT_EMAIL`. The submitted address is used for Reply-To only. Allow multipart requests with one JPEG or PNG of up to 5 MiB plus form overhead at the reverse proxy. The API does not persist messages or attachments.
+
 The API stores rolling counters in MongoDB with a TTL index. HTTP 429 includes `Retry-After` in seconds. Email keys ignore case and surrounding whitespace.
 
 | Operation | Limit | Window |
@@ -167,6 +178,7 @@ The API stores rolling counters in MongoDB with a TTL index. HTTP 429 includes `
 | Failed login | 5 per email and 20 per IP | 15 minutes |
 | Registration | 5 per IP | 1 hour |
 | Resend activation | 3 per email and 10 per IP | 1 hour |
+| Contact form | 5 per IP | 1 hour |
 | Password reset email | 3 per email | 1 hour |
 | New password submission | 5 per IP | 15 minutes |
 

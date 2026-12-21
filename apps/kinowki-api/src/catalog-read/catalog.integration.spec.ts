@@ -16,7 +16,6 @@ import {
   type FilmGroupDetailsDto,
   type FilmEditDto,
   type LargeFlyerDto,
-  type FlyerHighlightDto,
   type ExchangeFlyerDto,
   type SavedFlyerStatusDto,
   type FilmWithReleasesDto,
@@ -70,7 +69,6 @@ integration('Film catalogue (MongoDB)', () => {
     _id: id(300 + i),
     releases: [release._id],
     filterName: 'Only in editor',
-    highlight: false,
     kind: 2,
     sortDate: release.date,
     sortName: 'Flyer ' + i,
@@ -87,7 +85,6 @@ integration('Film catalogue (MongoDB)', () => {
     orientation: FlyerOrientation.PORTRAIT,
     type: 1,
     size: id(505),
-    highlight: true,
     images: [{ original: 'first' }, { original: 'second' }],
   };
 
@@ -509,7 +506,7 @@ integration('Film catalogue (MongoDB)', () => {
     expect(flyer.releases[0].film).not.toHaveProperty('description');
     expect(flyer).not.toHaveProperty('sortName');
     expect(flyer).not.toHaveProperty('sortDate');
-    expect(flyer).toMatchObject({ revision: 0, highlight: true, note: shared.note });
+    expect(flyer).toMatchObject({ revision: 0, note: shared.note });
     expect(JSON.stringify(page)).not.toContain('private');
     const anonymous = await get<PageResponseDto<LargeFlyerDto>>(path, false);
     expect(anonymous.data[0].userFlyer).toBeUndefined();
@@ -523,7 +520,7 @@ integration('Film catalogue (MongoDB)', () => {
     expect((await fetch(url, { headers: { 'x-test-user': '1' } })).status).toBe(403);
     const { data } = await get<ApiResponseDto<FlyerDto>>(path, 'admin');
     expect(reads).toBe(1);
-    expect(data).toMatchObject({ revision: 0, highlight: true, images: shared.images, note: shared.note });
+    expect(data).toMatchObject({ revision: 0, images: shared.images, note: shared.note });
     expect(data.releases.map(({ _id }) => _id)).toEqual(shared.releases.map(String));
     expect(data.tags.map(({ _id }) => _id)).toEqual(shared.tags.map(String));
     expect(data).not.toHaveProperty('trade');
@@ -570,17 +567,15 @@ integration('Film catalogue (MongoDB)', () => {
     expect((await fetch(base + id(999) + '/passport')).status).toBe(404);
   });
 
-  it('uses the first stored release for highlights and date order for exchanges', async () => {
-    const highlighted = await get<{ data: FlyerHighlightDto[] }>('flyer/highlight', false);
-    expect(reads).toBe(1);
+  it('shares public home statistics without inactive users or personal data', async () => {
+    const response = await get('home', false);
+    expect(response).toMatchObject({ data: { stats: { films: 21, flyers: 41, distributors: 2, users: 2 } } });
+    expect(await get('home')).toEqual(response);
+    expect(reads).toBe(0);
+  });
+
+  it('uses date order for exchanges', async () => {
     const film = { _id: String(films[0]._id), title: 'Film 00' };
-    expect(highlighted.data).toEqual([
-      {
-        _id: String(shared._id),
-        images: [{ original: 'first' }],
-        releases: [{ _id: String(id(200)), date: '2026-03-01', film }],
-      },
-    ]);
     const exchange = await get<PageResponseDto<ExchangeFlyerDto>>('user-flyer?state=want&user=' + other);
     expect(reads).toBe(1);
     expect(exchange.data[0].releases[0]).toEqual({ _id: String(id(201)), date: '2026-02-00', film });

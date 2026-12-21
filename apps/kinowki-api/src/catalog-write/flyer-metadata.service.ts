@@ -1,8 +1,15 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type Model, Types } from 'mongoose';
-import { type FlyerMetadata, type ReleaseOptionDto, type FlyerSizeDto, flyerSizeLabel } from '@kinowki/shared';
+import {
+  type FlyerMetadata,
+  type ImageDto,
+  type ReleaseOptionDto,
+  type FlyerSizeDto,
+  flyerSizeLabel,
+} from '@kinowki/shared';
 import { Flyer } from '../flyer/flyer.schema';
+import { hasScan } from '../flyer/scan';
 import { sizeLabels } from '../flyer-size/flyer-size.store';
 import { Release } from '../release/release.schema';
 import { UserFlyer } from '../user-flyer/user-flyer.schema';
@@ -17,7 +24,7 @@ function toMetadataRow({ size, ...row }: StoredMetadataRow): MetadataRow {
   return { ...row, size: size == null ? size : String(size) };
 }
 
-type MetadataChanges = Partial<FlyerMetadata> & { releases?: string[] };
+type MetadataChanges = Partial<FlyerMetadata> & { releases?: string[]; firstScanAt?: Date };
 type MetadataUpdate = { id: Types.ObjectId; fields: MetadataChanges; name?: string };
 type ReleaseInput = Omit<ReleaseOptionDto, '_id'> & { _id: Types.ObjectId };
 export type ReleaseChanges = Map<string, ReleaseOptionDto | null>;
@@ -98,25 +105,29 @@ export class FlyerMetadataService {
 
   async forEdit(
     id: string | Types.ObjectId,
-    patch: FlyerAttributes & { releases?: string[] },
+    patch: FlyerAttributes & { releases?: string[]; images?: ImageDto[] },
     session: WriteSession
   ): Promise<MetadataUpdate & { changedReleases: string[] }> {
     const keys = ['size', 'type', 'orientation', 'kindNote', 'note'] as const;
-    if (!patch.releases && !keys.some((key) => key in patch))
+    const scanned = hasScan(patch.images);
+    if (!scanned && !patch.releases && !keys.some((key) => key in patch))
       return { id: new Types.ObjectId(id), fields: {}, changedReleases: [] };
-    const stored = await this.flyers.findById(id, fields).setOptions({ session }).lean<StoredMetadataRow>().exec();
+    const stored = await this.flyers
+      .findById(id, { ...fields, firstScanAt: 1 })
+      .setOptions({ session })
+      .lean<StoredMetadataRow & Pick<Flyer, 'firstScanAt'>>()
+      .exec();
     if (!stored) throw new NotFoundException('Nie znaleziono ulotki.');
     const row = toMetadataRow(stored);
+    const scanDate = scanned && !stored.firstScanAt ? { firstScanAt: new Date() } : {};
     const ids = patch.releases?.map((value) => value.toLowerCase()) ?? row.releases.map(String);
     if (sameIds(row.releases, ids) && !keys.some((key) => key in patch && row[key] !== patch[key])) {
-      return { id: row._id, fields: {}, changedReleases: [] };
+      return { id: row._id, fields: scanDate, changedReleases: [] };
     }
     const attributes = { ...row, ...patch };
     const labels = await sizeLabels(this.flyers.db, [attributes.size], session, attributes.size !== row.size);
-    return {
-      ...changes(row, compute(attributes, ids, await this.resolve(ids, session), labels)),
-      changedReleases: changedIds(row.releases, ids),
-    };
+    const update = changes(row, compute(attributes, ids, await this.resolve(ids, session), labels));
+    return { ...update, fields: { ...update.fields, ...scanDate }, changedReleases: changedIds(row.releases, ids) };
   }
 
   // Plan the entire edit before writing, including other films on shared flyers.

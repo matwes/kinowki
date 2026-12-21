@@ -12,6 +12,7 @@ import { createIndexes } from './versions/002-create-indexes';
 import { seedFlyerSizes } from './versions/003-flyer-sizes';
 import { seedExchangeActivity } from './versions/004-exchange-activity';
 import { createFilmwebIndex } from './versions/005-filmweb-index';
+import { seedFirstScan } from './versions/006-first-scan';
 
 interface MigrationRecord {
   _id: string;
@@ -22,7 +23,14 @@ interface MigrationRecord {
 }
 
 const leaseMs = 60_000;
-const migrations = [hashResetTokens, createIndexes, seedFlyerSizes, seedExchangeActivity, createFilmwebIndex];
+const migrations = [
+  hashResetTokens,
+  createIndexes,
+  seedFlyerSizes,
+  seedExchangeActivity,
+  createFilmwebIndex,
+  seedFirstScan,
+];
 
 @Injectable()
 export class MigrationRunner implements OnModuleInit {

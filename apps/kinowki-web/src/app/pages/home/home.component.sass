@@ -1,420 +1,322 @@
-$accent: #D4A72C
-$accent-hover: #E5B83F
+@use 'controls'
 
-$background: #070b0d
-$surface: var(--p-surface-900)
-$surface-light: #11191d
-$border: rgba(255, 255, 255, 0.08)
+:host
+  display: block
+  height: calc(100% + 1rem)
+  margin: -1rem -1.5rem 0
+  --accent: #43d8aa
+  --muted: #afafb7
+  --line: #ffffff20
 
-$text: #f1f3f4
-$text-secondary: #9ca3a7
-
-.homepage
-  width: 100%
+main
   height: 100%
-  max-width: 1400px
-  margin: 0 auto
-  padding: 0 32px 32px
-  color: $text
-  overflow-y: auto
+  overflow: auto
+  background: #151516
+  color: white
+  font-size: 16px
+  line-height: 1.55
+
+.wrap
+  width: min(100% - clamp(36px, 12vw, 200px), 1250px)
+  margin-inline: auto
 
 .hero
+  isolation: isolate
   position: relative
+  background: #101012
+  padding-block: clamp(36px, 5.6vh, 82px) clamp(36px, 5.4vh, 74px)
+
+  &::before, &::after
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+
+  &::before
+    left: 32%
+    background: url('/flyers.jpg') center 55% / cover
+    filter: saturate(.89)
+
+  &::after
+    background: linear-gradient(90deg, #101012 32%, #101012eb 39%, #10101270 54%, transparent 72%), linear-gradient(0deg, #151516, transparent 31%, #13041209 83%, #1402132e)
+
+.eyebrow
   display: flex
   align-items: center
-  overflow: hidden
-  padding: 20px 0 10px
-
-  h1
-    margin: 0
-    font-size: clamp(42px, 4vw, 64px)
-    line-height: 1.05
-    letter-spacing: -1.5px
-    font-weight: 700
-
-.hero-content
-  position: relative
-  z-index: 10
-  width: 48%
-
-.hero-features
-  display: flex
-  flex-direction: column
-  margin-top: 24px
   gap: 12px
-  max-width: 470px
+  color: var(--accent)
+  font-size: 11px
+  font-weight: bold
+  letter-spacing: 2px
+  text-transform: uppercase
 
-.feature
-  display: flex
-  align-items: flex-start
-  gap: 18px
+  &::before
+    content: ''
+    width: 30px
+    height: 2px
+    background: currentColor
 
-.feature-icon
-  flex: 0 0 36px
-  display: flex
-  align-items: center
-  justify-content: center
-  width: 36px
-  height: 36px
-  color: black
-  background-color: $accent
-  border-radius: 50%
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 12px rgba(212, 167, 44, 0.18)
+h1
+  margin: 19px 0 0
+  font-size: clamp(47px, 5.35vw, 80px)
+  line-height: 1.01
+  letter-spacing: -.052em
 
-  > .pi
-    font-size: 1.125rem
+em
+  font: italic 1.07em/1.01 Georgia, 'Times New Roman', serif
+  letter-spacing: -.047em
+  color: #ffe8e5
 
-.feature-content
-  h3
-    margin: 0 0 4px
-    font-size: 17px
-    font-weight: 600
+p, .actions
+  max-width: min(515px, 44vw)
 
-  p
-    margin: 0
-    color: $text-secondary
-    font-size: 14px
-    line-height: 1.45
+p
+  margin: 22px 0 0
+  color: #d0cfd3
+  font-size: clamp(16px, 1.3vw, 18px)
+  text-wrap: pretty
 
-.hero-actions
-  display: flex
+.actions
+  display: grid
+  grid-template-columns: auto minmax(0, 1fr)
+  margin-top: 25px
   gap: 12px
-  margin-top: 36px
-
-.primary-button
-  display: inline-flex
-  align-items: center
-  justify-content: center
-  height: 46px
-  padding: 0 20px
-  border-radius: 6px
   font-size: 14px
-  font-weight: 500
-  cursor: pointer
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease
 
-.search-button
-  display: flex
-  align-items: center
+.browse, form
+  height: 48px
+  border-radius: 8px
+
+.browse
+  padding: 0 18px
   gap: 10px
-  width: 280px
-  height: 46px
-  padding: 0 16px
-  border: 1px solid rgba(255, 255, 255, 0.16)
-  border-radius: 6px
-  background: rgba(255, 255, 255, 0.025)
-  color: $text
-  cursor: text
-  transition: background 0.2s ease, border-color 0.2s ease
+  background: var(--accent)
+  color: #08241b
+  font-weight: bold
 
   &:hover
-    border-color: rgba(255, 255, 255, 0.28)
-    background: rgba(255, 255, 255, 0.04)
+    background: #73ebc8
+
+form
+  display: flex
+  align-items: center
+  gap: 12px
+  background: #111114e8
+  color: #babac2
+  padding: 0 6px 0 15px
+  border: 1px solid #ffffff47
 
   &:focus-within
-    border-color: rgba(212, 167, 44, 0.7)
-    background: rgba(255, 255, 255, 0.04)
+    border-color: var(--accent)
 
-  > i
-    flex: 0 0 auto
-    color: $text-secondary
-    font-size: 15px
-    pointer-events: none
+  button
+    flex: none
+    width: 34px
+    height: 34px
+    background: #ffffff0b
+    border-radius: 5px
 
-  input
-    min-width: 0
-    width: 100%
-    height: 100%
-    padding: 0
-    border: 0
-    outline: 0
-    background: transparent
-    color: $text
-    font-family: inherit
-    font-size: 13px
+    &:hover
+      color: var(--accent)
 
-    &::placeholder
-      color: $text-secondary
-      opacity: 0.8
+input
+  min-width: 0
+  width: 100%
+  font: inherit
+  color: white
+  background: none
+  padding: 0
+  border: 0
+  outline: 0
 
-.primary-button
-  gap: 9px
-  border: 1px solid $accent
-  background: $accent
-  color: #071000
+  &::placeholder
+    color: #babac2
 
-  &:hover
-    background: $accent-hover
-    border-color: $accent-hover
-
-.hero-flyers
-  position: absolute
-  right: -30px
-  top: 0
-  width: 58%
-  height: 560px
-  pointer-events: none
-
-.hero-flyer
-  position: absolute
-  width: 200px
-  overflow: hidden
-  border-radius: 4px
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55), 0 5px 15px rgba(0, 0, 0, 0.35)
-  transform-origin: center
-
-  img
-    display: block
-    width: 100%
-    height: auto
-    object-fit: cover
-
-.flyer-0
-  right: 400px
-  top: 45px
-  transform: rotate(-11deg)
-  z-index: 5
-
-.flyer-1
-  right: 125px
-  top: 15px
-  transform: rotate(4deg)
-  z-index: 2
-
-.flyer-2
-  right: 300px
-  top: 215px
-  transform: rotate(8deg)
-  z-index: 5
-
-.flyer-3
-  right: 55px
-  top: 245px
-  transform: rotate(-7deg)
-  z-index: 3
-
-.flyer-4
-  right: 550px
-  top: 230px
-  transform: rotate(-3deg)
-  z-index: 6
-
-.stats
-  display: grid
-  grid-template-columns: repeat(4, 1fr)
-  padding: 22px 25px
-  border: 1px solid $border
-  border-radius: 7px
-  background: $surface
-
-.stat
+.join
+  grid-column: span 2
   display: flex
   align-items: center
-  gap: 16px
-  padding: 0 25px
-  border-right: 1px solid $border
+  gap: 8px
+  color: #b9b9c3
 
-  &:first-child
-    padding-left: 0
+  button, a
+    min-height: 34px
+    color: var(--accent)
+    font-weight: bold
+    gap: 7px
 
-  &:last-child
-    border-right: 0
-    padding-right: 0
+    &:hover
+      color: white
 
-  > i
-    color: $accent
-    font-size: 25px
+  i
+    font-size: 12px
+
+.totals
+  display: grid
+  grid-template-columns: repeat(4, 1fr)
+  background: linear-gradient(96deg, #1d1d20, #1a1a1c)
+  border-block: 1px solid #ffffff0f
+  border-radius: 12px
+  padding-block: 20px
+
+  a
+    gap: 17px
+    min-height: 44px
+
+    & + a
+      border-left: 1px solid var(--line)
+
+  i
+    color: var(--accent)
+    font-size: 24px
+
+  span
+    color: var(--muted)
+    line-height: 1.15
+    font-size: 13px
 
   strong
     display: block
-    font-size: 20px
-    line-height: 1.2
+    color: white
+    font-size: 23px
+    letter-spacing: -.03em
+    margin-bottom: 4px
 
-  span
-    display: block
-    color: $text-secondary
-    font-size: 12px
+.features
+  display: grid
+  grid-template-columns: repeat(3, 1fr)
+  gap: 4.5vw
+  margin-top: 32px
+  border-block: 1px solid var(--line)
+  padding: 32px 0
 
-.section
-  margin-top: 24px
+  > *
+    display: grid
+    align-items: start
+    align-content: start
+    grid-template-columns: auto 1fr
+    gap: 8px 14px
+    text-align: left
 
-.section-header
-  display: flex
-  align-items: center
-  justify-content: space-between
-  margin-bottom: 18px
+    > i
+      font-size: 20px
+      color: var(--accent)
+      margin-top: 2px
+      grid-row: span 2
 
-  h2
-    margin: 0
-    font-size: 22px
-    font-weight: 600
-
-  a
-    display: inline-flex
-    align-items: center
-    gap: 7px
-    color: $accent
-    font-size: 13px
-    text-decoration: none
-    transition: color 0.2s ease
-
-    &:hover
-      color: $accent-hover
+  strong
+    font-size: 17px
+    line-height: 1.35
 
     i
-      font-size: 11px
+      margin-left: 5px
+      opacity: .6
+      font-size: 12px
 
-.flyer-grid
-  display: grid
-  grid-template-columns: repeat(6, 1fr)
-  gap: 16px
-
-.flyer-card
-  min-width: 0
-
-  .flyer-image
-    display: block
-    overflow: hidden
-    aspect-ratio: 2 / 3
-    border-radius: 5px
-    background: $surface
-
-    img
-      display: block
-      width: 100%
-      height: 100%
-      object-fit: cover
-      transition: transform 0.3s ease
-
-    &:hover img
-      transform: scale(1.025)
-
-  h3
-    margin: 10px 0 0
+  span
     font-size: 14px
-    font-weight: 500
-    line-height: 1
+    color: #bdbdc6
+    line-height: 1.5
+    text-wrap: pretty
 
-  .flyer-year
-    opacity: 0.65
-    font-size: 12px
+.features > :hover strong, .totals a[href]:hover strong
+  color: var(--accent)
 
-@media (max-width: 1100px)
-  .homepage
-    padding-left: 24px
-    padding-right: 24px
-
-  .hero-content
-    width: 55%
-
-  .hero-flyers
-    right: -170px
-    width: 65%
-
-  .hero-flyer
-    width: 200px
-
-  .flyer-grid
-    grid-template-columns: repeat(3, 1fr)
-
-@media (max-width: 800px)
+@media (max-width: 1120px)
   .hero
-    display: block
-    min-height: auto
+    padding-block: 32px
 
-    h1
-      font-size: 42px
+    &::after
+      background: linear-gradient(90deg, #101012 25%, #101012f0 41%, #101012c7 54%, transparent 80%), linear-gradient(0deg, #151516, transparent 36%)
 
-  .hero-content
-    width: 100%
+  .actions, p
+    max-width: min(515px, 55vw)
 
-  .hero-flyers
-    position: relative
-    right: auto
-    top: auto
-    width: 100%
-    height: 360px
-    margin-top: 30px
+  .actions, form
+    gap: 9px
+    font-size: 13px
 
-  .hero-flyer
-    width: 170px
+  .browse
+    padding: 0 12px
 
-  .flyer-0
-    left: 5%
-    top: 20px
+  .totals a
+    gap: 11px
 
-  .flyer-1
-    right: 10%
-    top: 0
+  .features
+    gap: 3vw
 
-  .flyer-2
-    left: 40%
-    top: 70px
-
-  .flyer-3
-    right: 2%
-    top: 145px
-
-  .flyer-4
-    left: 16%
-    top: 140px
-
-  .stats
-    grid-template-columns: repeat(2, 1fr)
-    gap: 20px
-
-  .stat
-    padding: 0 15px
-
-    &:nth-child(2)
-      border-right: 0
-
-    &:nth-child(3)
-      padding-left: 0
-
-  .flyer-grid
-    grid-template-columns: repeat(3, 1fr)
-
-@media (max-width: 550px)
-  .homepage
-    padding-left: 16px
-    padding-right: 16px
-
-  .hero h1
-    font-size: 36px
-
-  .hero-actions
-    flex-direction: column
-
-  .primary-button, .search-button
-    width: 100% !important
-
-  .hero-flyers
-    height: 300px
-
-  .hero-flyer
-    width: 140px
-
-  .stats
+@media (min-width: 711px) and (max-width: 925px)
+  .features > *
     grid-template-columns: 1fr
 
-  .stat,
-  .stat:first-child,
-  .stat:last-child
-    padding: 12px 0
-    border-right: 0
-    border-bottom: 1px solid $border
+  .hero::after
+    background: linear-gradient(90deg, #101012 28%, #101012f5 46%, #101012d6 60%, transparent 88%), linear-gradient(0deg, #151516, transparent 36%)
 
-  .stat:last-child
-    border-bottom: 0
+@media (max-width: 710px)
+  .hero
+    background: #151516
+    padding-block: clamp(153px, 35vw, 196px) 20px
 
-  .flyer-grid
-    grid-template-columns: repeat(2, 1fr)
-    gap: 14px
+    &::before, &::after
+      inset: 0 0 auto
+      height: clamp(245px, 60vw, 295px)
 
-  .section-header
-    h2
-      font-size: 19px
+    &::after
+      background: linear-gradient(0deg, #151516 10%, #151516cc 27%, transparent 80%)
+
+  h1
+    font-size: clamp(34px, 10.7vw, 56px)
+    margin-top: 13px
+
+  p, .actions
+    max-width: 510px
+    margin-top: 16px
+
+  p
+    font-size: 15px
+
+  .totals
+    grid-template-columns: 1fr 1fr
+    row-gap: 12px
+    padding: 10px 0
 
     a
+      justify-content: flex-start
+      padding-left: 11%
+
+      &:nth-child(3)
+        border: 0
+
+    strong, i
+      font-size: 19px
+
+    span
       font-size: 12px
+
+  .features
+    grid-template-columns: 1fr
+    gap: 22px
+    margin-top: 20px
+    padding: 24px 0
+
+@media (max-width: 480px)
+  .actions
+    grid-template-columns: auto auto
+
+  form
+    grid-row: 1
+    grid-column: span 2
+    font-size: 16px
+
+  .join
+    grid-column: auto
+    justify-content: center
+
+    span
+      display: none
+
+    a, button
+      min-height: 44px
+
+  .browse
+    height: 44px

@@ -50,7 +50,6 @@ export interface StatusesRow extends PublicStatusesRow {
 export type StoredFlyerRow = MongoDoc<Flyer>;
 export type ScanRow = Pick<StoredFlyerRow, keyof typeof scanFields>;
 export type FlyerRow = Pick<StoredFlyerRow, keyof typeof catalogFields> & StatusesRow;
-export type HighlightRow = Pick<StoredFlyerRow, '_id' | 'images'> & { releases: ReleaseLinkRow[] };
 type FlyerReleaseRow = Pick<MongoDoc<Release>, '_id' | 'date' | 'releaseType' | 'note'> & {
   film: MongoDoc<FilmSummaryDto> | null;
   distributors: MongoDoc<DistributorLinkDto>[];

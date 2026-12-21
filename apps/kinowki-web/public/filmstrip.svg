@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="76" viewBox="0 0 660 76">
+<defs>
+<pattern id="cells" width="128" height="100" patternUnits="userSpaceOnUse">
+<rect width="128" height="100" fill="#240314" fill-opacity=".72"/>
+<rect x="2" y="16" width="124" height="68" rx="3" fill="#ee97a6" fill-opacity=".32"/>
+</pattern>
+<pattern id="perfs" width="16" height="8" patternUnits="userSpaceOnUse">
+<rect x="3" y="0.5" width="10" height="7" rx="1.7" fill="#ffc4ae" fill-opacity=".81"/>
+</pattern>
+</defs>
+<g transform="translate(-65 85) rotate(-13)">
+<rect width="800" height="100" fill="url(#cells)"/>
+<rect width="800" height="8" transform="translate(0 4)" fill="url(#perfs)"/>
+<rect width="800" height="8" transform="translate(0 88)" fill="url(#perfs)"/>
+</g></svg>

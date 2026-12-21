@@ -1,0 +1,87 @@
+:host
+  display: block
+  position: relative
+  isolation: isolate
+  color: white
+  background: linear-gradient(116deg, transparent 11%, #ffbda207 23%, transparent 32%), linear-gradient(108deg, transparent 26%, #ffa79607 29%, transparent 33%), radial-gradient(ellipse 42% 210% at 20% 140%, #921d3e, transparent 73%), radial-gradient(ellipse 42% 210% at 82% -40%, #941e40, transparent 73%), linear-gradient(112deg, #580f26, #68112c 50%, #5b0f27)
+  box-shadow: 0 3px 12px #0004, inset 0 -1px #ffffff12
+
+  &::after
+    content: ''
+    position: absolute
+    inset: 0 0 0 auto
+    z-index: -1
+    width: min(47%, 880px)
+    background: url('/filmstrip.svg') center / cover no-repeat
+    opacity: .23
+    mask-image: linear-gradient(to right, transparent, #000b 24%, #000 85%), linear-gradient(to bottom, #000 15%, #0007 39% 61%, #000 85%)
+    mask-composite: intersect
+
+a
+  width: 221px
+  flex: none
+
+app-logo
+  width: 100%
+  padding: 0
+
+.bar
+  display: flex
+  align-items: center
+  max-width: 1488px
+  margin: auto
+  height: 76px
+  padding: 0 clamp(18px, 2.1vw, 30px)
+  gap: clamp(16px, 1.8vw, 32px)
+  font-size: clamp(12.5px, 1vw, 14px)
+  white-space: nowrap
+
+@media (max-width: 1170px)
+  .bar
+    height: 69px
+    gap: 13px
+    font-size: 12px
+
+  a
+    width: 189px
+
+@media (max-width: 1010px)
+  .bar
+    height: 66px
+    padding: 0 12px 0 20px
+
+  :host::after
+    width: 55%
+    opacity: .2
+
+@media (max-width: 600px)
+  .bar
+    height: 62px
+    padding: 0 7px 0 14px
+    gap: 0
+
+  a
+    width: min(166px, 45vw)
+
+  :host::after
+    width: 53%
+    background-size: auto 80%
+    opacity: .18
+
+:host(.compact)
+  flex: none
+
+  .bar
+    justify-content: space-between
+    height: 70px
+    padding: 0 12px 0 22px
+    gap: 0
+
+  a
+    width: min(176px, 70%)
+
+  &::after
+    width: 53%
+    background-size: auto 78%
+    background-position: 49% 50%
+    opacity: .18

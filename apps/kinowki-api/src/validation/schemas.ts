@@ -3,6 +3,8 @@ import { z } from 'zod';
 import {
   type FlyerMetadata,
   catalogChecks,
+  contactMessageLimit,
+  contactTopics,
   FlyerOrientation,
   UserFlyerFilter,
   UserFlyerStatus,
@@ -34,6 +36,25 @@ const ids = z.array(objectId).max(100);
 const choice = (values: Record<number, string>) =>
   z.int().refine((value) => Object.prototype.hasOwnProperty.call(values, value));
 const genre = choice(genreMap);
+
+export const contactBody = z
+  .strictObject({
+    topic: z.enum(contactTopics),
+    email,
+    // Browser multipart encoding changes textarea line breaks from LF to CRLF.
+    message: z
+      .string()
+      .transform((value) => value.replace(/\r\n/g, '\n'))
+      .pipe(text(contactMessageLimit)),
+    url: z
+      .string()
+      .trim()
+      .max(2048)
+      .pipe(z.url({ protocol: /^https?$/ }))
+      .optional(),
+    website: z.string().max(2048).optional(),
+  })
+  .refine(({ topic, url }) => !url || topic === 'Błąd w katalogu');
 
 export const authBodies = {
   register: z.strictObject({ name, email, password }),
@@ -127,7 +148,6 @@ const flyerBody = z.strictObject({
     .min(1)
     .refine((values) => new Set(values.map((id) => id.toLowerCase())).size === values.length),
   note,
-  highlight: z.boolean().optional(),
   images: z.array(z.strictObject({ original: text(2048), thumbnail: z.string().max(2048).nullish() })).max(100),
 });
 function stripMetadata<T extends Partial<FlyerMetadata>>(input: T): Omit<T, keyof FlyerMetadata> {

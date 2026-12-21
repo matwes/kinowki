@@ -4,7 +4,20 @@ import { resolve } from 'node:path';
 import { expect, test as base, type Request } from '@playwright/test';
 
 import type { UserRole } from '@kinowki/shared';
-import { collectors, distributor, film, flyer, offer, passport, partner, releases, sizeIds, sizes, user } from './data';
+import {
+  collectors,
+  distributor,
+  film,
+  flyer,
+  home,
+  offer,
+  passport,
+  partner,
+  releases,
+  sizeIds,
+  sizes,
+  user,
+} from './data';
 
 const browser = resolve('dist/apps/kinowki-web/browser');
 
@@ -39,6 +52,8 @@ class Api {
     const override = this.overrides.get(key)?.shift();
     if (override) return override;
     switch (key) {
+      case 'GET /home':
+        return { json: { data: home } };
       case 'GET /auth/check':
         return this.role ? { json: { ...user, role: this.role } } : { status: 401, json: { code: 'UNAUTHORIZED' } };
       case 'POST /auth/login':

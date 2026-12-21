@@ -9,7 +9,6 @@ const source = {
   kind: 2,
   kindNote: 'Test',
   note: 'Przód',
-  highlight: true,
   type: 1,
   size: sizeIds.a5,
   tags: [{ _id: '3'.repeat(24), name: 'Festiwal' }],
@@ -107,7 +106,6 @@ for (const width of [390, 1440]) {
     await expect(dialog).toBeHidden();
     expect(api.calls('PUT ' + flyerPath)[0].postDataJSON()).toMatchObject({
       note: 'Zmieniona',
-      highlight: true,
       images: source.images,
       revision: source.revision,
       releases: source.releases.map((r) => r._id),
@@ -140,7 +138,7 @@ for (const collection of [false, true]) {
   });
 }
 
-test('duplicate creates a new flyer without scans, notes, highlight or revision', async ({ api, page }) => {
+test('duplicate creates a new flyer without scans, notes or revision', async ({ api, page }) => {
   api.respond('GET /flyer', { json: { data: [source], totalRecords: 1 } });
   await page.goto('/ulotki');
   await page.locator('app-large-flyer').hover();

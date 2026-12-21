@@ -16,7 +16,7 @@ export const QuerySchema = Reflector.createDecorator<z.ZodType>();
 const empty = z.strictObject({});
 const params = z.record(z.string(), objectId);
 
-function parse(schema: z.ZodType, input: unknown, source: string) {
+export function parseRequest<T>(schema: z.ZodType<T>, input: unknown, source: string) {
   const result = schema.safeParse(input);
   if (!result.success) throw new BadRequestException('Invalid request ' + source);
   return result.data;
@@ -31,13 +31,13 @@ export class RequestValidation implements NestInterceptor {
     const req = context.switchToHttp().getRequest<Request<Record<string, string>, unknown, unknown, unknown>>();
     const handler = context.getHandler();
     const body = this.reflector.get(BodySchema, handler);
-    parse(params, req.params, 'parameters');
-    req.query = parse(this.reflector.get(QuerySchema, handler) ?? empty, req.query, 'query');
+    parseRequest(params, req.params, 'parameters');
+    req.query = parseRequest(this.reflector.get(QuerySchema, handler) ?? empty, req.query, 'query');
     if (req.method === 'PUT' && req.params.id && req.body && typeof req.body === 'object' && '_id' in req.body) {
       if (req.body._id !== req.params.id) throw new BadRequestException('Conflicting document IDs');
       delete req.body._id;
     }
-    req.body = parse(body ?? empty, req.body === undefined ? {} : req.body, 'body');
+    req.body = parseRequest(body ?? empty, req.body === undefined ? {} : req.body, 'body');
     return next.handle();
   }
 }

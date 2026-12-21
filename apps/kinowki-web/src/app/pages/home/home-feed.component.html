@@ -1,0 +1,49 @@
+<section aria-label="Ulotki z katalogu">
+  <div class="tabs" role="group" aria-label="Wybór listy">
+    <button type="button" aria-controls="covers" [attr.aria-pressed]="!latest()" (click)="latest.set(false)">
+      <span>Nadchodzące </span>premiery
+    </button>
+    <button
+      type="button"
+      #latestButton
+      aria-controls="covers"
+      [attr.aria-pressed]="latest()"
+      (click)="latest.set(true)">
+      Ostatnio dodane
+    </button>
+  </div>
+  <div
+    class="rail"
+    id="covers"
+    #rail
+    (scroll)="updateArrows()"
+    role="region"
+    [attr.aria-label]="latest() ? 'Ostatnio dodane' : 'Nadchodzące premiery'">
+    @for (cover of covers(); track cover) {
+      <a [routerLink]="['/film', cover.filmId]">
+        <img loading="lazy" decoding="async" [src]="imageUrl(cover.image)" alt="" />
+        <strong>{{ cover.title }}</strong>
+        <time [attr.datetime]="cover.date" [title]="latest() ? 'Data dodania skanu' : 'Data premiery'">{{
+          cover.date | releaseDate: 'full'
+        }}</time>
+        @if (cover.note) {
+          <span>{{ cover.note }}</span>
+        }
+      </a>
+    }
+  </div>
+  @if (!covers().length) {
+    <p>{{ latest() ? 'Brak ulotek ze skanami.' : 'Brak nadchodzących premier z ulotkami.' }}</p>
+  }
+  <div class="controls">
+    <a [routerLink]="latest() ? '/ulotki' : '/premiery'"
+      >{{ latest() ? 'Wszystkie ulotki' : 'Wszystkie premiery' }} <i class="pi pi-arrow-right"></i
+    ></a>
+    <button type="button" aria-label="Poprzednie ulotki" [disabled]="atStart()" (click)="move(-1)">
+      <i class="pi pi-chevron-left"></i>
+    </button>
+    <button type="button" aria-label="Następne ulotki" [disabled]="atEnd()" (click)="move(1)">
+      <i class="pi pi-chevron-right"></i>
+    </button>
+  </div>
+</section>

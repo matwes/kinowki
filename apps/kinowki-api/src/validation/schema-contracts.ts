@@ -11,6 +11,7 @@ type Bodies<S> = { [K in keyof S]: S[K] extends z.ZodType ? z.output<S[K]> : nev
 
 export type RequestContracts = [
   Check<z.util.AssertEqual<Shape<Bodies<typeof schemas.authBodies>>, Shape<Dto.AuthRequests>>>,
+  Check<Matches<typeof schemas.contactBody, Dto.ContactDto>>,
   Check<Matches<typeof schemas.profileBody, Dto.UpdateProfileDto>>,
   Check<Matches<typeof schemas.userBodies.create, Dto.CreateUserDto>>,
   Check<Matches<typeof schemas.userBodies.update, Dto.UpdateUserDto>>,

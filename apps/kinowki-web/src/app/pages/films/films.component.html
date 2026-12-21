@@ -47,6 +47,9 @@
               [value]="route.query().title ?? ''"
               (input)="route.search({ title: search.value })" />
             <p-multiselect
+              #multiSelect
+              [maxSelectedLabels]="null"
+              [attr.title]="multiSelect.modelValue()?.length ? multiSelect.label() : null"
               class="genre-filter"
               fluid
               [options]="genres"

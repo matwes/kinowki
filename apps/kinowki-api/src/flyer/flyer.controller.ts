@@ -31,11 +31,6 @@ export class FlyerController {
     return { message: 'All flyer data found successfully', ...(await this.flyerService.getPage(query, user?._id)) };
   }
 
-  @Get('highlight')
-  async getHighlight() {
-    return { message: 'Highlight found successfully', data: await this.flyerService.getHighlights() };
-  }
-
   @Get('collection')
   @QuerySchema(collectionQuery)
   async getCollection(

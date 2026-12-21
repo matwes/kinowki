@@ -8,6 +8,8 @@ import { CatalogAuditService } from './catalog-audit.service';
 import { Flyer, FlyerSchema } from '../flyer/flyer.schema';
 import { Release, ReleaseSchema } from '../release/release.schema';
 import { FlyerSizeDirectory } from '../flyer-size/flyer-size-directory';
+import { HomeController } from './home.controller';
+import { HomeService } from './home.service';
 import { CatalogService } from './catalog.service';
 
 @Module({
@@ -19,8 +21,8 @@ import { CatalogService } from './catalog.service';
       { name: Flyer.name, schema: FlyerSchema },
     ]),
   ],
-  controllers: [CatalogAuditController],
-  providers: [CatalogAuditService, CatalogService, FlyerSizeDirectory],
+  controllers: [CatalogAuditController, HomeController],
+  providers: [CatalogAuditService, CatalogService, FlyerSizeDirectory, HomeService],
   exports: [CatalogService, FlyerSizeDirectory],
 })
 export class CatalogReadModule {}

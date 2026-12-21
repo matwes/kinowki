@@ -1,0 +1,19 @@
+<footer>
+  <app-contact-links />
+  <div class="sources">
+    <strong>Źródła danych o filmach i premierach</strong>
+    @for (source of sources; track source.url) {
+      <a [href]="source.url" target="_blank" rel="noopener noreferrer"
+        >{{ source.name }}<i class="pi pi-arrow-up-right"></i
+      ></a>
+    }
+    <button type="button" (click)="book.showModal()"><i class="pi pi-book"></i>Kino Plus, Krzysztof Kucharski</button>
+    <small>© {{ year }} Software Tailor</small>
+  </div>
+  <dialog #book aria-labelledby="book-title">
+    <button type="button" aria-label="Zamknij" (click)="book.close()"><i class="pi pi-times"></i></button>
+    <h2 id="book-title">Źródła danych</h2>
+    <p>Krzysztof Kucharski</p>
+    <strong>„Kino Plus. Film i dystrybucja kinowa w Polsce 1990–2000”</strong>
+  </dialog>
+</footer>

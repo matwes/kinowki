@@ -9,16 +9,9 @@ import {
   toFlyerDetails,
   toFlyerEdit,
   toFlyerPassport,
-  toHighlight,
   toStoredFlyer,
 } from '../catalog-read/catalog-dto';
-import type {
-  CollectionPageRow,
-  FlyerDetailsRow,
-  FlyerEditRow,
-  FlyerPassportRow,
-  HighlightRow,
-} from '../catalog-read/catalog.types';
+import type { CollectionPageRow, FlyerDetailsRow, FlyerEditRow, FlyerPassportRow } from '../catalog-read/catalog.types';
 import { CatalogWrites, type WriteSession } from '../catalog-write/catalog-writes';
 import { FlyerMetadataService } from '../catalog-write/flyer-metadata.service';
 import { atRevision, missingOrChanged } from '../catalog-write/revision';
@@ -26,7 +19,6 @@ import { requireReferences } from '../catalog-write/reference-ids';
 import { DistributorStatsService } from '../distributor/distributor-stats.service';
 import { filmSummaryFields } from '../film/film-dto';
 import { FlyerSizeService } from '../flyer-size/flyer-size.service';
-import { releaseLink } from '../release/release-link';
 import { Tag } from '../tag/tag.schema';
 import { flyerStatuses } from '../user-flyer/flyer-statuses';
 import { UserFlyer } from '../user-flyer/user-flyer.schema';
@@ -34,8 +26,9 @@ import { getRegex } from '../utils/regex';
 import { largeFields, passportFields } from './catalog-fields';
 import { collectionPage } from './collection-page';
 import { Flyer } from './flyer.schema';
+import { hasScan } from './scan';
 
-// Preserve the editor's ordering of references, including the first release used on the home page.
+// Preserve the editor's ordering of references, including the first release.
 function orderedLookup(
   field: 'releases' | 'distributors' | 'tags',
   pipeline: PipelineStage.Lookup['$lookup']['pipeline']
@@ -124,7 +117,8 @@ export class FlyerService {
     return this.writes.run(async (session) => {
       await this.checkTags(input.tags, session);
       const metadata = await this.metadata.forNewFlyer(input, session);
-      const saved = await new this.model({ ...input, ...metadata }).save({ session });
+      const firstScanAt = hasScan(input.images) ? new Date() : undefined;
+      const saved = await new this.model({ ...input, ...metadata, firstScanAt }).save({ session });
       await this.stats.forFlyer(saved.releases, session);
       return toStoredFlyer(saved.toObject());
     });
@@ -159,18 +153,6 @@ export class FlyerService {
       await this.stats.forFlyer(deleted.releases, session);
       return toStoredFlyer(deleted);
     });
-  }
-
-  async getHighlights() {
-    const rows = await this.model
-      .aggregate<HighlightRow>([
-        { $match: { highlight: true } },
-        { $sort: { createdAt: -1, _id: 1 } },
-        ...orderedLookup('releases', releaseLink),
-        { $project: { images: { $slice: [{ $ifNull: ['$images', []] }, 1] }, releases: { $slice: ['$releases', 1] } } },
-      ])
-      .exec();
-    return rows.map(toHighlight);
   }
 
   async getCollection(query: CollectionQueryDto, userId: string) {

@@ -29,7 +29,6 @@ export interface CreateFlyerDto {
   note?: string | null;
   releases: string[];
   images: ImageDto[];
-  highlight?: boolean;
 }
 
 export type UpdateFlyerDto = Partial<CreateFlyerDto> & CatalogRevision;
@@ -58,11 +57,6 @@ export interface FlyerPassportDto extends Pick<
   tags: Pick<TagDto, '_id' | 'name'>[];
 }
 
-export interface FlyerDto
-  extends FlyerPassportDto, Pick<StoredFlyerDto, 'images' | 'revision' | 'highlight' | 'filterName'> {}
+export interface FlyerDto extends FlyerPassportDto, Pick<StoredFlyerDto, 'images' | 'revision' | 'filterName'> {}
 
 export type LargeFlyerDto = FlyerDto & FlyerStatusesDto;
-
-export interface FlyerHighlightDto extends Pick<StoredFlyerDto, '_id' | 'images'> {
-  releases: ReleaseLinkDto[];
-}

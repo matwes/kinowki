@@ -1,4 +1,4 @@
-import { flyer, sizeIds } from './data';
+import { flyer, sizeIds, user } from './data';
 import { expect, test } from './fixtures';
 
 const bookmarkId = '6b3fac244520a6ac0f218e54';
@@ -58,7 +58,8 @@ test('a new size is normalized and available in filters, metadata and editing wi
 }) => {
   await page.goto('/ulotki');
   await expect(page.getByRole('button', { name: 'Dodaj ulotkę' })).toBeEnabled();
-  await page.locator('app-sidebar a[href="/admin"]').click();
+  await page.getByRole('button', { name: user.name }).click();
+  await page.getByText('Administracja', { exact: true }).click();
   await page.locator('app-admin a[href="/admin/rozmiary"]').click();
   await page.getByRole('button', { name: 'Dodaj rozmiar' }).click();
   const dialog = page.locator('app-flyer-size-dialog');

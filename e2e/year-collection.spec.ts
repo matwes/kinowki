@@ -4,6 +4,7 @@ import { type CollectionFlyerDto, FlyerOrientation, UserFlyerStatus } from '@kin
 import { partner, user } from './data';
 import { expect, test } from './fixtures';
 
+const memberNavigation = ['Ulotki', 'Filmy', 'Premiery', 'Dystrybutorzy', 'Kolekcja', 'Wymiana', 'Kontakt'];
 const endpoint = 'GET /flyer/collection';
 const statuses = [
   UserFlyerStatus.WANT,
@@ -55,7 +56,7 @@ test('guest cannot open the collection or see its link in either menu', async ({
   await expect(page.locator('app-large-flyer')).toBeVisible();
   await expect(page.locator('.top-bar-menu a[href="/kolekcja"]')).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('#hamburger-button button').click();
+  await page.getByRole('button', { name: 'Otwórz menu' }).click();
   const menu = page.locator('.drawer');
   await expect(menu.locator('a[href="/wymiana"]')).toBeVisible();
   await expect(menu.locator('a[href="/kolekcja"]')).toHaveCount(0);
@@ -85,12 +86,12 @@ test('a user can reach the collection from the tablet menu between distributors 
   page,
 }) => {
   api.role = 'user';
-  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.setViewportSize({ width: 960, height: 768 });
   api.respond(endpoint, { json: { data: [], totalRecords: 0 } });
   await page.goto('/kontakt');
-  await page.locator('#hamburger-button button').click();
+  await page.getByRole('button', { name: 'Otwórz menu' }).click();
   const menu = page.locator('.drawer');
-  await expect(menu.locator('a[href="/dystrybutorzy"] + a[href="/kolekcja"] + a[href="/wymiana"]')).toBeVisible();
+  await expect(menu.locator('nav a')).toHaveText(memberNavigation);
   await menu.getByRole('link', { name: 'Kolekcja' }).click();
   await expect(page).toHaveURL(/\/kolekcja/);
   await expect(menu).toBeHidden();
@@ -137,9 +138,7 @@ test('the collection restores local filters and fetches new data only when the y
   await page.goto('/kolekcja?r=2025&status=want&sort=oldest&m=1&tytul=Kino');
   const titles = page.locator('app-flyer-tile .film-link');
   await expect(titles).toHaveText(['Kino 001']);
-  await expect(
-    page.locator('.top-bar-menu a[href="/dystrybutorzy"] + a[href="/kolekcja"] + a[href="/wymiana"]')
-  ).toBeVisible();
+  await expect(page.locator('.top-bar-menu nav a')).toHaveText(memberNavigation);
   await expect(page.locator('#collection-year')).toContainText('2025');
   await expect(page.locator('#collection-sort')).toContainText('Od najstarszej');
   await expect(stat(page, 'want')).toHaveAttribute('aria-pressed', 'true');

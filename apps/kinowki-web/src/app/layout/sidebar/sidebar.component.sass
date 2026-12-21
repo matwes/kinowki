@@ -1,119 +1,276 @@
-.sidebar
-  position: absolute
-  background: #660f28
-  top: 0
-  left: 0
-  right: 0
-  height: 4.5rem
-  padding: 0 1.5rem
+:host
+  flex: none
 
-.sidebar-content
-  display: flex
-  justify-content: space-between
+button, .social a
+  display: inline-flex
   align-items: center
-  overflow: hidden
-  flex-wrap: nowrap
-  margin: 0 auto
-  max-width: 1440px
-  gap: 1rem
+  justify-content: center
+  gap: 10px
+  border-radius: 8px
+  padding: 0
+  border: 0
+  background: transparent
+  color: inherit
+  cursor: pointer
+  font: inherit
 
-.top-bar-menu
+  &:hover, &[aria-expanded=true]
+    background: #ffffff19
+
+header nav, .links, .actions, .social
   display: flex
-  gap: 1.25rem
+  align-items: center
+
+header nav
+  margin-left: auto
+  height: 100%
+  gap: clamp(13px, 1.5vw, 25px)
+
+.links
+  height: 100%
+  gap: clamp(16px, 1.6vw, 28px)
+
+  a
+    display: flex
+    align-items: center
+    position: relative
+    height: 100%
+    color: #f3dfe4
+    font-weight: 600
+    letter-spacing: .24px
+    text-shadow: 0 1px 4px #420d20
+
+    &::after
+      content: ''
+      position: absolute
+      inset: auto 2px 15px
+      height: 2px
+      border-radius: 2px
+      background: white
+      transform: scaleX(0)
+      transition: transform .18s
+
+    &:hover, &.active
+      color: white
+
+      &::after
+        transform: scaleX(1)
+
+    &:hover:not(.active)::after
+      opacity: .45
+
+.links + .links::before, .actions .social::after
+  content: ''
+  width: 1px
+  height: 18px
+  background: #ffffff42
+
+.actions
+  min-width: 0
+  gap: clamp(12px, 1.35vw, 24px)
+
+  .social::after
+    margin-left: clamp(9px, 1.1vw, 21px)
+
+  p-menu
+    position: absolute
+
+.social
+  gap: 3px
+
+  a
+    width: 36px
+    height: 38px
+
+  i
+    font-size: 19px
+
+.user, .login
+  height: 38px
+  font-size: 14px
+  font-weight: 600
+
+.user
+  min-width: 0
+  padding: 0 6px
+
+  .pi-chevron-down
+    font-size: 11px
+
+.username
+  white-space: nowrap
+  text-overflow: ellipsis
   overflow: hidden
 
-  .page
-    font-size: 1rem
-    font-weight: bold
-    text-transform: uppercase
-    color: var(--p-text-muted-color)
+.actions .username
+  max-width: 150px
 
-    &.active
-      color: var(--p-text-color)
-
-    &:hover:not(.active)
-      color: var(--p-text-hover-muted-color)
-
-    &.login, &.user
-      padding-left: 1rem
-      background: transparent
-      border: none
-      border-left: 1px solid var(--p-text-muted-color)
-      cursor: pointer
-
-    &.user
-      overflow: hidden
-      text-overflow: ellipsis
-      white-space: nowrap
-
-.hamburger
-  display: none
-
-@mixin drawer-navigation
-  .top-bar-menu
-    display: none
-
-  .hamburger
-    display: block
-
-@media (max-width: 990px)
-  @include drawer-navigation
-
-@media (max-width: 1279px)
-  .sidebar-content.member
-    @include drawer-navigation
-
-:host ::ng-deep #hamburger-button .p-button
-  color: var(--p-text-color)
+.login
+  padding: 0 14px
+  background: #fff5f7
+  color: #68132d
 
   &:hover
-    color: var(--p-text-hover-color)
+    background: #ffdeea
+
+.toggle
+  display: none
 
 .drawer
   display: flex
   flex-direction: column
   height: 100%
-  overflow-y: auto
+  overflow: auto
+  background: var(--p-surface-900)
+  font-size: 15px
 
-  .drawer-header
-    height: 5rem
-    background: #660F28
-    margin-bottom: 2rem
-    padding: 0 1.5rem
+  nav
+    padding: 0 12px
 
-  .drawer-item
-    padding: 1rem 2rem
-    font-size: 1.25rem
-    letter-spacing: 1px
+  h2
+    margin: 18px 15px 8px
     color: var(--p-text-muted-color)
-    text-align: left
-    background: transparent
-    border: none
-    cursor: pointer
+    font-size: 10.5px
+    letter-spacing: 1.5px
+    text-transform: uppercase
 
-    &.active
-      color: var(--p-text-color)
+  hr
+    margin: 6px
+    border: 0
+    border-top: 1px solid var(--p-surface-700)
 
-    &.active, &:hover
-      background: var(--p-surface-800)
+.drawer-header button, .toggle
+  width: 42px
+  height: 42px
+
+  i
+    font-size: 19px
+
+.drawer-item
+  display: flex
+  align-items: center
+  width: 100%
+  justify-content: flex-start
+  padding: 0 15px
+  height: 45px
+  border-radius: 7px
+  gap: 13px
+  color: var(--p-surface-200)
+
+  i
+    width: 18px
+    font-size: 16px
+    color: var(--p-text-muted-color)
+
+  &:hover
+    background: var(--p-surface-800)
+
+  &.active
+    color: var(--p-primary-color)
+    background: #34d39919
+    font-weight: 600
+
+    i
+      color: inherit
 
 .drawer-footer
   margin-top: auto
-  margin-bottom: 0.5rem
+  padding: 16px 12px 12px
 
-  .copyright
-    font-size: 0.625rem
-    opacity: 0.5
-    text-align: center
+  .login
+    color: var(--p-primary-contrast-color)
+    background: var(--p-primary-color)
+    width: 100%
+    height: 44px
 
-  .username
-    color: var(--p-text-muted-color)
-    font-size: 1.25rem
-    padding: 1rem 1.5rem
-    overflow: hidden
-    text-overflow: ellipsis
-    white-space: nowrap
-    margin-bottom: 2rem
-    background: var(--p-surface-700)
-    margin: 1rem
-    border-radius: 0.5rem
+.profile, .follow
+  display: flex
+  align-items: center
+  gap: 10px
+
+.profile
+  padding: 12px 14px 8px
+
+.avatar
+  display: grid
+  place-items: center
+  flex: none
+  width: 34px
+  height: 34px
+  color: var(--p-primary-200)
+  background: #43d5a71a
+  border-radius: 50%
+  text-transform: uppercase
+  font-weight: 600
+
+.follow
+  justify-content: space-between
+  border-top: 1px solid var(--p-surface-700)
+  margin-top: 12px
+  padding: 10px 10px 0 14px
+  font-size: 13px
+  color: var(--p-text-muted-color)
+
+  .social
+    color: white
+
+@media (max-width: 1170px)
+  header nav
+    gap: 12px
+
+  .links
+    gap: 14px
+
+    a
+      letter-spacing: 0
+
+  .social
+    gap: 0
+
+  .actions
+    gap: 10px
+
+  .user
+    font-size: 13px
+    gap: 7px
+
+@media (max-width: 1010px)
+  header nav, .user, .actions .login span
+    display: none
+
+  .actions
+    margin-left: auto
+    gap: 12px
+
+    .login, .toggle
+      display: inline-flex
+      width: 42px
+      height: 42px
+      padding: 0
+
+    .login
+      color: white
+      background: transparent
+
+      &:hover
+        background: #ffffff19
+
+  .social a
+    width: 41px
+    height: 42px
+
+@media (max-width: 600px)
+  .actions
+    gap: 5px
+
+    .login
+      display: none
+
+    .social::after
+      margin-left: 5px
+
+  .social a
+    width: 37px
+
+    i
+      font-size: 17px

@@ -16,6 +16,9 @@
 <div class="field col-3 narrow-12 flex align-items-center gap-2">
   <p-iftalabel class="flex-1 min-w-0">
     <p-multiSelect
+      #multiSelect
+      [maxSelectedLabels]="null"
+      [attr.title]="multiSelect.modelValue()?.length ? multiSelect.label() : null"
       id="release-distributors-{{ index() }}"
       fluid
       scrollHeight="15rem"

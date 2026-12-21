@@ -29,6 +29,7 @@ integration('API startup and global HTTP providers (MongoDB)', () => {
       FRONTEND_URL: origin,
       RESEND_FROM: 'local@example.test',
       RESEND_API_KEY: 'local-test',
+      CONTACT_EMAIL: 'contact@example.test',
       JWT_ACTIVATION_SECRET: randomUUID(),
     });
     await connection.openUri(config.MONGO_URL, { dbName: 'startup_test_' + randomUUID(), autoIndex: false });
@@ -61,6 +62,95 @@ integration('API startup and global HTTP providers (MongoDB)', () => {
         expect.objectContaining({ expireAfterSeconds: 0 })
       );
     }
+  });
+
+  describe('Contact form', () => {
+    const post = (values: Record<string, string> = {}, image?: Blob) => {
+      const body = new FormData();
+      for (const [key, value] of Object.entries({
+        topic: 'Pytanie',
+        email: 'reader@example.test',
+        message: '  Test  ',
+        ...values,
+      })) {
+        body.set(key, value);
+      }
+      if (image) body.set('image', image, 'upload.html');
+      return fetch(url + '/contact', { method: 'POST', headers: { origin }, body });
+    };
+
+    beforeEach(async () => {
+      await connection.collection('ratelimits').deleteMany({ _id: /^contact:/ });
+      mockSend.mockReset().mockResolvedValue({ data: { id: randomUUID() }, error: null });
+    });
+
+    it('sends plain text with a fixed recipient, reply address and safe filename', async () => {
+      const image = new Blob(
+        [
+          Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+            'base64'
+          ),
+        ],
+        { type: 'image/png' }
+      );
+      const response = await post(
+        { topic: 'Błąd w katalogu', url: 'https://example.test/film', message: '  <i>tekst</i>  ' },
+        image
+      );
+      expect(response.status).toBe(202);
+      expect(mockSend).toHaveBeenCalledWith({
+        from: 'local@example.test',
+        to: 'contact@example.test',
+        replyTo: 'reader@example.test',
+        subject: '[Kinówki] Błąd w katalogu',
+        text: 'Adres do odpowiedzi: reader@example.test\n\nhttps://example.test/film\n\n<i>tekst</i>',
+        attachments: [
+          {
+            content: Buffer.from(await image.arrayBuffer()).toString('base64'),
+            contentType: 'image/png',
+            filename: 'zdjecie.png',
+          },
+        ],
+      });
+    });
+
+    it('drops honeypot messages and rejects invalid fields and disguised images', async () => {
+      expect((await post({ website: 'spam' })).status).toBe(202);
+      expect((await post({ to: 'someone@example.test' })).status).toBe(400);
+      expect((await post({ topic: 'Błąd w katalogu', url: 'javascript:alert(1)' })).status).toBe(400);
+      expect((await post({ message: '  ' })).status).toBe(400);
+      expect((await post({}, new Blob(['not a picture'], { type: 'image/jpeg' }))).status).toBe(400);
+      expect(mockSend).not.toHaveBeenCalled();
+    });
+
+    it('enforces the upload limit and reports provider failure without leaking its message', async () => {
+      const image = new Blob([new Uint8Array(5 * 1024 * 1024 + 1)], { type: 'image/png' });
+      expect((await post({}, image)).status).toBe(413);
+      expect(mockSend).not.toHaveBeenCalled();
+      mockSend.mockRejectedValueOnce(new Error('private'));
+      const response = await post();
+      expect(response.status).toBe(503);
+      expect(await response.text()).not.toContain('private');
+    });
+
+    it('allows the exact attachment and message limits, including browser line endings', async () => {
+      const bytes = new Uint8Array(5 * 1024 * 1024);
+      bytes.set([0xff, 0xd8, 0xff, 0xe0]);
+      const message = 'a\nbc'.repeat(500);
+      expect((await post({ message }, new Blob([bytes], { type: 'image/jpeg' }))).status).toBe(202);
+      expect(mockSend).toHaveBeenCalledWith(
+        expect.objectContaining({ text: 'Adres do odpowiedzi: reader@example.test\n\n' + message })
+      );
+    });
+
+    it('limits anonymous submissions by IP even with different reply addresses', async () => {
+      for (let i = 0; i < 5; i++) expect((await post({ email: 'guest' + i + '@example.test' })).status).toBe(202);
+      const response = await post();
+      expect(response.status).toBe(429);
+      expect(Number(response.headers.get('retry-after'))).toBeGreaterThan(0);
+      expect(mockSend).toHaveBeenCalledTimes(5);
+    });
   });
 
   describe('Activation emails', () => {

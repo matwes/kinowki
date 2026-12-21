@@ -1,0 +1,114 @@
+@use '../pages/home/controls'
+
+:host
+  display: grid
+  grid-template-columns: 42% 1fr
+  padding-block: 32px
+
+  > div + div
+    padding-left: clamp(24px, 5vw, 72px)
+    border-left: 1px solid var(--line)
+
+h2
+  font-size: 18px
+  margin: 0 0 8px
+  letter-spacing: -.035em
+
+.email, .socials
+  display: flex
+  align-items: center
+  flex-wrap: wrap
+  gap: 6px 22px
+
+a, button
+  min-height: 36px
+  gap: 9px
+
+  &:hover
+    color: var(--accent)
+
+.email
+  font-size: 15px
+  gap: 6px
+  color: var(--accent)
+
+  button
+    color: var(--muted)
+    width: 34px
+
+  > :hover
+    color: white
+
+.socials
+  font-size: 14px
+  font-weight: bold
+
+  i:first-child
+    font-size: 18px
+
+.pi-arrow-up-right
+  opacity: .55
+  font-size: 11px
+
+@media (max-width: 880px)
+  :host
+    grid-template-columns: 1fr
+    gap: 22px
+    padding-block: 24px
+
+    > div + div
+      border: 0
+      padding-left: 0
+
+  .email, .socials
+    font-size: 13px
+
+  .socials
+    gap: 4px 16px
+
+:host(.compact)
+  display: grid
+  grid-template-columns: minmax(0, 1fr)
+  padding: 0
+  gap: 8px
+
+  > div + div
+    padding: 0
+    border: 0
+
+  .email, .socials
+    color: #bcbac1
+    gap: 2px 16px
+    font-size: 13px
+    font-weight: normal
+
+  .email
+    font-size: 15px
+    gap: 5px
+
+    a
+      color: white
+      overflow-wrap: anywhere
+
+  i:first-child
+    font-size: 15px
+
+  a:hover, button:hover
+    color: var(--accent)
+
+  @media (max-width: 960px)
+    .email
+      font-size: 13px
+    .socials
+      gap: 2px 9px
+      font-size: 12px
+      a
+        gap: 4px
+
+  @media (max-width: 790px)
+    .email, .socials
+      justify-content: center
+
+  @media (max-width: 360px)
+    .socials i, .email a i
+      display: none

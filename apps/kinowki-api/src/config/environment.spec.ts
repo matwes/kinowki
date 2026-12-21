@@ -5,6 +5,7 @@ const valid = {
   JWT_ACTIVATION_SECRET: 'test',
   FRONTEND_URL: 'https://example.test/',
   RESEND_API_KEY: 'test',
+  CONTACT_EMAIL: 'contact@example.test',
   RESEND_FROM: 'Kinówki <service@example.test>',
 };
 
@@ -16,6 +17,12 @@ describe('Environment', () => {
       trustRailwayIp: false,
     });
     expect(readEnvironment({ ...valid, FRONTEND_URL: 'http://localhost:4200', PORT: '9000' }).PORT).toBe(9000);
+  });
+
+  it('only accepts a single contact mailbox', () => {
+    expect(() => readEnvironment({ ...valid, CONTACT_EMAIL: 'a@example.test,b@example.test' })).toThrow(
+      'CONTACT_EMAIL'
+    );
   });
 
   it.each(Object.keys(valid))('rejects a missing %s', (key) => {

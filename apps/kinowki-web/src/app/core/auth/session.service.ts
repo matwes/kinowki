@@ -26,6 +26,7 @@ export class SessionService {
   readonly isLoggedIn = computed(() => this.user() !== null);
   readonly isAdmin = computed(() => this.user()?.role === 'admin');
   readonly colorFlyerTiles = computed(() => this.user()?.colorFlyerTiles ?? true);
+  readonly userEmail = computed(() => this.user()?.email);
   readonly userName = computed(() => this.user()?.name);
 
   restoreSession() {

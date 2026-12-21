@@ -1,14 +1,10 @@
 <form [attr.inert]="dialog.saving() ? '' : null" [formRoot]="form">
   <div class="formgrid grid m-2 catalog-form">
-    <div class="field col-12 flex align-items-center gap-3">
-      <p-iftalabel class="flex-1 min-w-0">
+    <div class="field col-12">
+      <p-iftalabel>
         <app-release-search #releases [formField]="form.releases" [initial]="initial" />
         <label for="releases">Premiery</label>
       </p-iftalabel>
-      <div class="field-checkbox mb-0">
-        <p-checkbox inputId="flyer-highlight" [formField]="form.highlight" appendTo="body" [binary]="true" />
-        <label for="flyer-highlight">Highlight</label>
-      </div>
     </div>
     <div class="field col-4 narrow-12">
       <p-iftalabel>
@@ -80,6 +76,9 @@
     <div class="field col-6 narrow-12 flex align-items-center gap-2">
       <p-iftalabel class="flex-1 min-w-0">
         <p-multiSelect
+          #multiSelect
+          [maxSelectedLabels]="null"
+          [attr.title]="multiSelect.modelValue()?.length ? multiSelect.label() : null"
           id="tags"
           fluid
           scrollHeight="15rem"

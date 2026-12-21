@@ -23,6 +23,7 @@ const minute = 60_000;
 const limits = {
   loginEmail: { max: 5, window: 15 * minute },
   loginIp: { max: 20, window: 15 * minute },
+  contact: { max: 5, window: 60 * minute },
   register: { max: 5, window: 60 * minute },
   activationIp: { max: 10, window: 60 * minute },
   activationEmail: { max: 3, window: 60 * minute },
@@ -30,7 +31,7 @@ const limits = {
   reset: { max: 5, window: 15 * minute },
 } as const;
 
-export const IpLimit = Reflector.createDecorator<'register' | 'activationIp' | 'reset'>();
+export const IpLimit = Reflector.createDecorator<'contact' | 'register' | 'activationIp' | 'reset'>();
 
 @Injectable()
 export class RateLimitService {

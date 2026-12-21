@@ -1,0 +1,162 @@
+@use 'controls'
+
+section
+  display: grid
+  grid-template-columns: 1fr auto
+  align-items: center
+  row-gap: 15px
+  padding-top: 27px
+
+.tabs, .controls
+  display: flex
+  align-items: center
+
+.tabs
+  gap: clamp(18px, 2.1vw, 32px)
+
+  button
+    font-size: clamp(17px, 1.7vw, 23px)
+    font-weight: bold
+    letter-spacing: -.035em
+    color: #9e9ea9
+    min-height: 48px
+    border-bottom: 2px solid transparent
+    scroll-margin-top: 16px
+    display: block
+
+    &:hover, &[aria-pressed=true]
+      color: white
+
+    &[aria-pressed=true]
+      border-color: var(--accent)
+
+    &::first-letter
+      text-transform: uppercase
+
+.controls
+  grid-area: 1 / 2
+  gap: 9px
+
+  a
+    min-height: 40px
+    color: var(--accent)
+    gap: 8px
+    font-size: 14px
+    font-weight: bold
+    margin-right: 15px
+
+    &:hover
+      color: white
+
+  button
+    width: 40px
+    height: 40px
+    border: 1px solid #ffffff33
+    border-radius: 50%
+    font-size: 14px
+
+    &:disabled
+      opacity: .34
+      cursor: default
+
+    &:enabled:hover
+      background: #ffffff13
+
+.rail
+  --cols: 6
+  --gap: clamp(14px, 1.55vw, 24px)
+  grid-column: 1 / -1
+  min-width: 0
+  display: grid
+  grid-auto-flow: column
+  grid-auto-columns: calc((100% + var(--gap)) / var(--cols) - var(--gap))
+  gap: var(--gap)
+  overflow: auto hidden
+  overscroll-behavior-x: contain
+  scroll-snap-type: x mandatory
+  scrollbar-width: none
+  padding: 4px 0 6px
+
+  a
+    display: block
+    min-width: 0
+    scroll-snap-align: start
+    line-height: 1.35
+    outline-offset: -2px
+    overflow-wrap: anywhere
+
+    &:hover
+      color: var(--accent)
+
+      img
+        filter: brightness(1.09)
+        transform: translateY(-3px)
+
+img
+  width: 100%
+  aspect-ratio: 105 / 148
+  object-fit: contain
+  display: block
+  background: #1a1a1d
+  transition: filter .2s, transform .2s
+
+strong
+  display: block
+  margin-top: 12px
+  font-size: 15px
+  text-wrap: pretty
+
+time, .rail span
+  display: block
+  font-size: 13px
+  margin-top: 4px
+  color: var(--muted)
+
+@media (prefers-reduced-motion: no-preference)
+  .rail
+    scroll-behavior: smooth
+
+@media (max-width: 1120px)
+  .rail
+    --cols: 5
+
+@media (max-width: 925px)
+  .rail
+    --cols: 4
+
+@media (max-width: 710px)
+  section
+    grid-template-columns: 100%
+    row-gap: 10px
+    padding-top: 16px
+
+  .controls
+    grid-area: auto
+
+    a
+      margin-right: auto
+
+    button
+      width: 44px
+      height: 44px
+
+  .rail
+    --cols: 3.26
+    --gap: 13px
+
+  strong
+    font-size: 14px
+    margin-top: 9px
+
+  time, .rail span
+    font-size: 12px
+
+@media (max-width: 480px)
+  .rail
+    --cols: 2.33
+
+  .tabs span
+    display: none
+
+  .tabs button
+    font-size: 16px

@@ -9,7 +9,6 @@ import type {
   CollectionQueryDto,
   CreateFlyerDto,
   FlyerDto,
-  FlyerHighlightDto,
   FlyerPassportDto,
   FlyerQueryDto,
   LargeFlyerDto,
@@ -52,10 +51,6 @@ export class FlyerApiService {
         params: { year, first } satisfies CollectionQueryDto,
       })
     );
-  }
-
-  getHighlight() {
-    return this.http.get<ApiResponseDto<FlyerHighlightDto[]>>(this.url + '/highlight');
   }
 
   create(input: CreateFlyerDto) {

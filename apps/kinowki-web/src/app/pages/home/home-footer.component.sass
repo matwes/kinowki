@@ -1,0 +1,60 @@
+@use 'controls'
+
+h2
+  font-size: 18px
+  margin: 0 0 8px
+  letter-spacing: -.035em
+
+a, button
+  min-height: 36px
+  gap: 9px
+
+  &:hover
+    color: var(--accent)
+
+.pi-arrow-up-right
+  opacity: .55
+  font-size: 11px
+
+.sources
+  display: flex
+  align-items: center
+  flex-wrap: wrap
+  gap: 6px 22px
+  color: var(--muted)
+  font-size: 13px
+  padding: 17px 0 32px
+  border-top: 1px solid var(--line)
+
+  strong
+    color: #d6d6dc
+    font-weight: 500
+
+  a, button
+    gap: 6px
+
+  small
+    margin-left: auto
+    font-size: 13px
+    white-space: nowrap
+
+dialog
+  border: 1px solid var(--line)
+  background: var(--p-surface-900)
+  color: white
+  width: min(420px, 90vw)
+  border-radius: 12px
+  padding: 24px
+
+  button
+    float: right
+    width: 36px
+    margin-top: -6px
+
+  &::backdrop
+    background: #000a
+
+@media (max-width: 880px)
+  .sources small
+    flex-basis: 100%
+    margin-top: 12px

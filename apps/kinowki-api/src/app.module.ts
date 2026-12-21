@@ -5,6 +5,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { AuthModule } from './auth/auth.module';
 import { EnvironmentModule } from './config/environment.module';
 import { EnvironmentService } from './config/environment.service';
+import { ContactController } from './contact.controller';
 import { DistributorModule } from './distributor/distributor.module';
 import { FilmGroupModule } from './film-group/film-group.module';
 import { FilmModule } from './film/film.module';
@@ -37,6 +38,7 @@ import { UserModule } from './user/user.module';
     UserFlyerModule,
     UserModule,
   ],
+  controllers: [ContactController],
   providers: [MigrationRunner],
 })
 export class AppModule {}

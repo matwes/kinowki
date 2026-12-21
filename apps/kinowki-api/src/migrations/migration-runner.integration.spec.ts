@@ -10,6 +10,7 @@ import { mongoDatabase } from '../utils/mongo-database';
 import { MigrationRunner } from './migration-runner.service';
 import { seedFlyerSizes } from './versions/003-flyer-sizes';
 import { seedExchangeActivity } from './versions/004-exchange-activity';
+import { seedFirstScan } from './versions/006-first-scan';
 
 integration('Versioned migrations (MongoDB)', () => {
   const db = createConnection();
@@ -56,7 +57,7 @@ integration('Versioned migrations (MongoDB)', () => {
     );
     const before = await history().find().sort({ _id: 1 }).toArray();
     expect(before.map((entry) => entry._id)).toEqual(
-      expect.arrayContaining([seedFlyerSizes.id, seedExchangeActivity.id])
+      expect.arrayContaining([seedFlyerSizes.id, seedExchangeActivity.id, seedFirstScan.id])
     );
     expect(await db.collection('userflyers').indexes()).toContainEqual(
       expect.objectContaining({ key: { user: 1, activityAt: -1 } })
@@ -65,6 +66,35 @@ integration('Versioned migrations (MongoDB)', () => {
       expect(entry).toMatchObject({ completedAt: expect.any(Date), durationMs: expect.any(Number) });
     await secondRunner.onModuleInit();
     expect(await history().find().sort({ _id: 1 }).toArray()).toEqual(before);
+  });
+
+  it('dates only scanned flyers, preserves previously recorded dates and retires the highlight index on retry', async () => {
+    const flyers = mongoDatabase(db).collection('flyers');
+    const createdAt = new Date('2000-01-02');
+    const firstScanAt = new Date('2024-12-01');
+    const blank = { original: 'blank' };
+    const scan = { original: 'back.jpg' };
+    const { insertedIds } = await flyers.insertMany([
+      { createdAt, images: [blank, scan], highlight: true, revision: 6 },
+      { createdAt, images: [blank, { original: '' }], highlight: false },
+      { createdAt, images: [] },
+      { images: [scan] },
+      { createdAt, images: [scan], firstScanAt },
+    ]);
+    await flyers.createIndex({ highlight: 1 });
+    await seedFirstScan.run(db);
+    await seedFirstScan.run(db);
+    expect(await flyers.indexExists('highlight_1')).toBe(false);
+    expect(await flyers.indexes()).toContainEqual(expect.objectContaining({ key: { firstScanAt: -1, _id: -1 } }));
+    expect(await flyers.countDocuments({ highlight: { $exists: true } })).toBe(0);
+    expect(await flyers.findOne({ _id: insertedIds[0] })).toMatchObject({
+      firstScanAt: createdAt,
+      revision: 6,
+      images: [blank, scan],
+    });
+    expect(await flyers.countDocuments({ firstScanAt: { $exists: true } })).toBe(3);
+    expect(await flyers.findOne({ _id: insertedIds[3] })).toMatchObject({ firstScanAt: insertedIds[3].getTimestamp() });
+    expect(await flyers.findOne({ _id: insertedIds[4] })).toMatchObject({ firstScanAt });
   });
 
   it('serializes competing processes and never records failed work as complete', async () => {

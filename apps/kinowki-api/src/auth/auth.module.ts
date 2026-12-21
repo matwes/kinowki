@@ -35,5 +35,6 @@ import { SessionService } from './session.service';
     { provide: APP_GUARD, useClass: SessionGuard },
   ],
   controllers: [AuthController],
+  exports: [MailService, RateLimitService],
 })
 export class AuthModule {}

@@ -5,6 +5,7 @@ import type {
   FlyerPassportDto,
   FlyerSizeDto,
   FilmWithReleasesDto,
+  HomeDto,
   LargeFlyerDto,
   ReleaseWithFlyersDto,
   UserDto,
@@ -95,4 +96,20 @@ export const flyer: LargeFlyerDto = {
   ...passport,
   revision: 3,
   filterName: movie.title,
+};
+
+export const home: HomeDto = {
+  stats: { films: 9803, flyers: 9128, distributors: 250, users: 47 },
+  premieres: Array.from({ length: 10 }, (_, i) => ({
+    filmId: String(i).repeat(24),
+    title: 'Premiera ' + (i + 1),
+    date: '2027-01-' + String(i + 1).padStart(2, '0'),
+    image: '/cover-' + i + '.jpg',
+  })),
+  latest: ['first', 'second'].map((name) => ({
+    filmId: film._id,
+    title: film.title,
+    date: '2026-12-21',
+    image: '/' + name + '.jpg',
+  })),
 };

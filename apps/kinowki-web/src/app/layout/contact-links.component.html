@@ -1,0 +1,29 @@
+<div>
+  @if (!compact()) {
+    <h2>Kontakt</h2>
+  }
+  <div class="email">
+    <a [href]="'mailto:' + email">
+      @if (compact()) {
+        <i class="pi pi-envelope"></i>
+      }
+      {{ email }}</a
+    >
+    <button type="button" (click)="copy()" aria-label="Kopiuj adres e-mail"><i class="pi pi-copy"></i></button>
+  </div>
+</div>
+<div>
+  @if (!compact()) {
+    <h2>Spotkajmy się też tutaj</h2>
+  }
+  <div class="socials">
+    @for (link of socials; track link.url) {
+      <a [href]="link.url" target="_blank" rel="noopener noreferrer"
+        ><i [class]="'pi pi-' + link.icon"></i>{{ link.name }}
+        @if (!compact()) {
+          <i class="pi pi-arrow-up-right"></i>
+        }
+      </a>
+    }
+  </div>
+</div>

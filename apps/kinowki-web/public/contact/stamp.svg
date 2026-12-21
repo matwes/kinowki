@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif" color="#ffd9c6" viewBox="0 0 250 114" fill="none" stroke="currentColor">
+<defs><path id="arc" d="M 158,57 A 36,36 0 0 1 230,57"/><path id="wave" d="M 10 54 Q 26 44 43 54 T 77 54 T 111 54 T 145 54"/></defs>
+<g stroke-width="1.6"><circle cx="194" cy="57" r="52"/><circle cx="194" cy="57" r="48"/><circle cx="194" cy="57" r="29"/>
+<use href="#wave" y="-16"/><use href="#wave" y="-6"/><use href="#wave" y="4"/><use href="#wave" y="14"/></g>
+<g fill="currentColor" stroke="none" font-size="12" font-weight="bold" letter-spacing="3"><text><textPath href="#arc" startOffset="50%" text-anchor="middle">KINÓWKI</textPath></text><text x="195" y="99" text-anchor="middle" font-size="10">FILM</text></g>
+<g stroke-width="2.5"><circle cx="194" cy="57" r="19"/><circle cx="194" cy="46" r="4"/><circle cx="194" cy="68" r="4"/><circle cx="183" cy="57" r="4"/><circle cx="205" cy="57" r="4"/><path d="M194 76h22"/></g>
+</svg>

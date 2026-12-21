@@ -39,7 +39,8 @@ test('login and logout propagate to a second tab and remove protected views', as
   await login.getByRole('button', { name: 'Zaloguj się' }).click();
   await expect(second.getByRole('button', { name: user.name })).toBeVisible();
   await expect(second.locator('app-login-dialog')).toHaveCount(0);
-  await second.getByRole('link', { name: 'Admin' }).click();
+  await second.getByRole('button', { name: user.name }).click();
+  await second.getByText('Administracja', { exact: true }).click();
   await expect(second.locator('tr.table-row')).toContainText('Seria');
   await second.getByRole('button', { name: 'Dodaj' }).click();
   await expect(second.locator('app-name-dialog')).toBeVisible();

@@ -183,6 +183,35 @@ integration('Catalogue writes (MongoDB)', () => {
     expect(await send('GET', path)).toMatchObject({ revision: 1, note: results[0].ok ? 'A' : 'B' });
   });
 
+  it('records only the first real scan, even after edits, scan removal and re-upload', async () => {
+    const { a } = await createFilm();
+    const images = [{ original: 'blank' }, { original: 'back.jpg' }];
+    const data = { ...input, releases: [a], images };
+    const flyers = db.collection('flyers');
+    const read = (_id: string) => flyers.findOne({ _id: new Types.ObjectId(_id) });
+    await send('POST', 'flyer', { ...data, firstScanAt: '2021-01-01' }, 400);
+    const scanned = await send<StoredFlyerDto>('POST', 'flyer', data);
+    expect(await read(scanned._id)).toMatchObject({ firstScanAt: expect.any(Date) });
+
+    const { _id } = await send<StoredFlyerDto>('POST', 'flyer', { ...data, images: [images[0]] });
+    const path = 'flyer/' + _id;
+    const createdAt = new Date('2001-01-01');
+    await flyers.updateOne({ _id: new Types.ObjectId(_id) }, { $set: { createdAt } });
+    await send('PUT', path, { revision: 0, firstScanAt: '2021-01-01' }, 400);
+    await send('PUT', path, { revision: 1, images }, 409);
+    expect(await read(_id)).not.toHaveProperty('firstScanAt');
+    const before = Date.now();
+    await send('PUT', path, { revision: 0, images });
+    const firstScanAt = (await read(_id))?.firstScanAt;
+    expect(firstScanAt).toBeInstanceOf(Date);
+    expect(firstScanAt.getTime()).toBeGreaterThanOrEqual(before);
+    await send('PUT', path, { revision: 1, images: [{ original: 'front.jpg' }, images[1]], note: 'new' });
+    await send('PUT', path, { revision: 2, images: [] });
+    expect(await read(_id)).toMatchObject({ firstScanAt, createdAt });
+    await send('PUT', path, { revision: 3, images });
+    expect(await read(_id)).toMatchObject({ firstScanAt, createdAt });
+  });
+
   it('validates Filmweb IDs, enforces uniqueness and allows clearing them', async () => {
     const data = { ...film, filmweb: 10061886 };
     await send('POST', 'film', { ...film, filmweb: -1 }, 400);
@@ -275,7 +304,6 @@ integration('Catalogue writes (MongoDB)', () => {
     operations.length = 0;
     await send('PUT', path, {
       revision: 2,
-      highlight: true,
       images: [],
       tags: [],
       releases: [a, b],
@@ -284,7 +312,7 @@ integration('Catalogue writes (MongoDB)', () => {
     expect(operations).not.toContain('aggregate releases');
     expect(operations).not.toContain('update userflyers');
     await send('PUT', path, { revision: 3, releases: [String(new Types.ObjectId())] }, 409);
-    expect(await send('GET', path)).toMatchObject({ releases: [a, b], highlight: true });
+    expect(await send('GET', path)).toMatchObject({ releases: [a, b], revision: 3 });
   });
 
   it('plans mixed additions, edits and removals once, including flyers shared with another film', async () => {

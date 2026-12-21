@@ -43,6 +43,9 @@
     <div class="field col-3 narrow-12">
       <p-iftalabel>
         <p-multiSelect
+          #multiSelect
+          [maxSelectedLabels]="null"
+          [attr.title]="multiSelect.modelValue()?.length ? multiSelect.label() : null"
           id="genres"
           fluid
           scrollHeight="15rem"

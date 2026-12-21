@@ -3,7 +3,6 @@ import { form, FormField, FormRoot, maxLength, minLength } from '@angular/forms/
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 import { IftaLabelModule } from '@openng/optimus-ui/iftalabel';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { MultiSelectModule } from '@openng/optimus-ui/multiselect';
@@ -45,7 +44,6 @@ interface FlyerDialogData {
   imports: [
     ButtonModule,
     CatalogDialogActionsComponent,
-    CheckboxModule,
     FlyerImagesComponent,
     FormField,
     FormRoot,
@@ -89,7 +87,6 @@ export class FlyerDialogComponent {
     tags: this.source?.tags.map((tag) => tag._id) ?? [],
     note: this.item?.note ?? '',
     images: (this.item?.images ?? []).map(({ original, thumbnail }) => ({ original, thumbnail: thumbnail ?? '' })),
-    highlight: this.item?.highlight ?? null,
   });
   readonly form = form(
     this.value,
@@ -132,7 +129,6 @@ export class FlyerDialogComponent {
       size: optionalValue(value.size, this.item?.size),
       images: value.images.map(({ original, thumbnail }) => ({ original, thumbnail: thumbnail || undefined })),
       tags: value.tags ?? [],
-      highlight: value.highlight ?? undefined,
     };
     return this.dialog.save(
       this.item ? this.api.update(this.item._id, { ...input, revision: this.item.revision }) : this.api.create(input)

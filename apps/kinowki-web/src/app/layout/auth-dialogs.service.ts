@@ -17,11 +17,15 @@ export class AuthDialogsService {
     return this.show();
   }
 
+  register() {
+    return this.show('register');
+  }
+
   resendActivation() {
     return this.show({ type: 'resend-activation', email: '' });
   }
 
-  private async show(request?: EmailLinkRequest) {
+  private async show(request?: LoginAction) {
     if (this.active) return;
     this.active = true;
     try {

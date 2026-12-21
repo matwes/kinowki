@@ -48,17 +48,17 @@ export class Flyer {
   createdAt?: Date;
 
   @Prop()
-  highlight?: boolean;
+  firstScanAt?: Date;
 }
 
 export const FlyerSchema = SchemaFactory.createForClass(Flyer)
   .index({ createdAt: -1 })
+  .index({ firstScanAt: -1, _id: -1 })
   .index({ sortDate: -1 })
   .index({ sortName: 1 })
   .index({ filterName: 1 })
   .index({ kind: 1 })
   .index({ type: 1 })
   .index({ size: 1 })
-  .index({ highlight: 1 })
   .index({ releases: 1 })
   .index({ tags: 1 });

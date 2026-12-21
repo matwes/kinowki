@@ -1,89 +1,78 @@
-<main class="homepage">
-  <section class="hero">
-    <div class="hero-content">
-      <h1>
-        Największa baza
-        <br />
-        polskich ulotek
-        <br />
-        filmowych.
-      </h1>
-      <div class="hero-features">
-        @for (feature of features; track feature.title) {
-          <div class="feature">
-            <div class="feature-icon">
-              <i [class]="feature.icon"></i>
-            </div>
-            <div class="feature-content">
-              <h3>{{ feature.title }}</h3>
-              <p>{{ feature.description }}</p>
-            </div>
-          </div>
-        }
-      </div>
-      <div class="hero-actions">
-        <button class="primary-button" type="button" routerLink="/ulotki">
-          <i class="pi pi-th-large"></i>
-          <span>Przeglądaj bazę</span>
-        </button>
-        <label class="search-button">
+<main>
+  <section class="hero" aria-labelledby="headline">
+    <div class="wrap">
+      <div class="eyebrow">Dla kolekcjonerów</div>
+      <h1 id="headline">Baza polskich<br /><em>ulotek filmowych</em></h1>
+      <p>
+        Wspólnie katalogujemy ulotki wydawane w Polsce od 1990 roku. Porównuj skany różnych wydań, sprawdzaj daty
+        premier i wymieniaj się z innymi kolekcjonerami.
+      </p>
+      <div class="actions">
+        <a class="browse" routerLink="/ulotki"><i class="pi pi-th-large"></i>Przeglądaj ulotki</a>
+        <form role="search" (submit)="$event.preventDefault(); search(query.value)">
           <i class="pi pi-search"></i>
           <input
-            type="text"
             #query
-            (keydown.enter)="search(query.value)"
-            placeholder="Szukaj ulotki"
-            aria-label="Szukaj ulotki" />
-        </label>
-      </div>
-    </div>
-    <div class="hero-flyers">
-      @for (flyer of heroFlyers; track flyer.title; let i = $index) {
-        <div class="hero-flyer" [class]="'hero-flyer flyer-' + i">
-          <img [src]="flyer.image" [alt]="flyer.title" />
-        </div>
-      }
-    </div>
-  </section>
-  <section class="stats">
-    @for (stat of stats; track stat.label) {
-      <div class="stat">
-        <i [class]="stat.icon"></i>
-        <div>
-          <strong>{{ stat.value }}</strong>
-          <span>{{ stat.label }}</span>
+            type="search"
+            required
+            maxlength="250"
+            name="nazwa"
+            aria-label="Tytuł filmu"
+            placeholder="Szukaj po tytule filmu"
+            autocomplete="off" />
+          <button type="submit" aria-label="Szukaj w katalogu"><i class="pi pi-arrow-right"></i></button>
+        </form>
+        <div class="join">
+          @if (loggedIn()) {
+            <span>Wróć do swoich zbiorów</span>
+            <a routerLink="/kolekcja">Moja kolekcja <i class="pi pi-arrow-right"></i></a>
+          } @else {
+            <span>Chcesz prowadzić własną kolekcję?</span>
+            <button type="button" (click)="dialogs.register()">Załóż konto <i class="pi pi-arrow-right"></i></button>
+          }
         </div>
       </div>
-    }
-  </section>
-  <section class="section">
-    <div class="section-header">
-      <h2>Nadchodzące premiery</h2>
-      <a routerLink="/premiery">
-        Zobacz wszystkie
-        <i class="pi pi-arrow-right"></i>
-      </a>
-    </div>
-    @if (recentFlyers.state().error; as error) {
-      <app-list-error [message]="error" (retry)="recentFlyers.reload()" />
-    }
-    <div class="flyer-grid">
-      @for (flyer of recentFlyers.state().data; track flyer._id) {
-        <article class="flyer-card">
-          <a
-            class="flyer-image"
-            [routerLink]="['/film', flyer.filmId]"
-            [attr.aria-label]="'Zobacz film: ' + flyer.title">
-            <img loading="lazy" decoding="async" [src]="flyer.image" [alt]="flyer.title" />
-          </a>
-          <a class="film-link" [routerLink]="['/film', flyer.filmId]">
-            <h3>{{ flyer.title }}</h3>
-          </a>
-          <span class="flyer-year">
-            {{ flyer.releaseDate | releaseDate: 'long' }}
-          </span>
-        </article>
-      }
     </div>
   </section>
+  <div class="wrap">
+    @if (home.error(); as error) {
+      <app-list-error [message]="errorMessage(error)" (retry)="home.reload()" />
+    } @else if (home.value(); as data) {
+      <section class="totals" aria-label="Kinówki w liczbach">
+        @for (stat of stats; track stat.key) {
+          <a [routerLink]="stat.link">
+            <i [class]="'pi pi-' + stat.icon"></i>
+            <span
+              ><strong>{{ data.stats[stat.key] | number }}</strong
+              >{{ stat.label }}</span
+            >
+          </a>
+        }
+      </section>
+      <app-home-feed #feed [data]="data" />
+      <section class="features" aria-label="Co możesz zrobić w Kinówkach">
+        <button
+          type="button"
+          [routerLink]="loggedIn() ? '/kolekcja' : null"
+          (click)="!loggedIn() && dialogs.register()">
+          <i class="pi pi-bookmark"></i>
+          <strong>Twórz kolekcję <i class="pi pi-arrow-up-right"></i></strong>
+          <span>Zaznaczaj ulotki, które masz, i sprawdzaj, których brakuje Ci do kompletu.</span>
+        </button>
+        <a routerLink="/wymiana">
+          <i class="pi pi-arrow-right-arrow-left"></i>
+          <strong>Wymieniaj się <i class="pi pi-arrow-up-right"></i></strong>
+          <span>Oznacz, czego szukasz i co masz na wymianę. Kinówki podpowiedzą Ci, z kim warto się skontaktować.</span>
+        </a>
+        <button type="button" (click)="feed.showLatest()">
+          <i class="pi pi-bell"></i>
+          <strong>Bądź na bieżąco <i class="pi pi-arrow-up"></i></strong>
+          <span>Sprawdzaj, jakie ulotki trafiły ostatnio do katalogu.</span>
+        </button>
+      </section>
+    } @else {
+      <p role="status">Wczytywanie katalogu…</p>
+    }
+    <app-home-footer />
+  </div>
 </main>

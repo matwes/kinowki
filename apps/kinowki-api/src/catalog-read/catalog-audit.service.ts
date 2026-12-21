@@ -5,10 +5,10 @@ import type { Model, PipelineStage } from 'mongoose';
 import type { CatalogAuditQueryDto, CatalogIssueDto, PageDto, PageParams } from '@kinowki/shared';
 import { Distributor } from '../distributor/distributor.schema';
 import { Film } from '../film/film.schema';
+import { scan } from '../flyer/scan';
 import { Flyer } from '../flyer/flyer.schema';
 import { pageFacet } from '../utils/page-facet';
 
-const scan = { $type: 'string', $nin: ['', 'blank'] };
 const flyerFields = { kind: { $literal: 'flyer' }, name: '$sortName', date: '$sortDate' };
 
 // Match actual file paths. A blank side or two references on the same flyer are not duplicates.

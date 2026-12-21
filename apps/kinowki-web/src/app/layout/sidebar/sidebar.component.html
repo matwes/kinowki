@@ -1,90 +1,118 @@
-<div class="sidebar shadow-3">
-  <div class="sidebar-content" [class.member]="session.isLoggedIn()">
-    <app-logo class="cursor-pointer" routerLink="" />
-    <div class="top-bar-menu">
-      @for (page of pages(); track page.url) {
-        <a class="page" [routerLink]="page.url" routerLinkActive="active">
-          {{ page.label }}
-        </a>
-      }
-      <div class="flex align-items-center gap-3">
-        <a class="page" [href]="facebookUrl" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
-          <i class="pi pi-facebook"></i>
-        </a>
-        <a class="page" [href]="instagramUrl" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-          <i class="pi pi-instagram"></i>
-        </a>
-      </div>
-      @if (session.isLoggedIn()) {
-        <button class="page user" type="button" [disabled]="loggingOut()" (click)="menu.toggle($event)">
-          <i class="pi pi-user mr-1" pButtonIcon></i>
-          {{ session.userName() }}
-        </button>
-      } @else {
-        <button class="page login" type="button" (click)="openLoginDialog()">
-          <i class="pi pi-sign-in mr-1" pButtonIcon></i>
-          Zaloguj się
-        </button>
-      }
-    </div>
-    <div class="hamburger">
-      <p-button
-        id="hamburger-button"
-        (click)="showDrawer.set(true)"
-        icon="pi pi-bars"
-        [rounded]="true"
-        [text]="true"
-        size="large" />
-    </div>
+<ng-template #social>
+  <div class="social">
+    <a [href]="facebookUrl" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+      <i class="pi pi-facebook" aria-hidden="true"></i>
+    </a>
+    <a [href]="instagramUrl" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+      <i class="pi pi-instagram" aria-hidden="true"></i>
+    </a>
   </div>
-</div>
+</ng-template>
+
+<header>
+  <app-masthead class="top-bar-menu">
+    <nav aria-label="Nawigacja główna">
+      @for (group of pages().groups; track group.title) {
+        <div class="links">
+          @for (page of group.links; track page.url) {
+            <a [routerLink]="page.url" routerLinkActive="active" ariaCurrentWhenActive="page">{{ page.label }}</a>
+          }
+        </div>
+      }
+    </nav>
+    <div class="actions">
+      <ng-container [ngTemplateOutlet]="social" />
+      @if (session.isLoggedIn()) {
+        <button
+          type="button"
+          class="user"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="!!menu.visible"
+          [disabled]="loggingOut()"
+          (click)="menu.toggle($event)">
+          <i class="pi pi-user" aria-hidden="true"></i>
+          <span class="username">{{ session.userName() }}</span>
+          <i class="pi pi-chevron-down" aria-hidden="true"></i>
+        </button>
+        <p-menu appendTo="body" #menu [model]="items()" [popup]="true" />
+      } @else {
+        <button class="login" type="button" aria-label="Zaloguj się" (click)="openLoginDialog()">
+          <i class="pi pi-sign-in" aria-hidden="true"></i>
+          <span>Zaloguj się</span>
+        </button>
+      }
+      <button
+        class="toggle"
+        type="button"
+        aria-label="Otwórz menu"
+        [attr.aria-expanded]="showDrawer()"
+        (click)="showDrawer.set(true)">
+        <i class="pi pi-bars" aria-hidden="true"></i>
+      </button>
+    </div>
+  </app-masthead>
+</header>
+
 @defer (when showDrawer()) {
-  <p-drawer [(visible)]="showDrawer">
+  <p-drawer appendTo="body" [(visible)]="showDrawer" [style]="{ width: 'min(332px, 86vw)' }">
     <ng-template #headless>
       <div class="drawer">
-        <div class="drawer-header shadow-3">
-          <app-logo class="cursor-pointer" routerLink="" />
-        </div>
-        @for (page of pages(); track page.url) {
-          <a class="drawer-item" [routerLink]="page.url" routerLinkActive="active" (click)="showDrawer.set(false)">
-            <i class="mr-2" [class]="page.icon"></i>
-            {{ page.label }}
-          </a>
-        }
-        <a class="drawer-item" [href]="facebookUrl" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
-          <i class="mr-2 pi pi-facebook"></i>
-          Facebook
-        </a>
-        <a class="drawer-item" [href]="instagramUrl" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-          <i class="mr-2 pi pi-instagram"></i>
-          Instagram
-        </a>
-        @if (session.isLoggedIn()) {
-          <a class="drawer-item" routerLink="/ustawienia" routerLinkActive="active" (click)="showDrawer.set(false)">
-            <i class="mr-2 pi pi-cog"></i>
-            Ustawienia
-          </a>
-          <button class="drawer-item" type="button" [disabled]="loggingOut()" (click)="logout()">
-            <i class="pi pi-sign-out mr-1" pButtonIcon></i>
-            Wyloguj się
+        <app-masthead class="drawer-header" [compact]="true" (homeClick)="showDrawer.set(false)">
+          <button type="button" aria-label="Zamknij menu" (click)="showDrawer.set(false)">
+            <i class="pi pi-times" aria-hidden="true"></i>
           </button>
-        } @else {
-          <button class="drawer-item" type="button" (click)="openLoginDialog()">
-            <i class="pi pi-sign-in mr-1" pButtonIcon></i>
-            Zaloguj się
-          </button>
-        }
+        </app-masthead>
+        <nav aria-label="Nawigacja mobilna">
+          @for (group of pages().groups; track group.title) {
+            @if (group.title) {
+              <h2>{{ group.title }}</h2>
+            } @else {
+              <hr />
+            }
+            @for (page of group.links; track page.url) {
+              <a
+                class="drawer-item"
+                [routerLink]="page.url"
+                routerLinkActive="active"
+                ariaCurrentWhenActive="page"
+                (click)="showDrawer.set(false)">
+                <i [class]="page.icon" aria-hidden="true"></i>
+                {{ page.label }}
+              </a>
+            }
+          }
+        </nav>
         <div class="drawer-footer">
           @if (session.isLoggedIn()) {
-            <div class="username shadow-3">
-              <i class="pi pi-user mr-1"></i>
-              {{ session.userName() }}
+            <div class="profile">
+              <span class="avatar" aria-hidden="true">{{ session.userName()?.charAt(0) }}</span>
+              <strong class="username">{{ session.userName() }}</strong>
             </div>
+            @for (page of pages().account; track page.routerLink) {
+              <a
+                class="drawer-item"
+                [routerLink]="page.routerLink"
+                routerLinkActive="active"
+                ariaCurrentWhenActive="page"
+                (click)="showDrawer.set(false)">
+                <i [class]="page.icon" aria-hidden="true"></i>
+                {{ page.label }}
+              </a>
+            }
+            <button type="button" class="drawer-item" [disabled]="loggingOut()" (click)="logout()">
+              <i class="pi pi-sign-out" aria-hidden="true"></i> Wyloguj
+            </button>
+          } @else {
+            <button type="button" class="login" (click)="openLoginDialog()">
+              <i class="pi pi-sign-in" aria-hidden="true"></i> Zaloguj się
+            </button>
           }
-          <div class="copyright">Copyright © 2025 Software Tailor</div>
+          <div class="follow">
+            Obserwuj nas
+            <ng-container [ngTemplateOutlet]="social" />
+          </div>
         </div>
       </div>
     </ng-template>
   </p-drawer>
 }
-<p-menu #menu [model]="items" [popup]="true" />
