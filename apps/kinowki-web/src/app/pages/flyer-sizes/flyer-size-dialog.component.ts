@@ -1,11 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField, FormRoot, max, maxLength, min, required, validate } from '@angular/forms/signals';
+import type { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { IftaLabelModule } from '@openng/optimus-ui/iftalabel';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 
-import { type AdminFlyerSizeDto, flyerSizeLabel, normalizeFlyerSize } from '@kinowki/shared';
+import { type FlyerSizeDto, type AdminFlyerSizeDto, flyerSizeLabel, normalizeFlyerSize } from '@kinowki/shared';
 import { FlyerSizeApiService } from '../../core/api';
-import { injectCatalogForm } from '../../shared/dialogs/catalog-dialog';
+import { injectCatalogForm, openCatalogDialog } from '../../shared/dialogs/catalog-dialog';
 import { CatalogDialogActionsComponent } from '../../shared/dialogs/catalog-dialog-actions.component';
 import { fieldClasses } from '../../shared/dialogs/field-classes';
 import { sizeGroupLabel } from './size-group-label';
@@ -50,7 +51,7 @@ import { sizeGroupLabel } from './size-group-label';
 })
 export class FlyerSizeDialogComponent {
   private readonly api = inject(FlyerSizeApiService);
-  readonly dialog = injectCatalogForm<{ item?: AdminFlyerSizeDto }>();
+  readonly dialog = injectCatalogForm<{ item?: AdminFlyerSizeDto }, FlyerSizeDto>();
   readonly item = this.dialog.data.item;
   private readonly value = signal({
     width: this.item?.width ?? null,
@@ -97,4 +98,13 @@ export class FlyerSizeDialogComponent {
       this.item ? this.api.update(this.item._id, { ...input, revision: this.item.revision }) : this.api.create(input)
     );
   }
+}
+
+export function openFlyerSizeDialog(dialogs: DialogService, item?: AdminFlyerSizeDto) {
+  return openCatalogDialog(dialogs, FlyerSizeDialogComponent, {
+    header: item ? 'Edytuj rozmiar' : 'Dodaj rozmiar',
+    width: '32rem',
+    breakpoints: { '580px': '95vw' },
+    data: { item },
+  });
 }

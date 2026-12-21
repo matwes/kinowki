@@ -13,7 +13,7 @@ import { exchangeTitle, type ExchangeRow, type ExchangeSelection } from './excha
 
 @Component({
   selector: 'app-collectors',
-  imports: [ActivityFilterComponent, ListErrorComponent, ScrollHeaderDirective, TableModule, TooltipModule],
+  imports: [ScrollHeaderDirective, ActivityFilterComponent, ListErrorComponent, TableModule, TooltipModule],
   templateUrl: './collectors.component.html',
   styleUrl: './collectors.component.sass',
 })

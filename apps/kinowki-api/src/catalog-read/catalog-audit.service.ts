@@ -1,0 +1,120 @@
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import type { Model, PipelineStage } from 'mongoose';
+
+import type { CatalogAuditQueryDto, CatalogIssueDto, PageDto, PageParams } from '@kinowki/shared';
+import { Distributor } from '../distributor/distributor.schema';
+import { Film } from '../film/film.schema';
+import { Flyer } from '../flyer/flyer.schema';
+import { pageFacet } from '../utils/page-facet';
+
+const scan = { $type: 'string', $nin: ['', 'blank'] };
+const flyerFields = { kind: { $literal: 'flyer' }, name: '$sortName', date: '$sortDate' };
+
+// Match actual file paths. A blank side or two references on the same flyer are not duplicates.
+function sharedScans(): PipelineStage[] {
+  return [
+    { $unwind: '$images' },
+    { $match: { 'images.original': scan } },
+    {
+      $set: {
+        file: { $regexFind: { input: '$images.original', regex: /^(?:https:\/\/cdn\.kinowki\.pl\/)?\/*([^?#]+)/ } },
+      },
+    },
+    { $match: { file: { $ne: null } } },
+    {
+      $group: {
+        _id: { $first: '$file.captures' },
+        flyers: { $addToSet: { id: '$_id', name: '$sortName', date: '$sortDate' } },
+      },
+    },
+    { $match: { 'flyers.1': { $exists: true } } },
+    { $unwind: '$flyers' },
+    { $sort: { _id: 1 } },
+    {
+      $group: {
+        _id: '$flyers.id',
+        name: { $first: '$flyers.name' },
+        date: { $first: '$flyers.date' },
+        paths: { $push: '$_id' },
+      },
+    },
+    { $set: { kind: 'flyer' } },
+    { $sort: { 'paths.0': 1, _id: 1 } },
+  ];
+}
+
+async function page<T>(model: Model<T>, { first, rows }: PageParams, stages: PipelineStage[]) {
+  const [result] = await model
+    .aggregate<PageDto<CatalogIssueDto>>([
+      ...stages,
+      ...pageFacet([{ $skip: first }, { $limit: rows }, { $set: { _id: { $toString: '$_id' } } }]),
+    ])
+    .exec();
+  return result;
+}
+
+@Injectable()
+export class CatalogAuditService {
+  constructor(
+    @InjectModel(Film.name) private readonly films: Model<Film>,
+    @InjectModel(Distributor.name) private readonly distributors: Model<Distributor>,
+    @InjectModel(Flyer.name) private readonly flyers: Model<Flyer>
+  ) {}
+
+  getPage(query: CatalogAuditQueryDto) {
+    const { check, year } = query;
+    switch (check) {
+      case 'imdb':
+      case 'genres':
+        return page(this.films, query, [
+          { $match: check === 'imdb' ? { imdb: { $in: [null, 0] } } : { 'genres.0': { $exists: false } } },
+          { $sort: { year: -1, title: 1, _id: 1 } },
+          { $project: { kind: { $literal: 'film' }, name: '$title', originalTitle: 1, year: 1 } },
+        ]);
+      case 'logo':
+        return page(this.distributors, query, [
+          { $match: { logo: { $in: [null, ''] } } },
+          { $sort: { releasesCount: -1, name: 1, _id: 1 } },
+          { $project: { kind: { $literal: 'distributor' }, name: 1, revision: { $ifNull: ['$revision', 0] } } },
+        ]);
+      case 'duplicates':
+        return page(this.flyers, query, sharedScans());
+      case 'hq':
+        // Without a separate thumbnail the original is itself the low-resolution scan.
+        return page(this.flyers, query, [
+          { $unwind: '$images' },
+          { $match: { 'images.original': scan, 'images.thumbnail': { $in: [null, ''] } } },
+          {
+            $group: {
+              _id: '$_id',
+              sortName: { $first: '$sortName' },
+              sortDate: { $first: '$sortDate' },
+              paths: { $addToSet: '$images.original' },
+            },
+          },
+          { $sort: { sortDate: -1, _id: 1 } },
+          { $project: { ...flyerFields, paths: 1 } },
+        ]);
+      case 'mini':
+        // Only the browser checks CDN availability, on explicit request for one year.
+        return page(this.flyers, query, [
+          {
+            $match: {
+              sortDate: { $gte: year + '-01-00', $lte: year + '-12-31' },
+              images: { $elemMatch: { original: scan } },
+            },
+          },
+          { $sort: { sortDate: -1, _id: 1 } },
+          { $project: { ...flyerFields, paths: '$images.original' } },
+        ]);
+      case 'scans':
+      case 'size':
+        return page(this.flyers, query, [
+          { $match: check === 'size' ? { size: null } : { images: { $not: { $elemMatch: { original: scan } } } } },
+          { $sort: { sortDate: -1, _id: 1 } },
+          { $project: flyerFields },
+        ]);
+    }
+  }
+}

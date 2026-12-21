@@ -1,0 +1,137 @@
+<div class="card">
+  <p-table
+    appScrollHeader
+    class="flex-auto overflow-hidden"
+    dataKey="_id"
+    [rowTrackBy]="trackById"
+    [tableStyle]="{ tableLayout: 'fixed' }"
+    [value]="list.state().data"
+    [totalRecords]="list.state().totalRecords"
+    [rows]="route.query().rows"
+    [first]="route.query().first"
+    scrollHeight="flex"
+    [scrollable]="true"
+    [rowHover]="true"
+    [paginator]="list.state().totalRecords > 0"
+    [lazy]="true"
+    [pageLinks]="3"
+    currentPageReportTemplate="{first}-{last} z {totalRecords}"
+    [showCurrentPageReport]="true"
+    (onPage)="route.page($event.first)">
+    <ng-template #caption>
+      <div class="flex flex-wrap align-items-center gap-2 justify-content-between">
+        <strong>Kontrola katalogu</strong>
+        <p-select
+          ariaLabel="Rodzaj kontroli"
+          [options]="filters"
+          appendTo="body"
+          scrollHeight="22rem"
+          [appOptimusField]="selected"
+          (onChange)="route.filter({ check: $event.value })" />
+      </div>
+      @if (check() === 'hq') {
+        <p class="hint">
+          Na co najmniej jednej stronie ulotki miniatura jest głównym skanem. Poniżej znajdziesz ścieżki do tych skanów.
+        </p>
+      }
+      @if (check() === 'duplicates') {
+        <p class="hint">Te same pliki skanów występują na kilku ulotkach. Sprawdź, czy to różne wydania.</p>
+      }
+      @if (check() === 'mini') {
+        <div class="flex flex-wrap align-items-center gap-2 mt-3">
+          <label for="scan-year">Rok premiery</label>
+          <input
+            pInputText
+            id="scan-year"
+            inputmode="numeric"
+            maxlength="4"
+            class="w-6rem"
+            #yearInput
+            [value]="year()"
+            [disabled]="mini.running()"
+            (input)="year.set(yearInput.value); mini.reset()" />
+          @if (mini.running()) {
+            <p-button label="Przerwij" severity="secondary" size="small" (onClick)="mini.stop()" />
+          } @else {
+            <p-button
+              label="Sprawdź"
+              icon="pi pi-play"
+              size="small"
+              [disabled]="!validYear()"
+              (onClick)="mini.start(+year())" />
+          }
+          <span class="text-sm" role="status">
+            @switch (mini.state()) {
+              @case ('loading') {
+                Pobieranie listy skanów…
+              }
+              @case ('checking') {
+                Sprawdzanie…
+              }
+              @case ('done') {
+                Zakończono.
+              }
+              @case ('stopped') {
+                Przerwano. Wyniki są częściowe.
+              }
+              @case ('error') {
+                Nie udało się pobrać skanów. Spróbuj ponownie.
+              }
+            }
+            @if (mini.total()) {
+              {{ mini.checked() }} / {{ mini.total() }}
+            }
+          </span>
+        </div>
+        <p class="hint">
+          Sprawdzanie pobiera miniatury dla wybranego roku. Lista pokazuje pliki, których nie udało się otworzyć.
+          Przyczyną może być też błąd sieci.
+        </p>
+      }
+      @if (flyerCheck() && sizes.error()) {
+        <app-list-error message="Nie udało się pobrać rozmiarów ulotek." (retry)="sizes.load()" />
+      }
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="2">
+          @if (list.state().error; as error) {
+            <app-list-error [message]="error" (retry)="list.reload()" />
+          } @else if (list.state().loading || (check() === 'mini' && mini.running())) {
+            Trwa sprawdzanie…
+          } @else if (check() !== 'mini' || mini.state() === 'done') {
+            Nie znaleziono problemów.
+          }
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #body let-item>
+      <tr class="table-row">
+        <td>
+          <strong>{{ item.name }}</strong>
+          @if (item.kind === 'film') {
+            <span class="secondary"> · {{ item.year }}</span>
+            @if (item.originalTitle) {
+              <div class="secondary">{{ item.originalTitle }}</div>
+            }
+          } @else if (item.kind === 'flyer') {
+            <div class="secondary">{{ item.date | releaseDate: 'full' }}</div>
+            @for (path of item.paths; track path) {
+              <div class="path">{{ path }}</div>
+            }
+          }
+        </td>
+        <td class="actions">
+          <p-button
+            icon="pi pi-pencil"
+            ariaLabel="Edytuj {{ item.name }}"
+            size="small"
+            rounded
+            variant="outlined"
+            [disabled]="item.kind === 'flyer' && (sizes.unavailable() || mini.running())"
+            (onClick)="edit(item)" />
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

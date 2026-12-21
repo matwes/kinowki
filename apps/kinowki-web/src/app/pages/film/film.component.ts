@@ -2,6 +2,7 @@ import { I18nPluralPipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { map } from 'rxjs';
 
 import { type SavedFlyerStatusDto, UserFlyerStatus } from '@kinowki/shared';
@@ -14,12 +15,16 @@ import { ReleaseFlyersComponent } from '../../shared/components/flyer-tile/relea
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
 import { ListErrorComponent } from '../../shared/list';
 import { applyFlyerUpdate, updateFilm } from '../../shared/utils/flyer-updates';
+import { FlyerDialogService } from '../flyers/flyer-dialog';
+import { EditFilmComponent, FilmDialogService } from '../films/film-dialog';
 
 @Component({
+  providers: [DialogService, FlyerDialogService, FilmDialogService],
   selector: 'app-film',
   templateUrl: './film.component.html',
   styleUrl: './film.component.sass',
   imports: [
+    EditFilmComponent,
     FilmAttributesComponent,
     FilmSummaryComponent,
     I18nPluralPipe,
@@ -41,6 +46,10 @@ export class FilmComponent {
     stream: ({ params }) => this.api.getGroupByFilm(params.id).pipe(map(({ data }) => data)),
   });
   readonly error = computed(() => (this.group.error() ? apiErrorMessage(this.group.error()) : null));
+
+  constructor() {
+    inject(FlyerDialogService).onSaved(() => this.group.reload());
+  }
 
   saved(change: SavedFlyerStatusDto) {
     if (!this.group.hasValue()) return;

@@ -1,3 +1,4 @@
+export * from './catalog-audit-api.service';
 export * from './distributor-api.service';
 export * from './film-api.service';
 export * from './film-group-api.service';

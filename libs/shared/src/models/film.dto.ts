@@ -1,5 +1,5 @@
 import type { CatalogRecord, CatalogRevision } from './catalog.dto';
-import type { CreateReleaseDto, FilmReleaseDto } from './release.dto';
+import type { CreateReleaseDto, FilmReleaseDto, ReleaseDto } from './release.dto';
 
 export interface CreateFilmDto {
   title: string;
@@ -30,7 +30,11 @@ export interface FilmDto extends CreateFilmDto, CatalogRecord {
 export type CatalogFilmDto = Omit<FilmDto, 'description'>;
 export type FilmSummaryDto = Pick<FilmDto, '_id' | 'title' | 'originalTitle' | 'year' | 'imdb' | 'genres'>;
 
-export interface FilmWithReleasesDto extends CatalogFilmDto {
+export interface FilmEditDto extends CatalogFilmDto {
+  releases: ReleaseDto<string>[];
+}
+
+export interface FilmWithReleasesDto extends FilmEditDto {
   releases: FilmReleaseDto[];
   flyerCount: number;
 }

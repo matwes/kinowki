@@ -1,4 +1,5 @@
 import { Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 
 import { FlyerApiService } from '../../core/api';
 import { SessionService } from '../../core/auth/session.service';
@@ -6,6 +7,7 @@ import { FlyerTileComponent, type TileSize } from '../../shared/components/flyer
 import { flyerStatusSubmissions } from '../../shared/components/user-flyer-status-button';
 import { ListErrorComponent, listState, queryRoute, ScrollHeaderDirective } from '../../shared/list';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
+import { FlyerDialogService } from '../flyers/flyer-dialog';
 import {
   type CollectionQuery,
   collectionStats,
@@ -33,6 +35,7 @@ function savePreference(key: string, value: string) {
 }
 
 @Component({
+  providers: [DialogService, FlyerDialogService],
   selector: 'app-collection',
   templateUrl: './collection.component.html',
   styleUrl: './collection.component.sass',
@@ -55,6 +58,7 @@ export class CollectionComponent {
   readonly size = signal<TileSize>(readPreference(this.sizeKey) === 'small' ? 'small' : 'medium');
 
   constructor() {
+    inject(FlyerDialogService).onSaved(this.collection.reload);
     effect(() => {
       this.route.query();
       this.viewport().nativeElement.scrollTop = 0;

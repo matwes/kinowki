@@ -126,6 +126,7 @@
     class="directory-detail"
     [query]="releaseQuery()"
     [selected]="selectedDistributor()"
+    (catalogChanged)="distributorPage.reload()"
     (back)="select(null)"
     (changePage)="route.change({ releaseFirst: $event.first }, $event.replaceUrl)" />
   <p-confirmDialog class="absolute" [style.width.rem]="28" />

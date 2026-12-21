@@ -1,5 +1,5 @@
 <form [attr.inert]="dialog.saving() ? '' : null" [formRoot]="form">
-  <div class="formgrid grid m-2">
+  <div class="formgrid grid m-2 catalog-form">
     <div class="field col-12 flex align-items-center gap-3">
       <p-iftalabel class="flex-1 min-w-0">
         <app-release-search #releases [formField]="form.releases" [initial]="initial" />
@@ -10,7 +10,7 @@
         <label for="flyer-highlight">Highlight</label>
       </div>
     </div>
-    <div class="field col-4">
+    <div class="field col-4 narrow-12">
       <p-iftalabel>
         <p-select
           id="type"
@@ -22,7 +22,7 @@
         <label for="type">Typ ulotki</label>
       </p-iftalabel>
     </div>
-    <div class="field col-4">
+    <div class="field col-4 narrow-12">
       <p-iftalabel>
         <p-select
           id="kind"
@@ -34,14 +34,14 @@
         <label for="kind">Obieg</label>
       </p-iftalabel>
     </div>
-    <div class="field col-4">
+    <div class="field col-4 narrow-12">
       <p-iftalabel>
         <input pInputText fluid id="kindNote" [formField]="form.kindNote" />
         <label for="kindNote">Notka obiegu</label>
       </p-iftalabel>
     </div>
-    <div class="field col-6">
-      <p-iftalabel>
+    <div class="field col-6 narrow-12 flex align-items-center gap-2">
+      <p-iftalabel class="flex-1 min-w-0">
         <p-select
           id="size"
           [filter]="true"
@@ -54,8 +54,18 @@
           scrollHeight="30rem" />
         <label for="size">Rozmiar ulotki</label>
       </p-iftalabel>
+      <p-button
+        type="button"
+        ariaLabel="Dodaj rozmiar"
+        title="Dodaj rozmiar"
+        icon="pi pi-plus"
+        size="small"
+        severity="success"
+        rounded
+        variant="outlined"
+        (onClick)="addSize()" />
     </div>
-    <div class="field col-6">
+    <div class="field col-6 narrow-12">
       <p-iftalabel>
         <p-select
           id="orientation"
@@ -67,8 +77,8 @@
         <label for="orientation">Orientacja</label>
       </p-iftalabel>
     </div>
-    <div class="field col-6">
-      <p-iftalabel>
+    <div class="field col-6 narrow-12 flex align-items-center gap-2">
+      <p-iftalabel class="flex-1 min-w-0">
         <p-multiSelect
           id="tags"
           fluid
@@ -78,13 +88,23 @@
           filterBy="name"
           optionLabel="name"
           optionValue="_id"
-          [options]="options.tags"
+          [options]="options.tags()"
           [formField]="form.tags"
           appendTo="body" />
         <label for="tags">Tagi</label>
       </p-iftalabel>
+      <p-button
+        type="button"
+        ariaLabel="Dodaj tag"
+        title="Dodaj tag"
+        icon="pi pi-plus"
+        size="small"
+        severity="success"
+        rounded
+        variant="outlined"
+        (onClick)="addTag()" />
     </div>
-    <div class="field col-6 flex align-items-center gap-3">
+    <div class="field col-6 narrow-12 flex align-items-center gap-3">
       <p-iftalabel class="flex-1 min-w-0">
         <input pInputText fluid id="note" [formField]="form.note" />
         <label for="note">Notka</label>

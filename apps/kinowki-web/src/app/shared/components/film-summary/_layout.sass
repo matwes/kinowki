@@ -1,4 +1,26 @@
+@mixin releases
+  .releases
+    container: release-column / inline-size
+    display: flex
+    flex-wrap: wrap
+    gap: .625rem
+
+    &:empty
+      display: none
+
+  @container release-list (max-width: 760px)
+    .releases
+      grid-column: 1 / -1
+
+    app-release-flyers
+      flex: 1 1 310px
+
+      &.multiple
+        flex-basis: 100%
+
 @mixin rows
+  @include releases
+
   @media (max-width: 480px)
     .card
       margin-inline: -.75rem
@@ -14,15 +36,10 @@
 
   .film-row
     display: grid
-    grid-template-columns: 4rem clamp(15rem, 34%, 25rem) minmax(0, 1fr)
+    // Keep room for the badge and two compact tiles when admin actions are present.
+    grid-template-columns: 4rem minmax(0, clamp(15rem, 34%, 25rem)) minmax(496px, 1fr)
     gap: 1rem
     align-items: center
-
-  .releases
-    container: release-column / inline-size
-    display: flex
-    flex-wrap: wrap
-    gap: .75rem 1rem
 
   .admin
     grid-column: -1
@@ -37,38 +54,24 @@
     .film-row
       grid-template-columns: clamp(15rem, 34%, 25rem) minmax(0, 1fr)
 
-  @container release-list (max-width: 760px)
-    .releases:empty
-      display: none
+    .admin
+      flex-direction: column
 
+  @container release-list (max-width: 760px)
     .table-row > td
       padding: .875rem .75rem
 
     .film-row
-      grid-template-columns: minmax(0, 1fr) clamp(124px, 43%, 186px)
-      gap: .75rem .5rem
+      grid-template-columns: minmax(0, 1fr)
+      gap: .625rem
 
       &:has(.admin)
-        grid-template-columns: minmax(0, 1fr) clamp(124px, 41%, 186px) auto
-
-      &:has(app-release-flyers.multiple, app-release-flyers + app-release-flyers, .releases:empty)
         grid-template-columns: minmax(0, 1fr) auto
 
-        > .releases
-          grid-column: 1 / -1
-
-        // Keep the same right edge as single releases beside the admin controls.
-        &:has(.admin) > .releases
-          grid-column-end: 2
-
     .admin
-      grid-column: -2
-      flex-direction: column
+      grid-column: 2
       grid-row: 1
       --p-button-outlined-danger-border-color: transparent
 
       &:not(:hover):not(:focus-within)
         --p-button-outlined-danger-color: var(--p-text-muted-color)
-
-    app-release-flyers
-      width: 100%

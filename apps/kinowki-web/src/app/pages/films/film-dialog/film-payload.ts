@@ -1,4 +1,4 @@
-import { genreMap, type CreateFilmDto, type FilmReleaseDto, type FilmReleaseInput } from '@kinowki/shared';
+import { genreMap, type CreateFilmDto, type ReleaseDto, type FilmReleaseInput } from '@kinowki/shared';
 
 type ReleaseValue = Omit<FilmReleaseInput, 'date'> & { date: Date | null; noDay: boolean };
 type FilmValue = Omit<CreateFilmDto, 'year'> & {
@@ -12,7 +12,7 @@ export function parseReleaseDate(value: string) {
   return { date, noDay };
 }
 
-export function releaseValue(release?: FilmReleaseDto) {
+export function releaseValue(release?: ReleaseDto<string>) {
   return {
     _id: release?._id,
     ...(release ? parseReleaseDate(release.date) : { date: null, noDay: false }),
@@ -26,7 +26,7 @@ export type ReleaseEditorValue = ReturnType<typeof releaseValue>;
 
 export function filmPayload(
   value: FilmValue,
-  originalReleases: Pick<FilmReleaseDto, '_id' | 'note'>[] = []
+  originalReleases: Pick<ReleaseDto, '_id' | 'note'>[] = []
 ): (CreateFilmDto & { releases: FilmReleaseInput[] }) | null {
   const { year } = value;
   const title = value.title.trim();

@@ -1,5 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, type Signal } from '@angular/core';
 import { form, FormField, FormRoot, maxLength, minLength } from '@angular/forms/signals';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 import { IftaLabelModule } from '@openng/optimus-ui/iftalabel';
@@ -8,6 +10,8 @@ import { MultiSelectModule } from '@openng/optimus-ui/multiselect';
 import { SelectModule } from '@openng/optimus-ui/select';
 
 import {
+  type ApiResponseDto,
+  type StoredFlyerDto,
   type CreateFlyerDto,
   type FlyerDto,
   FlyerOrientation,
@@ -16,18 +20,21 @@ import {
   flyerTypes,
   maxFlyerReleases,
 } from '@kinowki/shared';
-import { FlyerApiService, FlyerSizeApiService } from '../../../core/api';
+import { FlyerApiService, FlyerSizeApiService, TagApiService } from '../../../core/api';
+import { openNameDialog } from '../../../shared/dialogs/name-dialog.component';
 import { fieldClasses } from '../../../shared/dialogs/field-classes';
 import { injectCatalogForm } from '../../../shared/dialogs/catalog-dialog';
 import { CatalogDialogActionsComponent } from '../../../shared/dialogs/catalog-dialog-actions.component';
 import { optionalValue } from '../../../shared/utils/optional-value';
 import { OptimusFieldDirective } from '../../../shared/directives/optimus-field.directive';
+import { openFlyerSizeDialog } from '../../flyer-sizes/flyer-size-dialog.component';
 import { FlyerImagesComponent } from './flyer-images.component';
 import { ReleaseSearchComponent } from './release-search';
 
 interface FlyerDialogData {
   item?: FlyerDto;
-  tags: TagDto[];
+  duplicate: boolean;
+  tags: Signal<TagDto[]>;
 }
 
 @Component({
@@ -51,11 +58,15 @@ interface FlyerDialogData {
   ],
 })
 export class FlyerDialogComponent {
+  private readonly dialogs = inject(DialogService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(FlyerApiService);
   private readonly sizes = inject(FlyerSizeApiService);
-  readonly dialog = injectCatalogForm<FlyerDialogData>();
-  private readonly item = this.dialog.data.item;
-  readonly initial = this.item?.releases ?? [];
+  private readonly tags = inject(TagApiService);
+  readonly dialog = injectCatalogForm<FlyerDialogData, ApiResponseDto<StoredFlyerDto>>();
+  private readonly source = this.dialog.data.item;
+  private readonly item = this.dialog.data.duplicate ? undefined : this.source;
+  readonly initial = this.source?.releases ?? [];
   readonly options = {
     flyerKinds,
     flyerSizes: this.sizes.options,
@@ -70,12 +81,12 @@ export class FlyerDialogComponent {
   };
   private readonly value = signal({
     releases: this.initial.map(({ _id }) => _id),
-    kind: this.item?.kind ?? 1,
+    kind: this.source?.kind ?? 1,
     kindNote: this.item?.kindNote ?? '',
-    type: this.item ? (this.item.type ?? null) : 1,
-    size: this.item ? (this.item.size ?? null) : this.sizes.defaultId(),
-    orientation: this.item ? (this.item.orientation ?? null) : FlyerOrientation.PORTRAIT,
-    tags: this.item?.tags.map((tag) => tag._id) ?? [],
+    type: this.source ? (this.source.type ?? null) : 1,
+    size: this.source ? (this.source.size ?? null) : this.sizes.defaultId(),
+    orientation: this.source ? (this.source.orientation ?? null) : FlyerOrientation.PORTRAIT,
+    tags: this.source?.tags.map((tag) => tag._id) ?? [],
     note: this.item?.note ?? '',
     images: (this.item?.images ?? []).map(({ original, thumbnail }) => ({ original, thumbnail: thumbnail ?? '' })),
     highlight: this.item?.highlight ?? null,
@@ -93,6 +104,18 @@ export class FlyerDialogComponent {
       },
     }
   );
+
+  addTag() {
+    openNameDialog(this.dialogs, this.tags, 'tag')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ data }) => this.form.tags().value.update((current) => [...(current ?? []), data._id]));
+  }
+
+  addSize() {
+    openFlyerSizeDialog(this.dialogs)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((size) => this.form.size().value.set(size._id));
+  }
 
   addSeparator() {
     this.form.note().value.update((note) => `${note} • `);

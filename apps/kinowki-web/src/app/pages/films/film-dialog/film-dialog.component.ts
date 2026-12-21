@@ -1,5 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, type Signal } from '@angular/core';
 import { applyEach, form, FormField, FormRoot, pattern, required } from '@angular/forms/signals';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 import { IftaLabelModule } from '@openng/optimus-ui/iftalabel';
@@ -8,20 +10,22 @@ import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { MultiSelectModule } from '@openng/optimus-ui/multiselect';
 import { SelectModule } from '@openng/optimus-ui/select';
 
-import { type DistributorDto, type FilmGroupDto, type FilmWithReleasesDto, genres } from '@kinowki/shared';
-import { FilmApiService } from '../../../core/api';
+import { type DistributorDto, type FilmGroupDto, type FilmEditDto, genres } from '@kinowki/shared';
+import { FilmApiService, FilmGroupApiService } from '../../../core/api';
+import { openNameDialog } from '../../../shared/dialogs/name-dialog.component';
 import { fieldClasses } from '../../../shared/dialogs/field-classes';
 import { injectCatalogForm } from '../../../shared/dialogs/catalog-dialog';
 import { CatalogDialogActionsComponent } from '../../../shared/dialogs/catalog-dialog-actions.component';
 import { optionalValue } from '../../../shared/utils/optional-value';
 import { OptimusFieldDirective } from '../../../shared/directives/optimus-field.directive';
 import { filmPayload, releaseValue, type ReleaseEditorValue } from './film-payload';
+import { openDistributorDialog } from '../../distributors/distributor-dialog.component';
 import { FilmReleaseComponent } from './film-release.component';
 
 interface FilmDialogData {
-  item?: FilmWithReleasesDto;
-  distributors: DistributorDto[];
-  groups: FilmGroupDto[];
+  item?: FilmEditDto;
+  distributors: Signal<DistributorDto[]>;
+  groups: Signal<FilmGroupDto[]>;
 }
 
 const invalidFilm = 'Uzupełnij tytuł, rok filmu i daty premier.';
@@ -46,7 +50,10 @@ const invalidFilm = 'Uzupełnij tytuł, rok filmu i daty premier.';
   ],
 })
 export class FilmDialogComponent {
+  private readonly dialogs = inject(DialogService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(FilmApiService);
+  private readonly groups = inject(FilmGroupApiService);
   readonly dialog = injectCatalogForm<FilmDialogData>();
   private readonly item = this.dialog.data.item;
   readonly genres = genres;
@@ -72,6 +79,19 @@ export class FilmDialogComponent {
     },
     { submission: { action: () => this.save(), onInvalid: () => this.dialog.error.set(invalidFilm) } }
   );
+
+  addGroup() {
+    openNameDialog(this.dialogs, this.groups, 'grupę filmową')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ data }) => this.form.group().value.set(data._id));
+  }
+
+  addDistributor(index: number) {
+    const selection = this.form.releases[index].distributors().value;
+    openDistributorDialog(this.dialogs)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ data }) => selection.update((current) => [...(current ?? []), data._id]));
+  }
 
   addRelease() {
     this.deleteFilm().value.set(false);

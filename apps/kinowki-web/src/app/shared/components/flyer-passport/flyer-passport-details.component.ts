@@ -18,6 +18,8 @@ import { type FlyerDto, type SmallFlyerDto, releaseTypeMap } from '@kinowki/shar
 import { FlyerApiService } from '../../../core/api/flyer-api.service';
 import { FlyerSizeApiService } from '../../../core/api/flyer-size-api.service';
 import { apiErrorMessage } from '../../../core/errors/api-error';
+import { FlyerDialogService } from '../../../pages/flyers/flyer-dialog';
+import { VisibleToDirective } from '../../directives/visible-to.directive';
 import { ListErrorComponent } from '../../list/list-error.component';
 import { ReleaseDatePipe } from '../../pipes/release-date';
 import { firstScan } from '../../utils/flyer-image';
@@ -40,9 +42,11 @@ export type PassportSource = Pick<SmallFlyerDto, '_id' | 'images'> | FlyerDto;
     FlyerMetadataComponent,
     ListErrorComponent,
     ReleaseDatePipe,
+    VisibleToDirective,
   ],
 })
 export class FlyerPassportDetailsComponent {
+  private readonly editor = inject(FlyerDialogService);
   private readonly api = inject(FlyerApiService);
   private readonly panel = inject(Popover, { optional: true });
   private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('closeButton');
@@ -87,6 +91,12 @@ export class FlyerPassportDetailsComponent {
       observer.observe(host.nativeElement);
       destroyRef.onDestroy(() => observer.disconnect());
     });
+  }
+
+  edit() {
+    const source = this.flyer();
+    this.closeRequested.emit();
+    this.editor.open('revision' in source ? source : source._id);
   }
 
   focusClose() {

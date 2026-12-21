@@ -5,6 +5,7 @@ import type {
   ApiResponseDto,
   DeleteFilmDto,
   FilmDto,
+  FilmEditDto,
   FilmQueryDto,
   FilmWithReleasesDto,
   PageResponseDto,
@@ -24,6 +25,10 @@ export class FilmApiService {
     return this.http.get<PageResponseDto<FilmWithReleasesDto>>(this.url, { params: queryParams(params) });
   }
 
+  getForEdit(id: string) {
+    return this.http.get<ApiResponseDto<FilmEditDto>>(this.url + '/' + id + '/edit');
+  }
+
   create(input: SaveFilmDto) {
     return this.http.post<ApiResponseDto<FilmDto>>(this.url, input);
   }
@@ -32,7 +37,7 @@ export class FilmApiService {
     return this.http.put<ApiResponseDto<FilmDto>>(this.url + '/' + id, input);
   }
 
-  delete({ _id: id, revision, releases }: FilmWithReleasesDto) {
+  delete({ _id: id, revision, releases }: FilmEditDto) {
     return this.http.delete<ApiResponseDto<FilmDto>>(this.url + '/' + id, {
       body: { revision, releaseIds: releases.map(({ _id }) => _id) } satisfies DeleteFilmDto,
     });

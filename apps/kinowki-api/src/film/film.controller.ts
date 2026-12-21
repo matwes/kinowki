@@ -27,6 +27,12 @@ export class FilmController {
     return { message: 'film found successfully', data: await this.filmService.get(id) };
   }
 
+  @Get(':id/edit')
+  @UseGuards(AdminGuard)
+  async getForEdit(@Param('id') id: string) {
+    return { message: 'Film loaded for editing', data: await this.filmService.getForEdit(id) };
+  }
+
   @Post()
   @UseGuards(AdminGuard)
   @BodySchema(filmBodies.create)

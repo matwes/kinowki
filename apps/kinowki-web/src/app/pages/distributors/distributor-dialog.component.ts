@@ -1,14 +1,22 @@
 import { Component, inject, signal } from '@angular/core';
 import { form, FormField, FormRoot, maxLength, pattern, required, validate } from '@angular/forms/signals';
+import type { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { IftaLabelModule } from '@openng/optimus-ui/iftalabel';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 
-import { type DistributorDto, distributorLogoMaxLength, distributorLogoPattern } from '@kinowki/shared';
+import {
+  type ApiResponseDto,
+  type DistributorDto,
+  distributorLogoMaxLength,
+  distributorLogoPattern,
+} from '@kinowki/shared';
 import { DistributorApiService } from '../../core/api';
 import { DistributorLogoComponent } from '../../shared/components/distributor-logo.component';
-import { injectCatalogForm } from '../../shared/dialogs/catalog-dialog';
+import { injectCatalogForm, openCatalogDialog } from '../../shared/dialogs/catalog-dialog';
 import { CatalogDialogActionsComponent } from '../../shared/dialogs/catalog-dialog-actions.component';
 import { fieldClasses } from '../../shared/dialogs/field-classes';
+
+type EditableDistributor = Pick<DistributorDto, '_id' | 'name' | 'logo' | 'revision'>;
 
 @Component({
   selector: 'app-distributor-dialog',
@@ -61,7 +69,7 @@ import { fieldClasses } from '../../shared/dialogs/field-classes';
 })
 export class DistributorDialogComponent {
   private readonly api = inject(DistributorApiService);
-  readonly dialog = injectCatalogForm<{ item?: DistributorDto }>();
+  readonly dialog = injectCatalogForm<{ item?: EditableDistributor }, ApiResponseDto<DistributorDto>>();
   private readonly item = this.dialog.data.item;
   readonly value = signal({ name: this.item?.name ?? '', logo: this.item?.logo ?? '' });
   readonly form = form(
@@ -96,4 +104,13 @@ export class DistributorDialogComponent {
       },
     }
   );
+}
+
+export function openDistributorDialog(dialogs: DialogService, item?: EditableDistributor) {
+  return openCatalogDialog(dialogs, DistributorDialogComponent, {
+    header: item ? 'Edytuj dystrybutora' : 'Dodaj dystrybutora',
+    width: '32rem',
+    breakpoints: { '580px': '95vw' },
+    data: { item },
+  });
 }

@@ -1,8 +1,12 @@
+@use '../../shared/components/film-summary/layout'
+
+@include layout.releases
+
 :host
   display: block
   height: 100%
   overflow-y: auto
-  container-type: inline-size
+  container: release-list / inline-size
   --line: color-mix(in srgb, currentColor 12%, transparent)
 
 header
@@ -31,6 +35,11 @@ header
   align-items: baseline
   gap: .25rem .625rem
   margin-bottom: .2rem
+
+.title
+  display: flex
+  align-items: center
+  gap: .5rem
 
 h1
   font-size: 1.4rem
@@ -84,18 +93,15 @@ progress
   gap: .75rem
   padding-block: .5rem
 
+  > app-edit-film
+    grid-column: -1
+
   & + &
     border-top: 1px solid var(--line)
 
   &.single
     display: block
     padding: 1rem .625rem
-
-.releases
-  container-type: inline-size
-  display: flex
-  flex-wrap: wrap
-  gap: .625rem
 
 @container (max-width: 760px)
   header
@@ -121,18 +127,19 @@ progress
       font-size: 13px
 
   .film
-    grid-template-columns: 140px minmax(0, 1fr)
+    grid-template-columns: minmax(0, 1fr)
+    gap: .5rem
     padding-block: .875rem
+
+    &:has(> app-edit-film)
+      grid-template-columns: minmax(0, 1fr) auto
+
+    > app-edit-film
+      grid-column: 2
+      grid-row: 1
 
     &.single
       padding-inline: 0
-
-@container (max-width: 530px)
-  .film
-    display: block
-
-  app-film-summary
-    margin-bottom: .5rem
 
 @container (max-width: 340px)
   .years

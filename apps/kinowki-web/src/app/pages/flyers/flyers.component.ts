@@ -1,5 +1,4 @@
-import { Component, computed, DestroyRef, inject, linkedSignal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { disabled, form } from '@angular/forms/signals';
 import { ConfirmationService } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -10,7 +9,7 @@ import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
 
 import { type FlyerDto, type FlyerQueryDto, flyerKinds, flyerTypes } from '@kinowki/shared';
-import { FlyerApiService, FlyerSizeApiService, TagApiService } from '../../core/api';
+import { FlyerApiService, FlyerSizeApiService } from '../../core/api';
 import { LargeFlyerComponent } from '../../shared/components/flyer-tile/large-flyer.component';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
 import { OptimusFieldDirective } from '../../shared/directives/optimus-field.directive';
@@ -32,6 +31,7 @@ const sizeGroups = [
   templateUrl: './flyers.component.html',
   styleUrl: './flyers.component.sass',
   imports: [
+    ScrollHeaderDirective,
     ButtonModule,
     ConfirmDialogModule,
     DataViewModule,
@@ -39,7 +39,6 @@ const sizeGroups = [
     LargeFlyerComponent,
     ListErrorComponent,
     OptimusFieldDirective,
-    ScrollHeaderDirective,
     SelectModule,
     VisibleToDirective,
   ],
@@ -47,10 +46,8 @@ const sizeGroups = [
 })
 export class FlyersComponent {
   private readonly flyers = inject(FlyerApiService);
-  private readonly tagApi = inject(TagApiService);
   private readonly deletion = inject(CatalogDeleteService);
   private readonly dialog = inject(FlyerDialogService);
-  private readonly destroyRef = inject(DestroyRef);
 
   readonly flyerKinds = flyerKinds;
   readonly flyerTypes = flyerTypes;
@@ -74,7 +71,8 @@ export class FlyersComponent {
   });
   readonly sorts = flyerSorts;
   readonly route = listRoute(readFlyerQuery, writeFlyerQuery);
-  readonly tags = listState(() => this.tagApi.getAll());
+  readonly tagOptions = this.dialog.tags.items;
+  readonly tags = listState(() => this.dialog.tags.load$);
   readonly tagsUnavailable = computed(() => this.tags.state().loading || !!this.tags.state().error);
   readonly editorUnavailable = computed(() => this.tagsUnavailable() || this.sizes.unavailable());
   readonly filters = form(
@@ -101,13 +99,13 @@ export class FlyersComponent {
   );
 
   constructor() {
+    this.dialog.onSaved(this.flyersPage.reload);
     this.sizes.load();
   }
 
-  openFlyerDialog(item?: FlyerDto) {
-    const tags = this.tags.state();
+  openFlyerDialog(item?: FlyerDto, duplicate = false) {
     if (this.editorUnavailable()) return;
-    this.dialog.open(tags.data, item).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(this.flyersPage.reload);
+    this.dialog.open(item, duplicate);
   }
 
   deleteFlyer(item: FlyerDto) {

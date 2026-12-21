@@ -47,6 +47,10 @@ nav
       padding-inline: .5rem
       justify-content: center
 
-@media (max-width: 380px)
-  nav i
-    display: none
+@media (max-width: 540px)
+  nav
+    display: grid
+    grid-template-columns: repeat(2, 1fr)
+
+    a
+      padding-block: .75rem

@@ -54,6 +54,14 @@
       <button type="button" aria-label="Edytuj ulotkę" [disabled]="editDisabled()" (click)="edit.emit()">
         <i class="pi pi-pencil"></i>
       </button>
+      <button
+        type="button"
+        title="Duplikuj ulotkę"
+        aria-label="Duplikuj ulotkę"
+        [disabled]="editDisabled()"
+        (click)="duplicate.emit()">
+        <i class="pi pi-copy"></i>
+      </button>
       <button type="button" aria-label="Usuń ulotkę" (click)="remove.emit()">
         <i class="pi pi-trash"></i>
       </button>

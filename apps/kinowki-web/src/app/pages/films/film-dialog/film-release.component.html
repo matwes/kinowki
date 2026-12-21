@@ -1,4 +1,4 @@
-<div class="field col-2">
+<div class="field col-2 narrow-7">
   <p-iftalabel>
     <p-datepicker
       id="release-date-{{ index() }}"
@@ -9,12 +9,12 @@
     <label for="release-date-{{ index() }}">Data</label>
   </p-iftalabel>
 </div>
-<div class="field-checkbox col-1">
+<div class="field-checkbox col-1 narrow-5">
   <p-checkbox id="release-noDay-{{ index() }}" [formField]="fields().noDay" appendTo="body" [binary]="true" />
   <label for="release-noDay-{{ index() }}">Sam miesiąc</label>
 </div>
-<div class="field col-3">
-  <p-iftalabel>
+<div class="field col-3 narrow-12 flex align-items-center gap-2">
+  <p-iftalabel class="flex-1 min-w-0">
     <p-multiSelect
       id="release-distributors-{{ index() }}"
       fluid
@@ -28,8 +28,18 @@
       appendTo="body" />
     <label for="release-distributors-{{ index() }}">Dystrybutorzy</label>
   </p-iftalabel>
+  <p-button
+    type="button"
+    ariaLabel="Dodaj dystrybutora"
+    title="Dodaj dystrybutora"
+    icon="pi pi-plus"
+    size="small"
+    severity="success"
+    rounded
+    variant="outlined"
+    (onClick)="addDistributor.emit()" />
 </div>
-<div class="field col-3">
+<div class="field col-3 narrow-6">
   <p-iftalabel>
     <p-select
       id="release-type-{{ index() }}"
@@ -41,13 +51,13 @@
     <label for="release-type-{{ index() }}">Typ premiery</label>
   </p-iftalabel>
 </div>
-<div class="field col-2">
+<div class="field col-2 narrow-4">
   <p-iftalabel>
     <input pInputText fluid id="release-note-{{ index() }}" [formField]="fields().note" />
     <label for="release-note-{{ index() }}">Notka</label>
   </p-iftalabel>
 </div>
-<div class="field col-1 flex align-items-center justify-content-center">
+<div class="field col-1 narrow-2 flex align-items-center justify-content-center">
   <p-button
     ariaLabel="Usuń premierę"
     type="button"

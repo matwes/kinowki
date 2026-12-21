@@ -25,24 +25,42 @@
 .inline-year
   display: none
 
+@mixin inline-year
+  grid-column: auto
+  display: block
+
+  .dates
+    display: none
+
+  .inline-year
+    display: inline
+    color: var(--p-text-muted-color)
+    font-size: 11px
+    white-space: nowrap
+
 @container release-list (max-width: 960px)
   :host(.row)
-    grid-column: auto
-    display: block
-
-    .dates
-      display: none
-
-    .inline-year
-      display: inline
-      color: var(--p-text-muted-color)
-      font-size: 11px
-      white-space: nowrap
+    @include inline-year
 
 @container release-list (max-width: 760px)
-  :host(.row)
+  :host(.filmography)
+    @include inline-year
+
+  :host(.row), :host(.filmography)
+    .film-info
+      display: flex
+      gap: .5rem
+      align-items: center
+      justify-content: space-between
+
+    .attributes
+      justify-content: flex-end
+      margin-top: 0
+      max-width: 40%
+      flex-shrink: 0
+
     .movie
-      font-size: 14px
+      font-size: clamp(14px, 4cqi, 15px)
       text-wrap: balance
 
     .original
@@ -64,32 +82,3 @@
 
   .attributes
     margin-top: .375rem
-
-:host(.filmography)
-  @container (max-width: 760px)
-    display: block
-    grid-column: auto
-
-    .dates
-      display: none
-
-    .movie
-      font-size: 15px
-
-      span
-        display: inline
-        font-size: 12px
-        color: var(--p-text-muted-color)
-
-  @container (max-width: 530px)
-    .film-info
-      display: flex
-      align-items: center
-      flex-wrap: wrap
-      gap: .5rem
-
-    .original
-      display: none
-
-    .attributes
-      margin: 0 0 0 auto

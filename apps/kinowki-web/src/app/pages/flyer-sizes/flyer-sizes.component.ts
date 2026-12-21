@@ -11,13 +11,12 @@ import { map } from 'rxjs';
 import { type AdminFlyerSizeDto, flyerSizeLabel } from '@kinowki/shared';
 import { FlyerSizeApiService } from '../../core/api';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
-import { openCatalogDialog } from '../../shared/dialogs/catalog-dialog';
 import { ListErrorComponent } from '../../shared/list/list-error.component';
 import { readNamedQuery, validFirst, writeNamedQuery } from '../../shared/list/list-query';
 import { listRoute } from '../../shared/list/list-route';
 import { listState } from '../../shared/list/list-state';
 import { ScrollHeaderDirective } from '../../shared/list/scroll-header.directive';
-import { FlyerSizeDialogComponent } from './flyer-size-dialog.component';
+import { openFlyerSizeDialog } from './flyer-size-dialog.component';
 import { sizeGroupLabel } from './size-group-label';
 
 function searchKey(value: string) {
@@ -41,7 +40,7 @@ function sizeRow(size: AdminFlyerSizeDto) {
 
 @Component({
   selector: 'app-flyer-sizes',
-  imports: [ButtonModule, ConfirmDialogModule, InputTextModule, ListErrorComponent, ScrollHeaderDirective, TableModule],
+  imports: [ScrollHeaderDirective, ButtonModule, ConfirmDialogModule, InputTextModule, ListErrorComponent, TableModule],
   templateUrl: './flyer-sizes.component.html',
   styleUrl: './flyer-sizes.component.sass',
   providers: [ConfirmationService, DialogService, CatalogDeleteService],
@@ -72,14 +71,7 @@ export class FlyerSizesComponent {
 
   edit(item?: AdminFlyerSizeDto) {
     if (item?.isDefault) return;
-    openCatalogDialog(this.dialogs, FlyerSizeDialogComponent, {
-      header: item ? 'Edytuj rozmiar' : 'Dodaj rozmiar',
-      width: '32rem',
-      breakpoints: { '580px': '95vw' },
-      data: { item },
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(this.list.reload);
+    openFlyerSizeDialog(this.dialogs, item).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(this.list.reload);
   }
 
   remove(item: AdminFlyerSizeDto) {

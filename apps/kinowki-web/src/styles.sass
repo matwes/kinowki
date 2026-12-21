@@ -47,6 +47,12 @@ a, a:visited, a:hover, a:active
   &.wide
     max-width: 1750px
 
+@media (max-width: 1000px)
+  .catalog-form
+    @each $span in 2, 4, 5, 6, 7, 12
+      .narrow-#{$span}
+        width: calc(100% * $span / 12)
+
 .user-flyer-status-buttons
   .p-togglebutton:nth-child(1).p-togglebutton-checked .p-togglebutton-content
     background-color: var(--p-blue-700)

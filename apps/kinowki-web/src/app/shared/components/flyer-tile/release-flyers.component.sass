@@ -39,18 +39,11 @@ app-distributor-badge
   width: calc(var(--count) * var(--tile-width))
   min-width: 0
 
+  // The separator does not consume any of the scan width.
+  box-shadow: -1px 0 var(--grid-line)
+
 :host(.filmography)
   background: color-mix(in srgb, var(--p-surface-800) 85%, transparent)
-
-  app-distributor-badge
-    width: clamp(8.25rem, 16cqi, 9.5rem)
-
-  .tiles
-    border-left: 1px solid var(--grid-line)
-    --width: 148px
-    --card-inset: 7px
-    --action-gap: 5px
-    width: calc(var(--count) * 156px + 1px)
 
 @mixin stacked
   flex-direction: column
@@ -58,7 +51,7 @@ app-distributor-badge
 
   app-distributor-badge
     width: auto
-    padding: 7px 8px 4px
+    padding: 7px 8px
     flex-direction: row
     flex-wrap: wrap
     align-items: center
@@ -66,13 +59,9 @@ app-distributor-badge
 
   .tiles
     width: 100%
-    --width: 100%
     --card-inset: 7px
     --action-gap: 5px
-    border-left: none
-
-  &.multiple .tiles
-    --width: min(142px, 50%)
+    box-shadow: 0 -1px var(--grid-line)
 
   .empty
     font-size: 12px
@@ -102,52 +91,49 @@ app-distributor-badge
       --card-inset: 7px
 
   @container release-column (width < 496px)
-    :host
+    :host(:not(.filmography))
       @include stacked
       --badge-width: 0px
       --tile-width: min(186px, 50cqi)
 
+  // A film series keeps its compact desktop cells.
+  :host(.filmography)
+    --badge-width: clamp(8.25rem, 16cqi, 9.5rem)
+    --tile-width: 156px
+
+    .tiles
+      --card-inset: 7px
+      --action-gap: 5px
+
 @container release-list (max-width: 760px)
   :host
-    @include stacked
+    --tile-width: min(166px, 50cqi)
 
-  :host(.multiple)
-    max-width: min(100%, var(--count) * 186px)
+  :host(:not(.multiple)) app-distributor-badge
+    flex: 1
+    font-size: 12px
+
+  .empty
+    max-width: 57%
+    margin-inline-start: auto
+    font-size: 12px
+
+  .tiles
+    --card-inset: 7px
+    --action-gap: 5px
     margin-inline-start: auto
 
-    // Keep an incomplete last line against the right edge in reading order.
+  :host(.multiple)
+    @include stacked
+
     .tiles
       display: flex
       flex-wrap: wrap
       justify-content: flex-end
-      container-type: inline-size
 
     .slot
-      flex: 0 0 50%
-
-      @for $columns from 3 through 5
-        @container (min-width: #{$columns * 142px})
-          flex-basis: calc(100% / #{$columns})
+      flex: 0 0 var(--tile-width)
 
       &:last-child::after
         left: auto
         right: 100%
-
-@container (max-width: 530px)
-  :host(.filmography)
-    width: 100%
-
-    app-distributor-badge
-      width: auto
-      flex: 1
-      font-size: 12px
-
-    .empty
-      max-width: 57%
-      font-size: 12px
-
-    .tiles
-      width: min(50%, 166px)
-
-    &.multiple
-      @include stacked

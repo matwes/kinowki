@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
   type FlyerMetadata,
+  catalogChecks,
   FlyerOrientation,
   UserFlyerFilter,
   UserFlyerStatus,
@@ -173,6 +174,9 @@ export const filmQuery = z.strictObject({
 });
 export const releaseOptionsQuery = z.strictObject({ ...page, film: text(250) });
 const queryYear = integer.pipe(z.int().min(1000).max(9999));
+export const catalogAuditQuery = pageQuery
+  .extend({ check: z.enum(catalogChecks), year: queryYear.optional() })
+  .refine(({ check, year }) => (check === 'mini') === (year !== undefined));
 export const collectionQuery = z.strictObject({ year: queryYear, first: page.first });
 export const releaseQuery = z
   .strictObject({

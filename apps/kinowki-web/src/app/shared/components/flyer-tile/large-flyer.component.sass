@@ -135,3 +135,8 @@ button
 @container (max-width: 320px)
   .users span
     padding-inline: 4px
+
+@container (max-width: 270px)
+  .tools:has(.admin)
+    grid-column: 1 / -1
+    justify-self: center

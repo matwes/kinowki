@@ -9,9 +9,12 @@ import {
   collectionPageSize,
   type ApiResponseDto,
   type CollectionFlyerDto,
+  type CatalogIssueDto,
+  type FlyerDto,
   type FlyerPassportDto,
   FlyerOrientation,
   type FilmGroupDetailsDto,
+  type FilmEditDto,
   type LargeFlyerDto,
   type FlyerHighlightDto,
   type ExchangeFlyerDto,
@@ -166,6 +169,105 @@ integration('Film catalogue (MongoDB)', () => {
     return response.json();
   }
 
+  describe('admin catalog audit', () => {
+    const audit = (query: string) => get<PageResponseDto<CatalogIssueDto>>('catalog-audit?check=' + query, 'admin');
+
+    it('requires an administrator and a valid check, with a year for mini scans', async () => {
+      const url = (await app.getUrl()) + '/catalog-audit?check=';
+      expect((await fetch(url + 'scans')).status).toBe(401);
+      expect((await fetch(url + 'scans', { headers: { 'x-test-user': '1' } })).status).toBe(403);
+      for (const invalid of ['other', 'mini', 'mini&year=x', 'size&year=2026', 'scans&rows=500']) {
+        expect((await fetch(url + invalid, { headers: { 'x-test-user': 'admin' } })).status).toBe(400);
+      }
+    });
+
+    it('returns only the requested fields and counts before pagination', async () => {
+      for (const check of ['genres', 'imdb']) {
+        expect((await audit(check)).data).toEqual([{ _id: String(id(110)), kind: 'film', name: 'Solo', year: 2025 }]);
+      }
+      expect((await audit('logo')).data).toEqual([
+        { _id: String(id(111)), kind: 'distributor', name: 'A', revision: 0 },
+      ]);
+      for (const check of ['scans', 'size']) {
+        expect(await audit(check + '&rows=1&first=1')).toMatchObject({
+          data: [{ _id: String(flyers[2]._id), kind: 'flyer', name: 'Flyer 2', date: '2026-03-01' }],
+          totalRecords: 40,
+        });
+      }
+    });
+
+    it('lists each flyer once with only the real sides missing a separate thumbnail', async () => {
+      const rows = db.collection('flyers');
+      const front = { original: 'front.jpg', thumbnail: 'frontth.jpg' };
+      const blank = { original: 'blank' };
+      const partial = { ...flyers[0], _id: id(901), images: [front, { original: 'back.jpg' }, blank] };
+      const complete = { ...flyers[0], _id: id(902), images: [front, blank, { original: '' }] };
+      try {
+        await rows.insertMany([partial, complete]);
+        const page = await audit('hq');
+        expect(page.totalRecords).toBe(2);
+        expect(page.data).toContainEqual({
+          _id: String(partial._id),
+          kind: 'flyer',
+          name: partial.sortName,
+          date: partial.sortDate,
+          paths: ['back.jpg'],
+        });
+        expect(page.data).toContainEqual(
+          expect.objectContaining({
+            _id: String(shared._id),
+            paths: expect.arrayContaining(['first', 'second']),
+          })
+        );
+        await rows.updateOne(
+          { _id: partial._id },
+          {
+            $set: {
+              images: [
+                { original: 'a.jpg', thumbnail: null },
+                { original: 'b.jpg', thumbnail: '' },
+              ],
+            },
+          }
+        );
+        expect((await audit('hq')).data).toContainEqual(
+          expect.objectContaining({
+            _id: String(partial._id),
+            paths: expect.arrayContaining(['a.jpg', 'b.jpg']),
+          })
+        );
+      } finally {
+        await rows.deleteMany({ _id: { $in: [partial._id, complete._id] } });
+      }
+    });
+
+    it('ignores blank sides and same-flyer repeats, and finds shared scans across different flyers', async () => {
+      const rows = db.collection('flyers');
+      const setPaths = (i: number, paths: string[]) =>
+        rows.updateOne({ _id: flyers[i]._id }, { $set: { images: paths.map((original) => ({ original })) } });
+      try {
+        await setPaths(0, ['blank', 'blank']);
+        await setPaths(1, ['blank', '/abc.jpg', 'abc.jpg']);
+        expect((await audit('duplicates')).data).toEqual([]);
+        await setPaths(2, ['https://cdn.kinowki.pl/abc.jpg?v=2', 'blank']);
+        expect((await audit('duplicates')).data).toEqual(
+          [1, 2].map((i) => ({
+            _id: String(flyers[i]._id),
+            kind: 'flyer',
+            name: flyers[i].sortName,
+            date: flyers[i].sortDate,
+            paths: ['abc.jpg'],
+          }))
+        );
+        expect((await audit('scans')).totalRecords).toBe(38);
+        expect((await audit('mini&year=2026')).totalRecords).toBe(3);
+        expect((await audit('mini&year=2025')).totalRecords).toBe(0);
+      } finally {
+        for (const i of [0, 1, 2]) await setPaths(i, []);
+      }
+    });
+  });
+
   it('does not expose individual status records or private notes via generic routes', async () => {
     const url = (await app.getUrl()) + '/user-flyer/' + id(502);
     for (const method of ['GET', 'DELETE']) {
@@ -258,6 +360,19 @@ integration('Film catalogue (MongoDB)', () => {
       await db.collection('releases').deleteMany({ _id: { $in: dates.map((item) => item._id) } });
       await db.collection('distributors').deleteMany({ _id: { $in: records.map((item) => item._id) } });
     }
+  });
+
+  it('loads all releases of one film for administrators without loading flyers', async () => {
+    const path = 'film/' + films[0]._id + '/edit';
+    const url = (await app.getUrl()) + '/' + path;
+    expect((await fetch(url)).status).toBe(401);
+    expect((await fetch(url, { headers: { 'x-test-user': '1' } })).status).toBe(403);
+    const { data } = await get<ApiResponseDto<FilmEditDto>>(path, 'admin');
+    expect(reads).toBe(2);
+    expect(data).toMatchObject({ _id: films[0]._id.toString(), revision: 0, group: group.toString() });
+    expect(data.releases.map((release) => release.date)).toEqual(['2026-02-00', '2026-03-01']);
+    expect(data.releases[0].distributors.map((item) => item._id)).toEqual([id(112).toString(), id(111).toString()]);
+    for (const release of data.releases) expect(release).not.toHaveProperty('flyers');
   });
 
   it('hydrates shared flyers for every matching release and counts each appearance', async () => {
@@ -393,6 +508,19 @@ integration('Film catalogue (MongoDB)', () => {
     const anonymous = await get<PageResponseDto<LargeFlyerDto>>(path, false);
     expect(anonymous.data[0].userFlyer).toBeUndefined();
     expect(anonymous.data[0].trade).toEqual([me.toString()]);
+  });
+
+  it('loads one complete flyer for editing only for administrators', async () => {
+    const path = 'flyer/' + shared._id + '/edit';
+    const url = (await app.getUrl()) + '/' + path;
+    expect((await fetch(url)).status).toBe(401);
+    expect((await fetch(url, { headers: { 'x-test-user': '1' } })).status).toBe(403);
+    const { data } = await get<ApiResponseDto<FlyerDto>>(path, 'admin');
+    expect(reads).toBe(1);
+    expect(data).toMatchObject({ revision: 0, highlight: true, images: shared.images, note: shared.note });
+    expect(data.releases.map(({ _id }) => _id)).toEqual(shared.releases.map(String));
+    expect(data.tags.map(({ _id }) => _id)).toEqual(shared.tags.map(String));
+    expect(data).not.toHaveProperty('trade');
   });
 
   it('returns an ordered public passport in one query without images, editor fields or user data', async () => {

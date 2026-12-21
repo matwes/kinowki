@@ -2,15 +2,22 @@ import { Component, signal } from '@angular/core';
 import { form, FormField, FormRoot, maxLength, pattern, required } from '@angular/forms/signals';
 import { IftaLabelModule } from '@openng/optimus-ui/iftalabel';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import type { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import type { Observable } from 'rxjs';
 
+import type { ApiResponseDto, CatalogRecord } from '@kinowki/shared';
+import type { NamedCatalogApi } from '../../core/api/named-catalog-api';
 import { fieldClasses } from './field-classes';
-import { injectCatalogForm } from './catalog-dialog';
+import { injectCatalogForm, openCatalogDialog } from './catalog-dialog';
 import { CatalogDialogActionsComponent } from './catalog-dialog-actions.component';
+
+export interface NamedItem extends CatalogRecord {
+  name: string;
+}
 
 interface NameDialogData {
   name?: string;
-  save: (input: { name: string }) => Observable<unknown>;
+  save: (input: { name: string }) => Observable<ApiResponseDto<NamedItem>>;
 }
 
 @Component({
@@ -32,7 +39,7 @@ interface NameDialogData {
   `,
 })
 export class NameDialogComponent {
-  readonly dialog = injectCatalogForm<NameDialogData>();
+  readonly dialog = injectCatalogForm<NameDialogData, ApiResponseDto<NamedItem>>();
   readonly form = form(
     signal({ name: this.dialog.data.name ?? '' }),
     ({ name }) => {
@@ -47,4 +54,21 @@ export class NameDialogComponent {
       },
     }
   );
+}
+
+export function openNameDialog(
+  dialogs: DialogService,
+  api: NamedCatalogApi<NamedItem, { name: string }>,
+  label: string,
+  item?: NamedItem
+) {
+  return openCatalogDialog(dialogs, NameDialogComponent, {
+    header: `${item ? 'Edytuj' : 'Dodaj'} ${label}`,
+    width: '40%',
+    breakpoints: { '850px': '90vw' },
+    data: {
+      name: item?.name,
+      save: (input) => (item ? api.update(item._id, { ...input, revision: item.revision }) : api.create(input)),
+    },
+  });
 }

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 import type { Page } from '@playwright/test';
 
-import { film, flyer } from './data';
+import { film, flyer, releases } from './data';
 import { expect, test } from './fixtures';
 
 async function editFilm(page: Page) {
@@ -90,6 +90,43 @@ test('editing a film and removing a release uses a single versioned write', asyn
   expect(payload).not.toHaveProperty('firstLetter');
   expect(api.calls('GET /distributor')).toHaveLength(1);
   expect(api.calls('GET /film-group')).toHaveLength(1);
+});
+
+test('calendar edits the whole film and refreshes all its releases in the selected month', async ({ api, page }) => {
+  const filmUrl = '/film/' + film._id;
+  const older = { ...film.releases[0], _id: '8'.repeat(24), date: '2021-06-10' };
+  const editor = { ...film, releases: [older, ...film.releases] };
+  api.respond('GET ' + filmUrl + '/edit', { json: { data: editor } });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto('/premiery?r=2026&m=12');
+  const edit = page.getByRole('button', { name: 'Edytuj ' + film.title });
+  await expect(edit).toHaveCount(2);
+  expect(api.calls('GET ' + filmUrl + '/edit')).toHaveLength(0);
+  await edit.last().click();
+  const dialog = page.locator('app-film-dialog');
+  await expect(dialog.locator('#release-date-0 input')).toHaveValue('10.06.2021');
+  await expect(dialog.locator('#release-date-2 input')).toHaveValue('02.12.2026');
+  const title = 'Nowy tytuł';
+  await dialog.locator('#title').fill(title);
+  api.respond('PUT ' + filmUrl, { json: { data: { ...film, title } } });
+  const data = releases.map((release) => ({ ...release, film: { ...release.film, title } }));
+  api.respond('GET /release', { json: { data, totalRecords: data.length } });
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('.film-link')).toHaveText([title, title]);
+  await expect(page).toHaveURL('/premiery?r=2026&m=12');
+  expect(api.calls('PUT ' + filmUrl)[0].postDataJSON()).toMatchObject({
+    revision: film.revision,
+    releases: editor.releases.map(({ _id, date }) => ({ _id, date })),
+    deletedReleaseIds: [],
+  });
+});
+
+test('calendar editing is only available to admins', async ({ api, page }) => {
+  api.role = 'user';
+  await page.goto('/premiery?r=2026&m=12');
+  await expect(page.locator('.film-link')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Edytuj ' + film.title })).toHaveCount(0);
 });
 
 test('conflicting film edits preserve the draft and display the server message', async ({ page, api }) => {

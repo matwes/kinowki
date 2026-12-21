@@ -6,6 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ConfirmationService } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { TableModule } from '@openng/optimus-ui/table';
@@ -22,6 +23,8 @@ import { VisibleToDirective } from '../../shared/directives/visible-to.directive
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
 import { updateRelease } from '../../shared/utils/flyer-updates';
 import { years } from '../../shared/utils/calendar-years';
+import { FlyerDialogService } from '../flyers/flyer-dialog';
+import { EditFilmComponent, FilmDialogService } from '../films/film-dialog';
 import { adjacentMonth, readMonth } from './calendar';
 
 @Component({
@@ -29,21 +32,22 @@ import { adjacentMonth, readMonth } from './calendar';
   templateUrl: './releases.component.html',
   styleUrl: './releases.component.sass',
   imports: [
+    EditFilmComponent,
+    ScrollHeaderDirective,
     ButtonModule,
     ConfirmDialogModule,
     FilmSummaryComponent,
+    ReleaseFlyersComponent,
     FormField,
     ListErrorComponent,
     OptimusFieldDirective,
     ReleaseDatePipe,
-    ReleaseFlyersComponent,
-    ScrollHeaderDirective,
     SelectButtonModule,
     SelectModule,
     TableModule,
     VisibleToDirective,
   ],
-  providers: [ConfirmationService, CatalogDeleteService],
+  providers: [FlyerDialogService, ConfirmationService, DialogService, CatalogDeleteService, FilmDialogService],
 })
 export class ReleasesComponent {
   private readonly api = inject(ReleaseApiService);
@@ -59,6 +63,10 @@ export class ReleasesComponent {
   });
   readonly selection = form(linkedSignal(this.calendar));
   readonly releases = listState(() => this.api.getAll(this.calendar()), updateRelease);
+
+  constructor() {
+    inject(FlyerDialogService).onSaved(this.releases.reload);
+  }
 
   move(direction: 1 | -1) {
     const next = adjacentMonth(this.calendar(), direction);

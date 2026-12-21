@@ -1,30 +1,30 @@
 <form [attr.inert]="dialog.saving() ? '' : null" [formRoot]="form">
-  <div class="formgrid grid m-2">
-    <div class="field col-6">
+  <div class="formgrid grid m-2 catalog-form">
+    <div class="field col-6 narrow-12">
       <p-iftalabel>
         <input pInputText fluid id="title" [formField]="form.title" />
         <label for="title">Tytuł</label>
       </p-iftalabel>
     </div>
-    <div class="field col-6">
+    <div class="field col-6 narrow-12">
       <p-iftalabel>
         <input pInputText fluid id="originalTitle" [formField]="form.originalTitle" />
         <label for="originalTitle">Tytuł oryginalny</label>
       </p-iftalabel>
     </div>
-    <div class="field col-3">
+    <div class="field col-3 narrow-6">
       <p-iftalabel>
         <p-inputNumber inputId="year" fluid [appOptimusField]="form.year" [useGrouping]="false" />
         <label for="year">Rok</label>
       </p-iftalabel>
     </div>
-    <div class="field col-3">
+    <div class="field col-3 narrow-6">
       <p-iftalabel>
         <p-inputNumber inputId="imdb" fluid [appOptimusField]="form.imdb" [useGrouping]="false" />
         <label for="imdb">IMDb</label>
       </p-iftalabel>
     </div>
-    <div class="field col-3">
+    <div class="field col-3 narrow-12">
       <p-iftalabel>
         <p-multiSelect
           id="genres"
@@ -38,15 +38,15 @@
         <label for="genres">Gatunek</label>
       </p-iftalabel>
     </div>
-    <div class="field col-3">
-      <p-iftalabel>
+    <div class="field col-3 narrow-12 flex align-items-center gap-2">
+      <p-iftalabel class="flex-1 min-w-0">
         <p-select
           id="group"
           [showClear]="true"
           fluid
           [filter]="true"
           filterBy="name"
-          [options]="dialog.data.groups"
+          [options]="dialog.data.groups()"
           [appOptimusField]="form.group"
           scrollHeight="30rem"
           appendTo="body"
@@ -54,11 +54,22 @@
           optionValue="_id" />
         <label for="group">Grupa</label>
       </p-iftalabel>
+      <p-button
+        type="button"
+        ariaLabel="Dodaj grupę filmową"
+        title="Dodaj grupę filmową"
+        icon="pi pi-plus"
+        size="small"
+        severity="success"
+        rounded
+        variant="outlined"
+        (onClick)="addGroup()" />
     </div>
     <div class="field col-12 flex align-items-center gap-2">
       <h4>Premiery</h4>
       <p-button
         type="button"
+        ariaLabel="Dodaj premierę"
         icon="pi pi-plus"
         severity="success"
         rounded
@@ -69,7 +80,8 @@
       <app-film-release
         [fields]="release"
         [index]="$index"
-        [distributors]="dialog.data.distributors"
+        [distributors]="dialog.data.distributors()"
+        (addDistributor)="addDistributor($index)"
         (remove)="deleteRelease($index)" />
     }
   </div>

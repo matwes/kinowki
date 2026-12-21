@@ -48,6 +48,11 @@
                 (statusChanged)="page.saved($event)" />
             </div>
           }
+          @if (release.film; as film) {
+            <div class="admin" *appVisibleTo="'admin'">
+              <app-edit-film [film]="film" (saved)="refresh()" />
+            </div>
+          }
         </div>
       </td>
     </tr>

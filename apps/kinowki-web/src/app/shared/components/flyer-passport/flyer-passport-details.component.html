@@ -1,5 +1,14 @@
 <header>
-  Paszport ulotki
+  <span>Paszport ulotki</span>
+  <button
+    *appVisibleTo="'admin'"
+    type="button"
+    title="Edytuj ulotkę"
+    aria-label="Edytuj ulotkę"
+    [disabled]="sizes.unavailable()"
+    (click)="edit()">
+    <i class="pi pi-pencil" aria-hidden="true"></i>
+  </button>
   <button type="button" aria-label="Zamknij paszport" #closeButton (click)="closeRequested.emit()">
     <i class="pi pi-times" aria-hidden="true"></i>
   </button>

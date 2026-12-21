@@ -63,6 +63,9 @@
               <app-release-flyers details="calendar" [release]="release" (statusChanged)="releases.saved($event)" />
             </div>
             <div class="admin" *appVisibleTo="'admin'">
+              @if (release.film; as film) {
+                <app-edit-film [film]="film" (saved)="releases.reload()" />
+              }
               <p-button
                 icon="pi pi-trash"
                 severity="danger"

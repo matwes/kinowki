@@ -31,6 +31,7 @@ export class LargeFlyerComponent {
   readonly flyer = input.required<LargeFlyerDto>();
   readonly editDisabled = input(false);
 
+  readonly duplicate = output<void>();
   readonly edit = output<void>();
   readonly remove = output<void>();
   readonly statusChanged = output<SavedFlyerStatusDto>();

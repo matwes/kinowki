@@ -92,7 +92,7 @@
           <p-select
             styleClass="w-11rem"
             [appOptimusField]="filters.flyerTags"
-            [options]="tags.state().data"
+            [options]="tagOptions()"
             optionValue="_id"
             optionLabel="name"
             placeholder="Tag"
@@ -133,6 +133,7 @@
             [flyer]="flyer"
             [editDisabled]="editorUnavailable()"
             (edit)="openFlyerDialog(flyer)"
+            (duplicate)="openFlyerDialog(flyer, true)"
             (remove)="deleteFlyer(flyer)"
             (statusChanged)="flyersPage.saved($event)" />
         }

@@ -16,7 +16,6 @@ import {
 } from '@kinowki/shared';
 import { DistributorApiService } from '../../core/api';
 import { DistributorLogoComponent } from '../../shared/components/distributor-logo.component';
-import { openCatalogDialog } from '../../shared/dialogs/catalog-dialog';
 import { FlyerProbabilityComponent } from '../../shared/components/probability-badge';
 import {
   ActivityFilterComponent,
@@ -28,8 +27,9 @@ import {
 } from '../../shared/list';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
+import { FilmDialogService } from '../films/film-dialog';
 import { DistributorReleasesComponent } from './distributor-releases.component';
-import { DistributorDialogComponent } from './distributor-dialog.component';
+import { openDistributorDialog } from './distributor-dialog.component';
 import { readDistributorQuery, writeDistributorQuery } from './distributor-query';
 
 @Component({
@@ -37,24 +37,25 @@ import { readDistributorQuery, writeDistributorQuery } from './distributor-query
   templateUrl: './distributors.component.html',
   styleUrl: './distributors.component.sass',
   imports: [
+    ScrollHeaderDirective,
     ActivityFilterComponent,
     ButtonModule,
     ConfirmDialogModule,
+    I18nPluralPipe,
+    InputTextModule,
     DistributorLogoComponent,
     DistributorReleasesComponent,
     FlyerProbabilityComponent,
-    I18nPluralPipe,
-    InputTextModule,
     ListErrorComponent,
-    ScrollHeaderDirective,
-    TableModule,
     VisibleToDirective,
+    TableModule,
   ],
-  providers: [ConfirmationService, DialogService, CatalogDeleteService],
+  providers: [ConfirmationService, DialogService, CatalogDeleteService, FilmDialogService],
 })
 export class DistributorsComponent {
   private readonly distributors = inject(DistributorApiService);
   private readonly deletion = inject(CatalogDeleteService);
+  private readonly filmDialog = inject(FilmDialogService);
   private readonly dialogs = inject(DialogService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -93,19 +94,25 @@ export class DistributorsComponent {
     { equal: (a, b) => a.first === b.first && a.distributor === b.distributor }
   );
 
+  constructor() {
+    this.distributors.created$.pipe(takeUntilDestroyed()).subscribe(this.distributorPage.reload);
+  }
+
   select(distributor: DistributorDto | null) {
     this.route.change({ distributor: distributor?._id, releaseFirst: 0 });
   }
 
   openDistributorDialog(item?: DistributorDto) {
-    openCatalogDialog(this.dialogs, DistributorDialogComponent, {
-      header: item ? 'Edytuj dystrybutora' : 'Dodaj dystrybutora',
-      width: '32rem',
-      breakpoints: { '580px': '95vw' },
-      data: { item },
-    })
+    openDistributorDialog(this.dialogs, item)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(this.distributorPage.reload);
+      .subscribe(() => {
+        if (item) this.distributorsChanged();
+      });
+  }
+
+  private distributorsChanged() {
+    this.filmDialog.invalidateDistributors();
+    this.distributorPage.reload();
   }
 
   deleteDistributor(item: DistributorDto) {
@@ -116,7 +123,7 @@ export class DistributorsComponent {
       request: this.distributors.delete(item),
       onDeleted: () => {
         if (this.route.query().distributor === item._id) this.select(null);
-        this.distributorPage.reload();
+        this.distributorsChanged();
       },
     });
   }

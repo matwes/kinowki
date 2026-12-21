@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { DataViewModule } from '@openng/optimus-ui/dataview';
+import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { forkJoin, map, of } from 'rxjs';
 
 import type { ExchangeFlyerDto, SavedFlyerStatusDto } from '@kinowki/shared';
@@ -12,6 +13,7 @@ import { apiErrorMessage } from '../../core/errors/api-error';
 import { ListErrorComponent, pagedList, queryRoute, ScrollHeaderDirective } from '../../shared/list';
 import { FlyerTileComponent } from '../../shared/components/flyer-tile/flyer-tile.component';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
+import { FlyerDialogService } from '../flyers/flyer-dialog';
 import { CollectorsComponent } from './collectors.component';
 import { exchangePageSize, isMatch, readExchangePage, writeExchangePage } from './exchange-query';
 import { exchangeRows, exchangeTitle, type ExchangeSelection } from './exchange-rows';
@@ -19,10 +21,11 @@ import { exchangeRows, exchangeTitle, type ExchangeSelection } from './exchange-
 const emptyPage = { data: [] as ExchangeFlyerDto[], totalRecords: 0 };
 
 @Component({
+  providers: [DialogService, FlyerDialogService],
   selector: 'app-exchange',
   templateUrl: './exchange.component.html',
   styleUrl: './exchange.component.sass',
-  imports: [CollectorsComponent, DataViewModule, FlyerTileComponent, ListErrorComponent, ScrollHeaderDirective],
+  imports: [ScrollHeaderDirective, CollectorsComponent, DataViewModule, FlyerTileComponent, ListErrorComponent],
 })
 export class ExchangeComponent {
   private readonly auth = inject(SessionService);
@@ -80,6 +83,7 @@ export class ExchangeComponent {
   );
 
   constructor() {
+    inject(FlyerDialogService).onSaved(this.flyers.reload);
     effect(() => {
       const selection = this.page().selection;
       if (selection && isMatch(selection.state) && !this.auth.userId()) this.navigate(null, 0, true);

@@ -7,11 +7,18 @@ import type { CollectionQueryDto, CreateFlyerDto, FlyerQueryDto, PageParams, Upd
 import {
   toCollectionPage,
   toFlyerDetails,
+  toFlyerEdit,
   toFlyerPassport,
   toHighlight,
   toStoredFlyer,
 } from '../catalog-read/catalog-dto';
-import type { CollectionPageRow, FlyerDetailsRow, FlyerPassportRow, HighlightRow } from '../catalog-read/catalog.types';
+import type {
+  CollectionPageRow,
+  FlyerDetailsRow,
+  FlyerEditRow,
+  FlyerPassportRow,
+  HighlightRow,
+} from '../catalog-read/catalog.types';
 import { CatalogWrites, type WriteSession } from '../catalog-write/catalog-writes';
 import { FlyerMetadataService } from '../catalog-write/flyer-metadata.service';
 import { atRevision, missingOrChanged } from '../catalog-write/revision';
@@ -88,15 +95,19 @@ export class FlyerService {
   }
 
   async getPassport(id: string) {
+    return toFlyerPassport(await this.getDetails<FlyerPassportRow>(id, passportFields));
+  }
+
+  async getForEdit(id: string) {
+    return toFlyerEdit(await this.getDetails<FlyerEditRow>(id, largeFields));
+  }
+
+  private async getDetails<T>(id: string, fields: typeof passportFields) {
     const [row] = await this.model
-      .aggregate<FlyerPassportRow>([
-        { $match: { _id: new Types.ObjectId(id) } },
-        { $project: passportFields },
-        ...flyerDetails,
-      ])
+      .aggregate<T>([{ $match: { _id: new Types.ObjectId(id) } }, { $project: fields }, ...flyerDetails])
       .exec();
     if (!row) throw new NotFoundException();
-    return toFlyerPassport(row);
+    return row;
   }
 
   private checkTags(ids: string[] | undefined, session: WriteSession) {

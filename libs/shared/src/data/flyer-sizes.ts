@@ -1,8 +1,17 @@
-import type { CreateFlyerSizeDto } from '../models/flyer-size.dto';
+import type { CreateFlyerSizeDto, FlyerSizeDto } from '../models/flyer-size.dto';
 
 export function parseFlyerSizeFilter(value: string | null): string | undefined {
   if (value === 'a6' || value === 'smaller' || value === 'larger' || value === 'unknown') return value;
   return value && /^[a-f0-9]{24}$/i.test(value) ? value.toLowerCase() : undefined;
+}
+
+export function compareFlyerSizes(a: FlyerSizeDto, b: FlyerSizeDto) {
+  return (
+    Number(b.isDefault) - Number(a.isDefault) ||
+    Number(!a.name) - Number(!b.name) ||
+    a.width - b.width ||
+    a.height - b.height
+  );
 }
 
 export function compareFlyerDimensions(a: CreateFlyerSizeDto, b: CreateFlyerSizeDto) {

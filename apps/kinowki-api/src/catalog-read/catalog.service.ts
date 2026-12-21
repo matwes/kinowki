@@ -39,11 +39,10 @@ export class CatalogService {
     @InjectModel(Flyer.name) private readonly flyers: Model<Flyer>
   ) {}
 
-  async withReleases(films: CatalogFilmDto[], userId?: string): Promise<FilmWithReleasesDto[]> {
-    if (!films.length) return [];
+  async releasesForFilms(ids: string[]): Promise<ReleaseDto<string>[]> {
     const rows = await this.releases
       .aggregate<ReleaseRow>([
-        { $match: { film: { $in: films.map((film) => new Types.ObjectId(film._id)) } } },
+        { $match: { film: { $in: ids.map((id) => new Types.ObjectId(id)) } } },
         { $sort: { date: 1 } },
         { $lookup: { from: 'distributors', localField: 'distributors', foreignField: '_id', as: 'distributorDocs' } },
         {
@@ -64,13 +63,18 @@ export class CatalogService {
       ])
       .exec();
 
-    const releases: ReleaseDto<string>[] = rows.map(({ _id, film, distributors, distributorDocs, ...release }) => ({
+    return rows.map(({ _id, film, distributors, distributorDocs, ...release }) => ({
       ...release,
       revision: release.revision ?? 0,
       _id: _id.toString(),
       film: film.toString(),
       distributors: inReferenceOrder(distributors, distributorDocs),
     }));
+  }
+
+  async withReleases(films: CatalogFilmDto[], userId?: string): Promise<FilmWithReleasesDto[]> {
+    if (!films.length) return [];
+    const releases = await this.releasesForFilms(films.map((film) => film._id));
     const byFilm = new Map<string, ReleaseWithFlyersDto<string>[]>();
     for (const release of await this.withFlyers(releases, userId)) {
       const group = byFilm.get(release.film) ?? [];

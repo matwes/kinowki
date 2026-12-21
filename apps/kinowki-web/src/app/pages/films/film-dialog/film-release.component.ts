@@ -32,6 +32,7 @@ export class FilmReleaseComponent {
   readonly fields = input.required<FieldTree<ReleaseEditorValue>>();
   readonly index = input.required<number>();
   readonly distributors = input.required<DistributorDto[]>();
+  readonly addDistributor = output<void>();
   readonly remove = output<void>();
   readonly releaseTypes = releaseTypes;
 }

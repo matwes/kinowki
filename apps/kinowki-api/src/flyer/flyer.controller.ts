@@ -45,6 +45,12 @@ export class FlyerController {
     return { message: 'Collection found successfully', ...(await this.flyerService.getCollection(query, user._id)) };
   }
 
+  @Get(':id/edit')
+  @UseGuards(AdminGuard)
+  async getForEdit(@Param('id') id: string) {
+    return { message: 'Flyer loaded for editing', data: await this.flyerService.getForEdit(id) };
+  }
+
   @Get(':id/passport')
   async getPassport(@Param('id') id: string): Promise<ApiResponseDto<FlyerPassportDto>> {
     return { message: 'Flyer passport found successfully', data: await this.flyerService.getPassport(id) };

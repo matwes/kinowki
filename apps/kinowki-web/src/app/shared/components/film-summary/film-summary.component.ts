@@ -21,21 +21,23 @@ import { FilmAttributesComponent } from './film-attributes.component';
     </div>
     <div class="film-info">
       @if (movie) {
-        <div class="movie">
-          @if (layout() === 'filmography') {
-            <b>{{ movie.title }}</b>
-          } @else {
-            <a class="film-link" [routerLink]="['/film', movie._id]" [replaceUrl]="replaceUrl()">
+        <div class="titles">
+          <div class="movie">
+            @if (layout() === 'filmography') {
               <b>{{ movie.title }}</b>
-            </a>
-          }
-          @if (layout() !== 'passport') {
-            <span class="inline-year" title="Rok produkcji"> · {{ movie.year }}</span>
+            } @else {
+              <a class="film-link" [routerLink]="['/film', movie._id]" [replaceUrl]="replaceUrl()">
+                <b>{{ movie.title }}</b>
+              </a>
+            }
+            @if (layout() !== 'passport') {
+              <span class="inline-year" title="Rok produkcji"> · {{ movie.year }}</span>
+            }
+          </div>
+          @if (movie.originalTitle && (layout() === 'row' || movie.originalTitle !== movie.title)) {
+            <div class="original">{{ movie.originalTitle }}</div>
           }
         </div>
-        @if (movie.originalTitle && (layout() === 'row' || movie.originalTitle !== movie.title)) {
-          <div class="original">{{ movie.originalTitle }}</div>
-        }
         <app-film-attributes class="attributes" [film]="movie" />
       } @else {
         Brak filmu

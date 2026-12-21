@@ -59,9 +59,9 @@ export type FlyerPassportRow = Omit<Pick<StoredFlyerRow, keyof typeof passportFi
   tags: TagRow[];
   releases: FlyerReleaseRow[];
 };
-export type FlyerDetailsRow = FlyerPassportRow &
-  StatusesRow &
+export type FlyerEditRow = FlyerPassportRow &
   Pick<StoredFlyerRow, Exclude<keyof typeof largeFields, keyof typeof passportFields>>;
+export type FlyerDetailsRow = FlyerEditRow & StatusesRow;
 type CollectionFlyerRow = Pick<StoredFlyerRow, keyof typeof collectionFields>;
 export interface CollectionPageRow extends PageDto<CollectionFlyerRow> {
   releases: Pick<MongoDoc<Release>, '_id' | 'date' | 'film'>[];

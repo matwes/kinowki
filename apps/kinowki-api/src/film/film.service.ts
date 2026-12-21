@@ -2,7 +2,15 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type FilterQuery, type Model, type PipelineStage, Types } from 'mongoose';
 
-import type { CatalogFilmDto, FilmQueryDto, PageDto, PageParams, SaveFilmDto, UpdateFilmDto } from '@kinowki/shared';
+import type {
+  CatalogFilmDto,
+  FilmEditDto,
+  FilmQueryDto,
+  PageDto,
+  PageParams,
+  SaveFilmDto,
+  UpdateFilmDto,
+} from '@kinowki/shared';
 
 import { CatalogService } from '../catalog-read/catalog.service';
 import { FilmEditorService } from '../catalog-write/film-editor.service';
@@ -32,13 +40,21 @@ export class FilmService {
     private readonly editor: FilmEditorService
   ) {}
 
-  async get(id: string) {
-    const film = await this.model
+  private find(id: string) {
+    return this.model
       .findById(id)
       .lean()
       .orFail(() => new NotFoundException())
       .exec();
-    return toFilmDto(film);
+  }
+
+  async get(id: string) {
+    return toFilmDto(await this.find(id));
+  }
+
+  async getForEdit(id: string): Promise<FilmEditDto> {
+    const film = await this.find(id);
+    return { ...toCatalogFilm(film), releases: await this.catalog.releasesForFilms([id]) };
   }
 
   create(input: SaveFilmDto) {

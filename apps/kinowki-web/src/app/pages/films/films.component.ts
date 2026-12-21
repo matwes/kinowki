@@ -20,6 +20,7 @@ import { OptimusFieldDirective } from '../../shared/directives/optimus-field.dir
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
 import { updateFilm } from '../../shared/utils/flyer-updates';
+import { FlyerDialogService } from '../flyers/flyer-dialog';
 import { FilmDialogService } from './film-dialog';
 import { readFilmQuery, writeFilmQuery } from './film-query';
 
@@ -28,22 +29,22 @@ import { readFilmQuery, writeFilmQuery } from './film-query';
   templateUrl: './films.component.html',
   styleUrl: './films.component.sass',
   imports: [
+    ScrollHeaderDirective,
     ButtonModule,
     ConfirmDialogModule,
     FilmSummaryComponent,
+    ReleaseFlyersComponent,
     FormField,
     InputTextModule,
     ListErrorComponent,
     MultiSelectModule,
     OptimusFieldDirective,
-    ReleaseFlyersComponent,
-    ScrollHeaderDirective,
     SelectButtonModule,
     SelectModule,
     TableModule,
     VisibleToDirective,
   ],
-  providers: [ConfirmationService, DialogService, CatalogDeleteService, FilmDialogService],
+  providers: [FlyerDialogService, ConfirmationService, DialogService, CatalogDeleteService, FilmDialogService],
 })
 export class FilmsComponent {
   private readonly films = inject(FilmApiService);
@@ -67,6 +68,10 @@ export class FilmsComponent {
     this.route.page,
     updateFilm
   );
+
+  constructor() {
+    inject(FlyerDialogService).onSaved(this.filmsPage.reload);
+  }
 
   openFilmDialog(item?: FilmWithReleasesDto) {
     this.dialog.open(item).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(this.filmsPage.reload);

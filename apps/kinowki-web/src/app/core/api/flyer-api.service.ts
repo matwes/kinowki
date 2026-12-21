@@ -8,6 +8,7 @@ import type {
   CollectionFlyerDto,
   CollectionQueryDto,
   CreateFlyerDto,
+  FlyerDto,
   FlyerHighlightDto,
   FlyerPassportDto,
   FlyerQueryDto,
@@ -26,6 +27,10 @@ export class FlyerApiService {
   private readonly http = inject(HttpClient);
   private readonly url = apiUrl('flyer');
   private readonly passports = new FlyerPassportCache();
+
+  getForEdit(id: string) {
+    return this.http.get<ApiResponseDto<FlyerDto>>(`${this.url}/${id}/edit`).pipe(map(({ data }) => data));
+  }
 
   getPassport(id: string) {
     return this.passports.get(id, () =>

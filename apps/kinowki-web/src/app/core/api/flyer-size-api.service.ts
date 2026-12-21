@@ -9,6 +9,7 @@ import {
   type CreateFlyerSizeDto,
   type FlyerSizeDto,
   type UpdateFlyerSizeDto,
+  compareFlyerSizes,
   flyerSizeLabel,
 } from '@kinowki/shared';
 
@@ -66,7 +67,12 @@ export class FlyerSizeApiService {
   }
 
   create(input: CreateFlyerSizeDto) {
-    return this.saved(this.http.post<ApiResponseDto<FlyerSizeDto>>(this.url, input));
+    return this.http.post<ApiResponseDto<FlyerSizeDto>>(this.url, input).pipe(
+      map(({ data }) => data),
+      tap((size) => {
+        if (this.sizes.hasValue()) this.sizes.set([...this.sizes.value(), size].sort(compareFlyerSizes));
+      })
+    );
   }
 
   update(id: string, input: UpdateFlyerSizeDto) {

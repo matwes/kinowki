@@ -2,6 +2,7 @@ import type {
   CollectionFlyerDto,
   ExchangeFlyerDto,
   FlyerHighlightDto,
+  FlyerDto,
   FlyerPassportDto,
   LargeFlyerDto,
   PageDto,
@@ -19,6 +20,7 @@ import type {
   CollectionPageRow,
   ExchangeFlyerRow,
   FlyerDetailsRow,
+  FlyerEditRow,
   FlyerPassportRow,
   HighlightRow,
   PublicStatusesRow,
@@ -77,7 +79,7 @@ function flyerAttributes(row: StoredFlyerRow | FlyerPassportRow) {
   };
 }
 
-function editorFields(row: StoredFlyerRow | FlyerDetailsRow) {
+function editorFields(row: StoredFlyerRow | FlyerEditRow) {
   return {
     images: row.images ?? [],
     revision: row.revision ?? 0,
@@ -120,8 +122,12 @@ export function toFlyerPassport(row: FlyerPassportRow): FlyerPassportDto {
   };
 }
 
+export function toFlyerEdit(row: FlyerEditRow): FlyerDto {
+  return { ...toFlyerPassport(row), ...editorFields(row) };
+}
+
 export function toFlyerDetails(row: FlyerDetailsRow): LargeFlyerDto {
-  return { ...toFlyerPassport(row), ...editorFields(row), ...toStatuses(row) };
+  return { ...toFlyerEdit(row), ...toStatuses(row) };
 }
 
 export function toHighlight({ _id, images, releases }: HighlightRow): FlyerHighlightDto {
