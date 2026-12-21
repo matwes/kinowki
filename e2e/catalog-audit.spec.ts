@@ -155,3 +155,47 @@ test('stopping a mini check cancels pending images and keeps the partial result'
   await page.getByLabel('Rok premiery').fill('2025');
   await expect(page.locator('.path')).toHaveCount(0);
 });
+
+test('Filmweb audit opens a film editor that accepts external links and saves only IDs', async ({ api, page }) => {
+  api.respond(
+    audit,
+    { json: { data: [{ kind: 'film', _id: film._id, name: film.title, year: film.year }], totalRecords: 1 } },
+    empty
+  );
+  api.respond('GET /film/' + film._id + '/edit', { json: { data: film } });
+  const put = 'PUT /film/' + film._id;
+  api.respond(put, { json: { data: film } });
+  await page.goto('/admin/kontrola?filtr=filmweb');
+  await expect(page.locator('app-catalog-audit p-select')).toContainText('Filmy bez Filmwebu');
+  await page.getByRole('button', { name: 'Edytuj Kino' }).click();
+  const dialog = page.locator('app-film-dialog');
+  await expect(dialog.getByRole('link', { name: 'Szukaj w IMDb' })).toHaveAttribute(
+    'href',
+    'https://www.imdb.com/find/?s=tt&q=Cinema%202026'
+  );
+  await expect(dialog.getByRole('link', { name: 'Szukaj w Filmwebie' })).toHaveAttribute(
+    'href',
+    'https://www.filmweb.pl/films/search?q=Kino%202026'
+  );
+  const save = dialog.getByRole('button', { name: 'Zapisz' });
+  await dialog.locator('#filmweb').fill('https://www.filmweb.pl/person/Test-123');
+  await save.click();
+  await expect(dialog.getByRole('alert')).toContainText('Filmweb');
+  expect(api.calls(put)).toHaveLength(0);
+  for (const [site, link, id] of [
+    ['filmweb', 'https://www.filmweb.pl/film/Egzamin+%E2%80%9984-2026-10061886', '10061886'],
+    ['imdb', 'https://www.imdb.com/title/tt0086879/', '86879'],
+  ]) {
+    const field = dialog.locator('#' + site);
+    await field.evaluate((node, url) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', url);
+      node.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }));
+    }, link);
+    await expect(field).toHaveValue(id);
+  }
+  await save.click();
+  await expect(dialog).toBeHidden();
+  expect(api.calls(put)[0].postDataJSON()).toMatchObject({ imdb: 86879, filmweb: 10061886 });
+  await expect(page.locator('app-catalog-audit')).toContainText('Nie znaleziono problemów');
+});

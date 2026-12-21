@@ -27,6 +27,9 @@ export class Film {
   @Prop({ type: Number })
   imdb?: number | null;
 
+  @Prop({ type: Number })
+  filmweb?: number | null;
+
   @Prop({ type: SchemaTypes.ObjectId, ref: 'FilmGroup' })
   group?: Types.ObjectId | null;
 }
@@ -36,5 +39,6 @@ export const FilmSchema = SchemaFactory.createForClass(Film)
   .index({ genres: 1 })
   .index({ group: 1 })
   .index({ imdb: 1 }, { unique: true, partialFilterExpression: { imdb: { $type: 'number' } } })
+  .index({ filmweb: 1 }, { unique: true, partialFilterExpression: { filmweb: { $type: 'number' } } })
   .index({ title: 1, _id: 1 }, { collation: { locale: 'pl', strength: 1 } })
   .index({ title: 1 }, { unique: false, collation: { locale: 'pl', strength: 1 } });

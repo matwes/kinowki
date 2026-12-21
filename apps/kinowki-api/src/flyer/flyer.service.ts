@@ -24,6 +24,7 @@ import { FlyerMetadataService } from '../catalog-write/flyer-metadata.service';
 import { atRevision, missingOrChanged } from '../catalog-write/revision';
 import { requireReferences } from '../catalog-write/reference-ids';
 import { DistributorStatsService } from '../distributor/distributor-stats.service';
+import { filmSummaryFields } from '../film/film-dto';
 import { FlyerSizeService } from '../flyer-size/flyer-size.service';
 import { releaseLink } from '../release/release-link';
 import { Tag } from '../tag/tag.schema';
@@ -64,7 +65,7 @@ const releaseDetails = orderedLookup('releases', [
       localField: 'film',
       foreignField: '_id',
       as: 'film',
-      pipeline: [{ $project: { title: 1, originalTitle: 1, year: 1, imdb: 1, genres: 1 } }],
+      pipeline: [{ $project: filmSummaryFields }],
     },
   },
   { $set: { film: { $ifNull: [{ $first: '$film' }, null] } } },

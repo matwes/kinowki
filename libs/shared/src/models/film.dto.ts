@@ -8,6 +8,7 @@ export interface CreateFilmDto {
   genres: number[];
   description?: string | null;
   imdb?: number | null;
+  filmweb?: number | null;
   group?: string | null;
 }
 
@@ -28,7 +29,7 @@ export interface FilmDto extends CreateFilmDto, CatalogRecord {
 }
 
 export type CatalogFilmDto = Omit<FilmDto, 'description'>;
-export type FilmSummaryDto = Pick<FilmDto, '_id' | 'title' | 'originalTitle' | 'year' | 'imdb' | 'genres'>;
+export type FilmSummaryDto = Pick<FilmDto, '_id' | 'title' | 'originalTitle' | 'year' | 'imdb' | 'filmweb' | 'genres'>;
 
 export interface FilmEditDto extends CatalogFilmDto {
   releases: ReleaseDto<string>[];

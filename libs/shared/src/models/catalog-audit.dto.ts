@@ -1,7 +1,17 @@
 import type { CatalogRecord } from './catalog.dto';
 import type { PageParams } from './page.dto';
 
-export const catalogChecks = ['scans', 'hq', 'size', 'duplicates', 'imdb', 'genres', 'logo', 'mini'] as const;
+export const catalogChecks = [
+  'scans',
+  'hq',
+  'size',
+  'duplicates',
+  'imdb',
+  'filmweb',
+  'genres',
+  'logo',
+  'mini',
+] as const;
 export type CatalogCheck = (typeof catalogChecks)[number];
 
 export interface CatalogAuditQueryDto extends PageParams {

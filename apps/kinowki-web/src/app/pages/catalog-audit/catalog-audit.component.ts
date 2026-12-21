@@ -32,6 +32,7 @@ const labels: Record<CatalogCheck, string> = {
   size: 'Ulotki bez rozmiaru',
   duplicates: 'Podejrzane duplikaty',
   imdb: 'Filmy bez IMDb',
+  filmweb: 'Filmy bez Filmwebu',
   genres: 'Filmy bez gatunków',
   logo: 'Dystrybutorzy bez logo',
   mini: 'Brak miniatur',

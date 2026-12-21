@@ -461,6 +461,7 @@ test('catalogue rows show the production year separately from the release date a
     ...film,
     year: 1984,
     imdb: 86879,
+    filmweb: 10061886,
     genres: [6, 11, 36],
     releases: [{ ...film.releases[0], ...details }],
   };
@@ -475,6 +476,10 @@ test('catalogue rows show the production year separately from the release date a
     await expect(row.getByRole('link', { name: 'IMDb' })).toHaveAttribute(
       'href',
       'https://www.imdb.com/title/tt0086879'
+    );
+    await expect(row.getByRole('link', { name: 'Filmweb' })).toHaveAttribute(
+      'href',
+      'https://www.filmweb.pl/entityLink/film/10061886'
     );
     const genres = row.locator('.attributes span');
     await expect(genres).toHaveText(['Biograficzny', 'Dokumentalny', 'Muzyczny']);
@@ -674,7 +679,7 @@ for (const path of ['/filmy', '/premiery?r=2026&m=12', '/dystrybutorzy?dystrybut
 test('large flyers prioritise the note and reuse their data for both passport buttons', async ({ api, page }) => {
   const item = {
     ...flyer,
-    releases: flyer.releases.slice(0, 1),
+    releases: [{ ...flyer.releases[0], film: { ...film, genres: [6, 36], imdb: 86879, filmweb: 10061886 } }],
     size: sizeIds.card,
     orientation: 2,
     type: 16,
@@ -711,6 +716,10 @@ test('large flyers prioritise the note and reuse their data for both passport bu
     await expect(panel.getByRole('link', { name: 'IMDb' })).toHaveAttribute(
       'href',
       'https://www.imdb.com/title/tt0086879'
+    );
+    await expect(panel.getByRole('link', { name: 'Filmweb' })).toHaveAttribute(
+      'href',
+      'https://www.filmweb.pl/entityLink/film/10061886'
     );
     await expect(panel.locator('.attributes span')).toHaveText(['Biograficzny', 'Muzyczny']);
     await page.keyboard.press('Escape');

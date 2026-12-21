@@ -1,7 +1,17 @@
 import type { Types } from 'mongoose';
 
-import type { CatalogFilmDto, FilmDto } from '@kinowki/shared';
+import type { CatalogFilmDto, FilmDto, FilmSummaryDto } from '@kinowki/shared';
 import type { Film } from './film.schema';
+
+export const filmSummaryFields = {
+  _id: 1,
+  title: 1,
+  originalTitle: 1,
+  year: 1,
+  imdb: 1,
+  filmweb: 1,
+  genres: 1,
+} as const satisfies Record<keyof FilmSummaryDto, 1>;
 
 export type CatalogFilmRow = Omit<Film, 'description'> & { _id: Types.ObjectId };
 
@@ -15,6 +25,7 @@ export function toCatalogFilm(row: CatalogFilmRow): CatalogFilmDto {
     year: row.year,
     genres: row.genres,
     imdb: row.imdb,
+    filmweb: row.filmweb,
     group: row.group == null ? row.group : row.group.toString(),
   };
 }

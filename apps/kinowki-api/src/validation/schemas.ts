@@ -73,6 +73,7 @@ const filmFields = {
   genres: z.array(genre).max(Object.keys(genreMap).length),
   description: z.string().max(20000).nullish(),
   imdb: z.int().positive().nullish(),
+  filmweb: z.int().positive().nullish(),
   group: objectId.nullish(),
 };
 const releaseFields = {

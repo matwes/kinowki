@@ -66,9 +66,10 @@ export class CatalogAuditService {
     const { check, year } = query;
     switch (check) {
       case 'imdb':
+      case 'filmweb':
       case 'genres':
         return page(this.films, query, [
-          { $match: check === 'imdb' ? { imdb: { $in: [null, 0] } } : { 'genres.0': { $exists: false } } },
+          { $match: check === 'genres' ? { 'genres.0': { $exists: false } } : { [check]: { $in: [null, 0] } } },
           { $sort: { year: -1, title: 1, _id: 1 } },
           { $project: { kind: { $literal: 'film' }, name: '$title', originalTitle: 1, year: 1 } },
         ]);

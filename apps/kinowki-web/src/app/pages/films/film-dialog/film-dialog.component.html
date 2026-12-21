@@ -12,18 +12,34 @@
         <label for="originalTitle">Tytuł oryginalny</label>
       </p-iftalabel>
     </div>
-    <div class="field col-3 narrow-6">
+    <div class="field col-2 narrow-12">
       <p-iftalabel>
         <p-inputNumber inputId="year" fluid [appOptimusField]="form.year" [useGrouping]="false" />
         <label for="year">Rok</label>
       </p-iftalabel>
     </div>
-    <div class="field col-3 narrow-6">
-      <p-iftalabel>
-        <p-inputNumber inputId="imdb" fluid [appOptimusField]="form.imdb" [useGrouping]="false" />
-        <label for="imdb">IMDb</label>
-      </p-iftalabel>
-    </div>
+    @for (site of sites; track site.key) {
+      <div class="field col-2 narrow-6 flex align-items-center gap-1">
+        <p-iftalabel class="flex-1 min-w-0">
+          <input
+            pInputText
+            fluid
+            [id]="site.key"
+            [formField]="form[site.key]"
+            inputmode="numeric"
+            placeholder="ID lub link"
+            (paste)="pasteFilmLink($event, site.key)" />
+          <label [for]="site.key">{{ site.label }}</label>
+        </p-iftalabel>
+        <a
+          [href]="searchLinks()[site.key]"
+          target="_blank"
+          rel="noopener"
+          class="pi pi-search text-color-secondary hover:text-primary p-2 no-underline"
+          [title]="site.search"
+          [attr.aria-label]="site.search"></a>
+      </div>
+    }
     <div class="field col-3 narrow-12">
       <p-iftalabel>
         <p-multiSelect

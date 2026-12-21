@@ -24,6 +24,7 @@ import { FilmModule } from '../film/film.module';
 import { FlyerModule } from '../flyer/flyer.module';
 import { ApiHttpModule } from '../http/api-http.module';
 import { seedFlyerSizes } from '../migrations/versions/003-flyer-sizes';
+import { createFilmwebIndex } from '../migrations/versions/005-filmweb-index';
 import { ReleaseModule } from '../release/release.module';
 import { UnmarkedFlyersModule } from '../unmarked-flyers/unmarked-flyers.module';
 import { UserFlyerModule } from '../user-flyer/user-flyer.module';
@@ -71,6 +72,7 @@ integration('Catalogue writes (MongoDB)', () => {
     await app.listen(0, '127.0.0.1');
     db = app.get<Connection>(getConnectionToken());
     await seedFlyerSizes.run(db);
+    await createFilmwebIndex.run(db);
     sizes = await send<FlyerSizeDto[]>('GET', 'flyer-size');
     await db.collection('users').insertOne({ _id: admin, name: 'Admin', isActive: true });
     db.getClient().on('commandStarted', ({ commandName, command }) => {
@@ -179,6 +181,18 @@ integration('Catalogue writes (MongoDB)', () => {
     expect(results.map((response) => response.status).sort()).toEqual([200, 409]);
     await send('DELETE', path, { revision: 0 }, 409);
     expect(await send('GET', path)).toMatchObject({ revision: 1, note: results[0].ok ? 'A' : 'B' });
+  });
+
+  it('validates Filmweb IDs, enforces uniqueness and allows clearing them', async () => {
+    const data = { ...film, filmweb: 10061886 };
+    await send('POST', 'film', { ...film, filmweb: -1 }, 400);
+    const saved = await send<FilmDto>('POST', 'film', data);
+    const path = 'film/' + saved._id;
+    expect(await send('GET', path)).toMatchObject(data);
+    await send('POST', 'film', { ...data, title: 'Duplicate' }, 409);
+    await send('PUT', path, { revision: 0, filmweb: null });
+    expect(await send('GET', path)).toMatchObject({ filmweb: null });
+    await send('POST', 'film', data);
   });
 
   it('preserves omitted fields and returns null for cleared fields in both editor and list responses', async () => {

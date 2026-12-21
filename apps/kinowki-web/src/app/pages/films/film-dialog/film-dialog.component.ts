@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal, type Signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, type Signal } from '@angular/core';
 import { applyEach, form, FormField, FormRoot, pattern, required } from '@angular/forms/signals';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
@@ -18,6 +18,7 @@ import { injectCatalogForm } from '../../../shared/dialogs/catalog-dialog';
 import { CatalogDialogActionsComponent } from '../../../shared/dialogs/catalog-dialog-actions.component';
 import { optionalValue } from '../../../shared/utils/optional-value';
 import { OptimusFieldDirective } from '../../../shared/directives/optimus-field.directive';
+import { filmId, filmSearchLinks, filmSites, type FilmSite } from './film-links';
 import { filmPayload, releaseValue, type ReleaseEditorValue } from './film-payload';
 import { openDistributorDialog } from '../../distributors/distributor-dialog.component';
 import { FilmReleaseComponent } from './film-release.component';
@@ -64,9 +65,15 @@ export class FilmDialogComponent {
     originalTitle: this.item?.originalTitle ?? '',
     year: this.item?.year ?? null,
     genres: this.item?.genres ?? [],
-    imdb: this.item?.imdb ?? null,
+    imdb: this.item?.imdb?.toString() ?? '',
+    filmweb: this.item?.filmweb?.toString() ?? '',
     group: this.item?.group ?? null,
     releases: (this.item?.releases ?? []).map(releaseValue),
+  });
+  readonly sites = filmSites;
+  readonly searchLinks = computed(() => {
+    const { title, originalTitle, year } = this.value();
+    return filmSearchLinks(title, originalTitle, year);
   });
   readonly form = form(
     this.value,
@@ -79,6 +86,16 @@ export class FilmDialogComponent {
     },
     { submission: { action: () => this.save(), onInvalid: () => this.dialog.error.set(invalidFilm) } }
   );
+
+  pasteFilmLink(event: ClipboardEvent, site: FilmSite) {
+    const text = event.clipboardData?.getData('text/plain');
+    if (!text) return;
+    const id = filmId(site, text);
+    if (!id) return;
+    event.preventDefault();
+    this.form[site]().value.set(String(id));
+    this.form[site]().markAsDirty();
+  }
 
   addGroup() {
     openNameDialog(this.dialogs, this.groups, 'grupę filmową')
@@ -123,11 +140,19 @@ export class FilmDialogComponent {
     if (item && this.removed().length && !value.releases.length && this.deleteFilm().value()) {
       return this.dialog.save(this.api.delete(item));
     }
+    const ids = { imdb: filmId('imdb', value.imdb), filmweb: filmId('filmweb', value.filmweb) };
+    for (const { key, label } of filmSites) {
+      if (value[key].trim() && !ids[key]) {
+        this.dialog.error.set('W polu ' + label + ' podaj numer filmu lub wklej link do filmu.');
+        return;
+      }
+    }
     const input = filmPayload(
       {
         ...value,
         originalTitle: optionalValue(value.originalTitle.trim(), item?.originalTitle),
-        imdb: optionalValue(value.imdb, item?.imdb),
+        imdb: optionalValue(ids.imdb, item?.imdb),
+        filmweb: optionalValue(ids.filmweb, item?.filmweb),
         group: optionalValue(value.group, item?.group),
       },
       item?.releases

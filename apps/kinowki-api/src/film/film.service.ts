@@ -17,17 +17,12 @@ import { FilmEditorService } from '../catalog-write/film-editor.service';
 import { pageFacet } from '../utils/page-facet';
 import { getRegex } from '../utils/regex';
 import { Film } from './film.schema';
-import { type CatalogFilmRow, toCatalogFilm, toFilmDto } from './film-dto';
+import { type CatalogFilmRow, filmSummaryFields, toCatalogFilm, toFilmDto } from './film-dto';
 
 const fields = {
-  _id: 1,
+  ...filmSummaryFields,
   revision: 1,
-  title: 1,
-  originalTitle: 1,
   firstLetter: 1,
-  year: 1,
-  genres: 1,
-  imdb: 1,
   group: 1,
 } as const satisfies Record<keyof CatalogFilmRow, 1>;
 const collation = { locale: 'pl', strength: 1 };

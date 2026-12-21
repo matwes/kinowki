@@ -54,6 +54,7 @@ integration('Film catalogue (MongoDB)', () => {
     group,
     genres: [6, 36],
     imdb: 10000 + i,
+    filmweb: 20000 + i,
   }));
   const releases = films.flatMap((film, i) =>
     ['2026-03-01', '2026-02-00'].map((date, j) => ({
@@ -182,7 +183,7 @@ integration('Film catalogue (MongoDB)', () => {
     });
 
     it('returns only the requested fields and counts before pagination', async () => {
-      for (const check of ['genres', 'imdb']) {
+      for (const check of ['genres', 'imdb', 'filmweb']) {
         expect((await audit(check)).data).toEqual([{ _id: String(id(110)), kind: 'film', name: 'Solo', year: 2025 }]);
       }
       expect((await audit('logo')).data).toEqual([
@@ -444,6 +445,7 @@ integration('Film catalogue (MongoDB)', () => {
       originalTitle: 'Original 0',
       genres: [6, 36],
       imdb: 10000,
+      filmweb: 20000,
     };
     expect(result.data[0].film).toEqual(summary);
     expect(result.data[0].distributors.find((item) => item.name === 'B')?.logo).toBe('studio-b.png');
@@ -499,7 +501,11 @@ integration('Film catalogue (MongoDB)', () => {
       { _id: String(id(112)), name: 'B', logo: 'studio-b.png' },
       { _id: String(id(111)), name: 'A' },
     ]);
-    expect(flyer.releases[0].film).toMatchObject({ imdb: films[0].imdb, genres: films[0].genres });
+    expect(flyer.releases[0].film).toMatchObject({
+      imdb: films[0].imdb,
+      filmweb: films[0].filmweb,
+      genres: films[0].genres,
+    });
     expect(flyer.releases[0].film).not.toHaveProperty('description');
     expect(flyer).not.toHaveProperty('sortName');
     expect(flyer).not.toHaveProperty('sortDate');
@@ -540,7 +546,7 @@ integration('Film catalogue (MongoDB)', () => {
         { _id: String(id(113)), name: 'X' },
       ],
       releases: releases.slice(0, 3).map((release, index) => {
-        const { _id, title, originalTitle, year, imdb, genres } = films[Math.floor(index / 2)];
+        const { _id, title, originalTitle, year, imdb, filmweb, genres } = films[Math.floor(index / 2)];
         return {
           _id: String(release._id),
           date: release.date,
@@ -550,7 +556,7 @@ integration('Film catalogue (MongoDB)', () => {
             { _id: String(id(112)), name: 'B', logo: 'studio-b.png' },
             { _id: String(id(111)), name: 'A' },
           ],
-          film: { _id: String(_id), title, originalTitle, year, imdb, genres },
+          film: { _id: String(_id), title, originalTitle, year, imdb, filmweb, genres },
         };
       }),
     });

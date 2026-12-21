@@ -9,6 +9,7 @@ describe('Catalogue DTOs before HTTP serialization', () => {
     title: 'Film',
     year: 2026,
     imdb: 86879,
+    filmweb: 12345,
     genres: [6, 36],
     description: 'private',
   };
@@ -77,7 +78,7 @@ describe('Catalogue DTOs before HTTP serialization', () => {
       note: null,
     });
     const passport = toFlyerPassport(joined);
-    expect(passport.releases[0].film).toMatchObject({ imdb: film.imdb, genres: film.genres });
+    expect(passport.releases[0].film).toMatchObject({ imdb: film.imdb, filmweb: film.filmweb, genres: film.genres });
     expect(passport.releases[0].film).not.toHaveProperty('description');
     expect(passport.releases[0]).not.toHaveProperty('revision');
     expect(passport).not.toHaveProperty('userFlyer');

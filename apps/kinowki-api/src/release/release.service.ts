@@ -16,6 +16,7 @@ import { toRelease } from '../catalog-read/catalog-dto';
 import type { ReleaseDetailsRow, ReleaseOptionRow } from '../catalog-read/catalog.types';
 import { CatalogService } from '../catalog-read/catalog.service';
 import { FilmEditorService } from '../catalog-write/film-editor.service';
+import { filmSummaryFields } from '../film/film-dto';
 import { Film } from '../film/film.schema';
 import { pageFacet } from '../utils/page-facet';
 import { getRegex } from '../utils/regex';
@@ -104,26 +105,11 @@ export class ReleaseService {
     const source: PipelineStage[] = title
       ? [
           { $match: { title } },
-          { $project: { title: 1, originalTitle: 1, year: 1, imdb: 1, genres: 1 } },
-          { $lookup: { from: 'releases', localField: '_id', foreignField: 'film', as: 'release' } },
+          { $project: filmSummaryFields },
+          { $replaceWith: { film: '$$ROOT' } },
+          { $lookup: { from: 'releases', localField: 'film._id', foreignField: 'film', as: 'release' } },
           { $unwind: '$release' },
-          {
-            $replaceWith: {
-              $mergeObjects: [
-                '$release',
-                {
-                  film: {
-                    _id: '$_id',
-                    title: '$title',
-                    originalTitle: '$originalTitle',
-                    year: '$year',
-                    imdb: '$imdb',
-                    genres: '$genres',
-                  },
-                },
-              ],
-            },
-          },
+          { $replaceWith: { $mergeObjects: ['$release', { film: '$film' }] } },
           { $match: releaseFilters },
         ]
       : [
