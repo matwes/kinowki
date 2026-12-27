@@ -86,6 +86,45 @@ test('film search resets offset, pagination and Back restore the filters', async
   expect(api.calls('GET /film')).toHaveLength(5);
 });
 
+test('film letter, genre and flyer filters survive paging and returning from a movie', async ({ api, page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/filmy?p=20');
+  const title = page.locator('.film-link');
+  await expect(title).toHaveText('Kino #20');
+  await page.locator('#select-button-letter').getByText('K', { exact: true }).click();
+  await expect(title).toHaveText('Kino #0');
+  await page.locator('.genre-filter').click();
+  await page.getByRole('option', { name: 'Biograficzny' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByText('Tylko z ulotkami').click();
+  await expect(page).toHaveURL(/ulotki=1/);
+  await page.locator('.p-paginator-next').click();
+  await expect(title).toHaveText('Kino #20');
+  const location = page.url();
+  await title.click();
+  await expect(page).toHaveURL(/\/film\//);
+  await page.goBack();
+  await expect(page).toHaveURL(location);
+  await expect(title).toHaveText('Kino #20');
+  const request = api.calls('GET /film').at(-1);
+  if (!request) throw new Error('Missing film request');
+  const params = new URL(request.url()).searchParams;
+  expect(Object.fromEntries(params)).toMatchObject({
+    first: '20',
+    rows: '20',
+    letter: 'K',
+    genres: '6',
+    withFlyers: '1',
+  });
+  await page.setViewportSize({ width: 375, height: 800 });
+  await expect(page.locator('#select-letter')).toContainText('K');
+  await expect(page.locator('.genre-filter')).toContainText('Biograficzny');
+  await expect(page.locator('#withFlyers')).toBeChecked();
+  await page.getByText('Tylko z ulotkami').click();
+  await expect(title).toHaveText('Kino #0');
+  await expect(page).not.toHaveURL(/ulotki=/);
+});
+
 test('exchange filters preserve the selected flyers and do not reload the directory', async ({ api, page }) => {
   const data = [{ ...collectors[0], recentlyActive: false }, collectors[1]];
   api.respond('GET /user', { json: { data, totalRecords: data.length } });

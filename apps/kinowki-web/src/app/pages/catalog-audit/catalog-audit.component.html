@@ -29,6 +29,12 @@
           [appOptimusField]="selected"
           (onChange)="route.filter({ check: $event.value })" />
       </div>
+      @if (check() === 'scans') {
+        <p class="hint">
+          Lista obejmuje też ulotki, którym brakuje drugiej strony. Naklejkom wystarczy jedna strona. Oznaczenie „blank”
+          potwierdza, że strona jest niezadrukowana.
+        </p>
+      }
       @if (check() === 'hq') {
         <p class="hint">
           Na co najmniej jednej stronie ulotki miniatura jest głównym skanem. Poniżej znajdziesz ścieżki do tych skanów.

@@ -30,6 +30,7 @@ import { DistributorModule } from '../distributor/distributor.module';
 import { FilmGroupModule } from '../film-group/film-group.module';
 import { FlyerModule } from '../flyer/flyer.module';
 import { ApiHttpModule } from '../http/api-http.module';
+import { seedFilmFlyerCounts } from '../migrations/versions/007-film-flyer-counts';
 import { ReleaseModule } from '../release/release.module';
 import { TagModule } from '../tag/tag.module';
 import { UserFlyerModule } from '../user-flyer/user-flyer.module';
@@ -130,6 +131,7 @@ integration('Film catalogue (MongoDB)', () => {
     ]);
     await db.collection('releases').insertMany(releases);
     await db.collection('flyers').insertMany([...flyers, shared]);
+    await seedFilmFlyerCounts.run(db);
     await db.collection('userflyers').insertMany([
       { _id: id(501), user: me, flyer: shared._id, status: UserFlyerStatus.TRADE, note: 'mine' },
       { _id: id(502), user: other, flyer: shared._id, status: UserFlyerStatus.WANT, note: 'private' },
@@ -191,6 +193,30 @@ integration('Film catalogue (MongoDB)', () => {
           data: [{ _id: String(flyers[2]._id), kind: 'flyer', name: 'Flyer 2', date: '2026-03-01' }],
           totalRecords: 40,
         });
+      }
+    });
+
+    it('counts blank sides as recorded and requires only one side for stickers', async () => {
+      const rows = db.collection('flyers');
+      const front = { original: 'front.jpg', thumbnail: 'frontth.jpg' };
+      const blank = { original: 'blank' };
+      const base = { ...flyers[0], sortDate: '2027-01-01' };
+      const samples = [
+        { ...base, _id: id(910), type: 1, images: [front] },
+        { ...base, _id: id(911), type: 10, images: [] },
+        { ...base, _id: id(912), type: 10, images: [front] },
+        { ...base, _id: id(913), images: [front, { original: '' }] },
+        { ...base, _id: id(914), type: 1, images: [front, { original: 'back.jpg' }] },
+        { ...base, _id: id(915), type: 1, images: [front, blank] },
+        { ...base, _id: id(916), type: 1, images: [blank, front] },
+      ];
+      try {
+        await rows.insertMany(samples);
+        const page = await audit('scans&rows=3');
+        expect(page.totalRecords).toBe(flyers.length + 3);
+        expect(page.data.map((item) => item._id)).toEqual([910, 911, 913].map((n) => String(id(n))));
+      } finally {
+        await rows.deleteMany({ _id: { $in: samples.map((sample) => sample._id) } });
       }
     });
 
@@ -257,7 +283,7 @@ integration('Film catalogue (MongoDB)', () => {
             paths: ['abc.jpg'],
           }))
         );
-        expect((await audit('scans')).totalRecords).toBe(38);
+        expect((await audit('scans')).totalRecords).toBe(37);
         expect((await audit('mini&year=2026')).totalRecords).toBe(3);
         expect((await audit('mini&year=2025')).totalRecords).toBe(0);
       } finally {
@@ -401,6 +427,30 @@ integration('Film catalogue (MongoDB)', () => {
       });
     }
     expect(JSON.stringify(page)).not.toContain('private');
+  });
+
+  it('filters films before paging and hides empty releases only on the filtered list', async () => {
+    const film = { ...films[0], _id: id(951), title: 'Film 00 B', flyerCount: 0, imdb: 10951, filmweb: 20951 };
+    const release = { ...releases[0], _id: id(952), film: film._id };
+    await db.collection('films').insertOne(film);
+    try {
+      await db.collection('releases').insertMany([release, { ...release, _id: id(953), film: films[1]._id }]);
+      const page = await get<PageResponseDto<FilmWithReleasesDto>>(
+        'film?withFlyers=1&rows=1&first=1&letter=F&genres=6,36'
+      );
+      expect(reads).toBeLessThanOrEqual(3);
+      expect(page.totalRecords).toBe(20);
+      expect(page.data).toMatchObject([{ title: 'Film 01', flyerCount: 3 }]);
+      expect(page.data[0].releases.map((row) => row._id)).toEqual([String(id(203)), String(id(202))]);
+      const unfiltered = await get<PageResponseDto<FilmWithReleasesDto>>('film?title=Film%2001');
+      expect(unfiltered.data[0].releases).toHaveLength(3);
+      const group = await get<{ data: FilmGroupDetailsDto }>('film-group/film/' + films[1]._id);
+      expect(group.data.films.find((row) => row._id === String(films[1]._id))?.releases).toHaveLength(3);
+      expect(await get('film?withFlyers=1&letter=S')).toMatchObject({ data: [], totalRecords: 0 });
+    } finally {
+      await db.collection('releases').deleteMany({ _id: { $in: [release._id, id(953)] } });
+      await db.collection('films').deleteOne({ _id: film._id });
+    }
   });
 
   it('keeps filters, pagination, empty pages and films without releases', async () => {
@@ -664,7 +714,7 @@ integration('Film catalogue (MongoDB)', () => {
 
   it('keeps empty releases and does not duplicate a flyer with repeated references', async () => {
     const solo = id(603);
-    await db.collection('films').insertOne({ _id: solo, title: 'Standalone', year: 2026, genres: [] });
+    await db.collection('films').insertOne({ _id: solo, title: 'Standalone', year: 2026, genres: [], flyerCount: 1 });
     await db.collection('releases').insertMany([
       { _id: id(600), date: '2026-01-02', film: solo, distributors: [] },
       { _id: id(601), date: '2026-02-02', film: solo, distributors: [] },

@@ -14,6 +14,7 @@ export interface FilmQueryDto extends PageParams {
   title?: string;
   letter?: string;
   genres?: number[];
+  withFlyers?: '1';
 }
 
 export interface ReleaseQueryDto extends PageParams {

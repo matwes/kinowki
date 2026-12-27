@@ -186,6 +186,7 @@ export const filmQuery = z.strictObject({
   ...page,
   title: search,
   letter: letter.optional(),
+  withFlyers: z.literal('1').optional(),
   genres: z
     .string()
     .max(256)

@@ -13,6 +13,7 @@ import { toStoredRelease } from '../release/stored-release';
 import { Release } from '../release/release.schema';
 import { CatalogWrites, type WriteSession } from './catalog-writes';
 import { atRevision, checkRevision, missingOrChanged } from './revision';
+import { refreshFilmFlyerCounts } from './film-flyer-counts';
 import { filmFirstLetter } from './film-first-letter';
 import { FlyerMetadataService, type ReleaseChanges } from './flyer-metadata.service';
 import { changedIds, requireReferences, sameIds } from './reference-ids';
@@ -181,7 +182,12 @@ export class FilmEditorService {
         );
       }
       await this.metadata.apply(changes, session);
-      if (removed.length) await this.releases.deleteMany({ _id: { $in: removed }, film: id }, { session });
+      if (removed.length) {
+        await this.releases.deleteMany({ _id: { $in: removed }, film: id }, { session });
+        if (changes.some(({ fields }) => fields.releases)) {
+          await refreshFilmFlyerCounts(this.films.db, [film._id], session);
+        }
+      }
       await this.stats.refresh(distributors, session);
       return toFilmDto(film);
     });
@@ -257,6 +263,9 @@ export class FilmEditorService {
       if (!saved) return missingOrChanged(this.releases, id, session);
       await this.films.updateMany({ _id: { $in: [before.film, saved.film] } }, { $inc: { revision: 1 } }, { session });
       await this.metadata.apply(changes, session);
+      if (!before.film.equals(saved.film)) {
+        await refreshFilmFlyerCounts(this.films.db, [before.film, saved.film], session);
+      }
       await this.stats.refresh(affectedDistributors(before, next), session);
       return toStoredRelease(saved);
     });
@@ -272,6 +281,7 @@ export class FilmEditorService {
       const deleted = await this.releases.deleteOne(atRevision(id, revision), { session });
       if (!deleted.deletedCount) return missingOrChanged(this.releases, id, session);
       await this.films.updateOne({ _id: row.film }, { $inc: { revision: 1 } }, { session });
+      if (changes.length) await refreshFilmFlyerCounts(this.films.db, [row.film], session);
       await this.stats.refresh(row.distributors, session);
       return toStoredRelease(row);
     });

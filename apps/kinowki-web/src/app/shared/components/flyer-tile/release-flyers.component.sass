@@ -3,20 +3,6 @@
 :host
   max-width: 100%
   min-width: 0
-  display: flex
-  align-items: center
-  width: fit-content
-  border-radius: .45rem
-  overflow: clip
-  background: color-mix(in srgb, currentColor 4%, transparent)
-
-  &:is(:hover, :focus-within)
-    background: color-mix(in srgb, currentColor 7%, transparent)
-
-app-distributor-badge
-  padding: 8px 12px
-  width: var(--badge-width)
-  flex-shrink: 0
 
 .empty
   display: flex
@@ -25,25 +11,38 @@ app-distributor-badge
   gap: .5rem .75rem
   font-weight: normal
   color: var(--p-text-muted-color)
-  padding: 8px 12px
   font-size: 13px
   min-width: 0
 
 .tiles
-  @include grid.tiles
+  @include grid.cells
   @include grid.small
-  --width: var(--tile-width)
-  --action-gap: 8px
-  --card-inset: 13px
   --scan-limit: 112px
-  width: calc(var(--count) * var(--tile-width))
   min-width: 0
 
-  // The separator does not consume any of the scan width.
-  box-shadow: -1px 0 var(--grid-line)
+:host(.flat)
+  display: grid
+  grid-template-columns: clamp(145px, 25cqi, 216px) minmax(0, 1fr)
+  align-items: center
+  gap: 12px
 
-:host(.filmography)
-  background: color-mix(in srgb, var(--p-surface-800) 85%, transparent)
+  .tiles
+    --action-gap: 4px
+    gap: 6px
+    grid-template-columns: repeat(auto-fill, min(170px, (100% - 6px) / 2))
+
+  app-flyer-tile
+    border-radius: 7px
+
+  @container release-column (width < 496px)
+    grid-template-columns: minmax(0, 1fr)
+    gap: 7px
+
+    app-distributor-badge
+      flex-direction: row
+      flex-wrap: wrap
+      align-items: center
+      gap: 4px 10px
 
 @mixin stacked
   flex-direction: column
@@ -67,73 +66,102 @@ app-distributor-badge
     font-size: 12px
     padding: 4px 8px 7px
 
-@container release-list (width > 760px)
-  :host
+:host(:not(.flat))
+  display: flex
+  align-items: center
+  width: fit-content
+  border-radius: .45rem
+  overflow: clip
+  background: color-mix(in srgb, currentColor 4%, transparent)
+
+  &.filmography
+    background: color-mix(in srgb, var(--p-surface-800) 85%, transparent)
+
+  &:is(:hover, :focus-within)
+    background: color-mix(in srgb, currentColor 7%, transparent)
+
+  app-distributor-badge
+    padding: 8px 12px
+    width: var(--badge-width)
+    flex-shrink: 0
+
+  .empty
+    padding: 8px 12px
+
+  .tiles
+    @include grid.lines
+    --width: var(--tile-width)
+    --action-gap: 8px
+    --card-inset: 13px
+    width: calc(var(--count) * var(--tile-width))
+
+    // The separator does not consume any of the scan width.
+    box-shadow: -1px 0 var(--grid-line)
+
+  @container release-list (width > 760px)
     --badge-width: clamp(148px, 100cqi - 372px, 178px)
     --tile-width: 186px
 
-  // Keep the first scan and its controls aligned across releases, even after wrapping.
-  :host:has(.tiles)
-    --available: round(down, 100cqi - var(--badge-width), var(--tile-width))
-    width: calc(var(--badge-width) + min(var(--count) * var(--tile-width), var(--available)))
+    // Keep the first scan and its controls aligned across releases, even after wrapping.
+    &:has(.tiles)
+      --available: round(down, 100cqi - var(--badge-width), var(--tile-width))
+      width: calc(var(--badge-width) + min(var(--count) * var(--tile-width), var(--available)))
 
-    // Reserve the same column for releases without a distributor.
-    @container release-column (width >= 496px)
-      app-distributor-badge:empty
-        display: flex
+      // Reserve the same column for releases without a distributor.
+      @container release-column (width >= 496px)
+        app-distributor-badge:empty
+          display: flex
 
-  // Two 112px previews fit beside a 148px badge by reducing only the side padding.
-  @container release-column (496px <= width < 520px)
-    :host
+    // Two 112px previews fit beside a 148px badge by reducing only the side padding.
+    @container release-column (496px <= width < 520px)
       --tile-width: 174px
 
-    .tiles
-      --card-inset: 7px
+      .tiles
+        --card-inset: 7px
 
-  @container release-column (width < 496px)
-    :host(:not(.filmography))
-      @include stacked
-      --badge-width: 0px
-      --tile-width: min(186px, 50cqi)
+    @container release-column (width < 496px)
+      &:not(.filmography)
+        @include stacked
+        --badge-width: 0px
+        --tile-width: min(186px, 50cqi)
 
-  // A film series keeps its compact desktop cells.
-  :host(.filmography)
-    --badge-width: clamp(8.25rem, 16cqi, 9.5rem)
-    --tile-width: 156px
+    // A film series keeps its compact desktop cells.
+    &.filmography
+      --badge-width: clamp(8.25rem, 16cqi, 9.5rem)
+      --tile-width: 156px
+
+      .tiles
+        --card-inset: 7px
+        --action-gap: 5px
+
+  @container release-list (max-width: 760px)
+    --tile-width: min(166px, 50cqi)
+
+    &:not(.multiple) app-distributor-badge
+      flex: 1
+      font-size: 12px
+
+    .empty
+      max-width: 57%
+      margin-inline-start: auto
+      font-size: 12px
 
     .tiles
       --card-inset: 7px
       --action-gap: 5px
+      margin-inline-start: auto
 
-@container release-list (max-width: 760px)
-  :host
-    --tile-width: min(166px, 50cqi)
+    &.multiple
+      @include stacked
 
-  :host(:not(.multiple)) app-distributor-badge
-    flex: 1
-    font-size: 12px
+      .tiles
+        display: flex
+        flex-wrap: wrap
+        justify-content: flex-end
 
-  .empty
-    max-width: 57%
-    margin-inline-start: auto
-    font-size: 12px
+      .slot
+        flex: 0 0 var(--tile-width)
 
-  .tiles
-    --card-inset: 7px
-    --action-gap: 5px
-    margin-inline-start: auto
-
-  :host(.multiple)
-    @include stacked
-
-    .tiles
-      display: flex
-      flex-wrap: wrap
-      justify-content: flex-end
-
-    .slot
-      flex: 0 0 var(--tile-width)
-
-      &:last-child::after
-        left: auto
-        right: 100%
+        &:last-child::after
+          left: auto
+          right: 100%

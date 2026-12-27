@@ -1,7 +1,7 @@
 import { Component, linkedSignal, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { form, FormField } from '@angular/forms/signals';
-import { ConfirmationService } from '@openng/optimus-ui/api';
+import { ConfirmationService, MessageService } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
@@ -10,9 +10,11 @@ import { MultiSelectModule } from '@openng/optimus-ui/multiselect';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { TableModule } from '@openng/optimus-ui/table';
+import { ToggleSwitchModule } from '@openng/optimus-ui/toggleswitch';
 
-import { filmLetters, type FilmQueryDto, type FilmWithReleasesDto, genres } from '@kinowki/shared';
+import { filmLetters, type FilmEditDto, type FilmQueryDto, genres } from '@kinowki/shared';
 import { FilmApiService } from '../../core/api';
+import { apiErrorMessage } from '../../core/errors/api-error';
 import { trackById, ListErrorComponent, listRoute, pagedList, ScrollHeaderDirective } from '../../shared/list';
 import { FilmSummaryComponent } from '../../shared/components/film-summary/film-summary.component';
 import { ReleaseFlyersComponent } from '../../shared/components/flyer-tile/release-flyers.component';
@@ -42,12 +44,14 @@ import { readFilmQuery, writeFilmQuery } from './film-query';
     SelectButtonModule,
     SelectModule,
     TableModule,
+    ToggleSwitchModule,
     VisibleToDirective,
   ],
   providers: [FlyerDialogService, ConfirmationService, DialogService, CatalogDeleteService, FilmDialogService],
 })
 export class FilmsComponent {
   private readonly films = inject(FilmApiService);
+  private readonly messages = inject(MessageService);
   private readonly deletion = inject(CatalogDeleteService);
   private readonly dialog = inject(FilmDialogService);
   private readonly destroyRef = inject(DestroyRef);
@@ -59,7 +63,7 @@ export class FilmsComponent {
   readonly filters = form(
     linkedSignal(() => {
       const query = this.route.query();
-      return { letter: query.letter ?? null, genres: query.genres ?? null };
+      return { letter: query.letter ?? null, genres: query.genres ?? null, withFlyers: !!query.withFlyers };
     })
   );
   readonly filmsPage = pagedList(
@@ -73,11 +77,31 @@ export class FilmsComponent {
     inject(FlyerDialogService).onSaved(this.filmsPage.reload);
   }
 
-  openFilmDialog(item?: FilmWithReleasesDto) {
-    this.dialog.open(item).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(this.filmsPage.reload);
+  openFilmDialog(item?: FilmEditDto) {
+    this.dialog
+      .open(this.route.query().withFlyers ? item?._id : item)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(this.filmsPage.reload);
   }
 
-  deleteFilm(item: FilmWithReleasesDto) {
+  deleteFilm(item: FilmEditDto) {
+    // Deletion requires confirming every release, including those hidden by the filter.
+    if (!this.route.query().withFlyers) return this.confirmDelete(item);
+    this.films
+      .getForEdit(item._id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ data }) => this.confirmDelete(data),
+        error: (error: unknown) =>
+          this.messages.add({
+            severity: 'error',
+            summary: 'Nie udało się pobrać danych filmu',
+            detail: apiErrorMessage(error, 'Spróbuj ponownie.'),
+          }),
+      });
+  }
+
+  private confirmDelete(item: FilmEditDto) {
     this.deletion.confirm({
       header: 'Usuń film',
       message: item.releases.length

@@ -13,12 +13,14 @@ import {
 } from '../catalog-read/catalog-dto';
 import type { CollectionPageRow, FlyerDetailsRow, FlyerEditRow, FlyerPassportRow } from '../catalog-read/catalog.types';
 import { CatalogWrites, type WriteSession } from '../catalog-write/catalog-writes';
+import { refreshFilmFlyerCounts } from '../catalog-write/film-flyer-counts';
 import { FlyerMetadataService } from '../catalog-write/flyer-metadata.service';
 import { atRevision, missingOrChanged } from '../catalog-write/revision';
 import { requireReferences } from '../catalog-write/reference-ids';
-import { DistributorStatsService } from '../distributor/distributor-stats.service';
+import { DistributorStatsService, todayUtc } from '../distributor/distributor-stats.service';
 import { filmSummaryFields } from '../film/film-dto';
 import { FlyerSizeService } from '../flyer-size/flyer-size.service';
+import { Release } from '../release/release.schema';
 import { Tag } from '../tag/tag.schema';
 import { flyerStatuses } from '../user-flyer/flyer-statuses';
 import { UserFlyer } from '../user-flyer/user-flyer.schema';
@@ -72,12 +74,31 @@ export class FlyerService {
   constructor(
     @InjectModel(Flyer.name) private readonly model: Model<Flyer>,
     @InjectModel(UserFlyer.name) private readonly statuses: Model<UserFlyer>,
+    @InjectModel(Release.name) private readonly releases: Model<Release>,
     @InjectModel(Tag.name) private readonly tags: Model<Tag>,
     private readonly sizes: FlyerSizeService,
     private readonly stats: DistributorStatsService,
     private readonly metadata: FlyerMetadataService,
     private readonly writes: CatalogWrites
   ) {}
+
+  private async refreshStats(releaseIds: readonly (string | Types.ObjectId)[], session: WriteSession) {
+    if (!releaseIds.length) return;
+    const releases = await this.releases
+      .find({ _id: { $in: releaseIds } }, { film: 1, distributors: 1, date: 1 })
+      .setOptions({ session })
+      .lean()
+      .exec();
+    await refreshFilmFlyerCounts(
+      this.model.db,
+      releases.map((row) => row.film),
+      session
+    );
+    // Future releases contribute to film counts immediately, but not to distributor percentages.
+    const today = todayUtc();
+    const distributors = releases.flatMap((row) => (row.date < today ? row.distributors : []));
+    await this.stats.refresh(distributors, session, today);
+  }
 
   async get(id: string) {
     const row = await this.model
@@ -119,7 +140,7 @@ export class FlyerService {
       const metadata = await this.metadata.forNewFlyer(input, session);
       const firstScanAt = hasScan(input.images) ? new Date() : undefined;
       const saved = await new this.model({ ...input, ...metadata, firstScanAt }).save({ session });
-      await this.stats.forFlyer(saved.releases, session);
+      await this.refreshStats(saved.releases, session);
       return toStoredFlyer(saved.toObject());
     });
   }
@@ -140,7 +161,7 @@ export class FlyerService {
         .exec();
       if (!saved) return missingOrChanged(this.model, id, session);
       await this.metadata.syncNames([update], session);
-      await this.stats.forFlyer(update.changedReleases, session);
+      await this.refreshStats(update.changedReleases, session);
       return toStoredFlyer(saved);
     });
   }
@@ -150,7 +171,7 @@ export class FlyerService {
       const deleted = await this.model.findOneAndDelete(atRevision(id, revision), { session }).lean().exec();
       if (!deleted) return missingOrChanged(this.model, id, session);
       await this.statuses.deleteMany({ flyer: id }, { session }).exec();
-      await this.stats.forFlyer(deleted.releases, session);
+      await this.refreshStats(deleted.releases, session);
       return toStoredFlyer(deleted);
     });
   }

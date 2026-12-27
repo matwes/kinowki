@@ -2,6 +2,7 @@
   <div class="alphabet-header">
     <p-selectbutton
       id="select-button-letter"
+      fluid
       [options]="letters"
       [formField]="filters.letter"
       (onChange)="route.filter({ letter: $event.value })" />
@@ -28,7 +29,10 @@
       <tr>
         <th>
           <div class="filters">
+            <h1>Filmy</h1>
             <p-select
+              ariaLabel="Pierwsza litera"
+              appendTo="body"
               id="select-letter"
               styleClass="w-6rem"
               [showClear]="true"
@@ -41,6 +45,7 @@
               pInputText
               class="title-filter"
               type="text"
+              aria-label="Tytuł filmu"
               placeholder="Szukaj wg tytułu..."
               maxlength="250"
               #search
@@ -48,15 +53,24 @@
               (input)="route.search({ title: search.value })" />
             <p-multiselect
               #multiSelect
+              ariaLabel="Gatunki"
+              appendTo="body"
               [maxSelectedLabels]="null"
               [attr.title]="multiSelect.modelValue()?.length ? multiSelect.label() : null"
               class="genre-filter"
               fluid
               [options]="genres"
-              placeholder="Szukaj wg gatunku..."
+              placeholder="Gatunki"
               [showClear]="true"
               [formField]="filters.genres"
               (onChange)="route.filter({ genres: $event.value })" />
+            <div class="with-flyers">
+              <p-toggleswitch
+                inputId="withFlyers"
+                [formField]="filters.withFlyers"
+                (onChange)="route.filter({ withFlyers: $event.checked ? '1' : undefined })" />
+              <label for="withFlyers">Tylko z ulotkami</label>
+            </div>
             <p-button
               *appVisibleTo="'admin'"
               class="add"
@@ -73,16 +87,22 @@
         <tr>
           <td><app-list-error [message]="error" (retry)="filmsPage.reload()" /></td>
         </tr>
+      } @else if (!filmsPage.state().loading) {
+        <tr>
+          <td class="empty">Nie znaleziono filmów spełniających wybrane kryteria.</td>
+        </tr>
       }
     </ng-template>
     <ng-template #body let-film>
-      <tr class="table-row" [class.no-flyer]="!film.flyerCount">
+      <tr class="table-row">
         <td>
           <div class="film-row">
-            <app-film-summary [film]="film" />
+            <app-film-summary layout="list" [film]="film" />
             <div class="releases" role="group" aria-label="Premiery">
               @for (release of film.releases; track release._id) {
                 <app-release-flyers [release]="release" details="film" (statusChanged)="filmsPage.saved($event)" />
+              } @empty {
+                <span class="empty">Brak premier</span>
               }
             </div>
             <div class="admin" *appVisibleTo="'admin'">

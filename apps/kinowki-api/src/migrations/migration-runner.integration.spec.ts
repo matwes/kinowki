@@ -11,6 +11,7 @@ import { MigrationRunner } from './migration-runner.service';
 import { seedFlyerSizes } from './versions/003-flyer-sizes';
 import { seedExchangeActivity } from './versions/004-exchange-activity';
 import { seedFirstScan } from './versions/006-first-scan';
+import { seedFilmFlyerCounts } from './versions/007-film-flyer-counts';
 
 integration('Versioned migrations (MongoDB)', () => {
   const db = createConnection();
@@ -57,7 +58,7 @@ integration('Versioned migrations (MongoDB)', () => {
     );
     const before = await history().find().sort({ _id: 1 }).toArray();
     expect(before.map((entry) => entry._id)).toEqual(
-      expect.arrayContaining([seedFlyerSizes.id, seedExchangeActivity.id, seedFirstScan.id])
+      expect.arrayContaining([seedFlyerSizes.id, seedExchangeActivity.id, seedFirstScan.id, seedFilmFlyerCounts.id])
     );
     expect(await db.collection('userflyers').indexes()).toContainEqual(
       expect.objectContaining({ key: { user: 1, activityAt: -1 } })
@@ -66,6 +67,34 @@ integration('Versioned migrations (MongoDB)', () => {
       expect(entry).toMatchObject({ completedAt: expect.any(Date), durationMs: expect.any(Number) });
     await secondRunner.onModuleInit();
     expect(await history().find().sort({ _id: 1 }).toArray()).toEqual(before);
+  });
+
+  it('rebuilds counts across batches, including empty films and repeated references, on retry', async () => {
+    const database = mongoDatabase(db);
+    const films = database.collection('films');
+    const { insertedIds: ids } = await films.insertMany(
+      Array.from({ length: 501 }, (_, i) => ({ title: 'Test ' + i, revision: 3, flyerCount: 99 }))
+    );
+    const releases = database.collection('releases');
+    const { insertedIds: dates } = await releases.insertMany([
+      { film: ids[0] },
+      { film: ids[0] },
+      { film: ids[1] },
+      { film: ids[500] },
+    ]);
+    const flyers = database.collection('flyers');
+    await flyers.insertMany([{ releases: [dates[0], dates[0], dates[1], dates[3]] }, { releases: [dates[0]] }]);
+    await seedFilmFlyerCounts.run(db);
+    await seedFilmFlyerCounts.run(db);
+    expect(await films.findOne({ _id: ids[0] })).toMatchObject({ flyerCount: 3, revision: 3 });
+    expect(await films.findOne({ _id: ids[500] })).toMatchObject({ flyerCount: 1, revision: 3 });
+    expect(await films.countDocuments({ flyerCount: 0 })).toBe(499);
+    expect(await films.indexes()).toContainEqual(
+      expect.objectContaining({
+        key: { title: 1, _id: 1, flyerCount: 1 },
+        partialFilterExpression: { flyerCount: { $gt: 0 } },
+      })
+    );
   });
 
   it('dates only scanned flyers, preserves previously recorded dates and retires the highlight index on retry', async () => {

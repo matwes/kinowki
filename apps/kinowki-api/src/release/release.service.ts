@@ -117,7 +117,14 @@ export class ReleaseService {
           { $lookup: { from: 'films', localField: 'film', foreignField: '_id', as: 'film' } },
           { $set: { film: { $ifNull: [{ $first: '$film' }, null] } } },
           {
-            $unset: ['film.description', 'film.firstLetter', 'film.group', 'film.__v', 'film.revision'],
+            $unset: [
+              'film.description',
+              'film.firstLetter',
+              'film.flyerCount',
+              'film.group',
+              'film.__v',
+              'film.revision',
+            ],
           },
         ];
     const pipeline: PipelineStage[] = [

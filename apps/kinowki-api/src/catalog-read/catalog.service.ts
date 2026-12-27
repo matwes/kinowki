@@ -2,14 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type Model, Types } from 'mongoose';
 
-import type {
-  CatalogFilmDto,
-  FilmWithReleasesDto,
-  SmallFlyerDto,
-  ReleaseDto,
-  ReleaseWithFlyersDto,
-} from '@kinowki/shared';
+import type { FilmWithReleasesDto, SmallFlyerDto, ReleaseDto, ReleaseWithFlyersDto } from '@kinowki/shared';
 
+import type { ListedFilm } from '../film/film-dto';
 import { catalogFields } from '../flyer/catalog-fields';
 import { Flyer } from '../flyer/flyer.schema';
 import { FlyerSizeDirectory } from '../flyer-size/flyer-size-directory';
@@ -72,19 +67,17 @@ export class CatalogService {
     }));
   }
 
-  async withReleases(films: CatalogFilmDto[], userId?: string): Promise<FilmWithReleasesDto[]> {
+  async withReleases(films: ListedFilm[], userId?: string, onlyWithFlyers = false): Promise<FilmWithReleasesDto[]> {
     if (!films.length) return [];
     const releases = await this.releasesForFilms(films.map((film) => film._id));
     const byFilm = new Map<string, ReleaseWithFlyersDto<string>[]>();
     for (const release of await this.withFlyers(releases, userId)) {
+      if (onlyWithFlyers && !release.flyers.length) continue;
       const group = byFilm.get(release.film) ?? [];
       group.push(release);
       byFilm.set(release.film, group);
     }
-    return films.map((film) => {
-      const releases = byFilm.get(film._id) ?? [];
-      return { ...film, releases, flyerCount: releases.reduce((count, release) => count + release.flyers.length, 0) };
-    });
+    return films.map((film) => ({ ...film, releases: byFilm.get(film._id) ?? [] }));
   }
 
   async withFlyers<TFilm>(releases: ReleaseDto<TFilm>[], userId?: string): Promise<ReleaseWithFlyersDto<TFilm>[]> {

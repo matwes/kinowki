@@ -11,12 +11,19 @@ export function readFilmQuery(params: QueryParams): FilmQueryDto {
   return {
     first: offset(params.get('p')),
     rows: 20,
+    withFlyers: params.get('ulotki') === '1' ? '1' : undefined,
     title: searchText(params.get('tytul')),
     letter: letter && filmLetters.includes(letter) ? letter : undefined,
     genres: genres?.length ? [...new Set(genres)] : undefined,
   };
 }
 
-export function writeFilmQuery({ first, title, letter, genres }: FilmQueryDto) {
-  return { p: first, tytul: title || undefined, l: letter, gatunek: genres?.join(',') || undefined };
+export function writeFilmQuery({ first, title, letter, genres, withFlyers }: FilmQueryDto) {
+  return {
+    p: first,
+    ulotki: withFlyers,
+    tytul: title || undefined,
+    l: letter,
+    gatunek: genres?.join(',') || undefined,
+  };
 }

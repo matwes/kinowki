@@ -2,7 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model, PipelineStage } from 'mongoose';
 
-import type { CatalogAuditQueryDto, CatalogIssueDto, PageDto, PageParams } from '@kinowki/shared';
+import {
+  stickerType,
+  type CatalogAuditQueryDto,
+  type CatalogIssueDto,
+  type PageDto,
+  type PageParams,
+} from '@kinowki/shared';
 import { Distributor } from '../distributor/distributor.schema';
 import { Film } from '../film/film.schema';
 import { scan } from '../flyer/scan';
@@ -10,6 +16,22 @@ import { Flyer } from '../flyer/flyer.schema';
 import { pageFacet } from '../utils/page-facet';
 
 const flyerFields = { kind: { $literal: 'flyer' }, name: '$sortName', date: '$sortDate' };
+
+// A recorded 'blank' confirms an unprinted side, unlike a missing or empty path.
+const recordedSides = {
+  $filter: {
+    input: { $ifNull: ['$images', []] },
+    as: 'side',
+    cond: { $and: [{ $eq: [{ $type: '$$side.original' }, 'string'] }, { $ne: ['$$side.original', ''] }] },
+    limit: 2,
+  },
+};
+
+const incompleteScans = {
+  $expr: {
+    $lt: [{ $size: recordedSides }, { $cond: [{ $eq: ['$type', stickerType] }, 1, 2] }],
+  },
+};
 
 // Match actual file paths. A blank side or two references on the same flyer are not duplicates.
 function sharedScans(): PipelineStage[] {
@@ -112,7 +134,7 @@ export class CatalogAuditService {
       case 'scans':
       case 'size':
         return page(this.flyers, query, [
-          { $match: check === 'size' ? { size: null } : { images: { $not: { $elemMatch: { original: scan } } } } },
+          { $match: check === 'size' ? { size: null } : incompleteScans },
           { $sort: { sortDate: -1, _id: 1 } },
           { $project: flyerFields },
         ]);

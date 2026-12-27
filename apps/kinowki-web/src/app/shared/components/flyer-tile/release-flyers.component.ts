@@ -11,6 +11,7 @@ import { FlyerTileComponent } from './flyer-tile.component';
   imports: [DistributorBadgeComponent, FlyerTileComponent, FlyerProbabilityComponent],
   host: {
     '[style.--count]': 'release().flyers.length',
+    '[class.flat]': "details() === 'film'",
     '[class.filmography]': "details() === 'filmography'",
     '[class.multiple]': 'release().flyers.length > 1',
   },

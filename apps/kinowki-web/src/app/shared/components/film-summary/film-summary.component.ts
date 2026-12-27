@@ -8,6 +8,7 @@ import { FilmAttributesComponent } from './film-attributes.component';
   selector: 'app-film-summary',
   styleUrl: './film-summary.component.sass',
   host: {
+    '[class.list]': "layout() === 'list'",
     '[class.row]': "layout() === 'row'",
     '[class.filmography]': "layout() === 'filmography'",
     '[class.passport]': "layout() === 'passport'",
@@ -48,6 +49,6 @@ import { FilmAttributesComponent } from './film-attributes.component';
 })
 export class FilmSummaryComponent {
   readonly film = input.required<FilmSummaryDto | null>();
-  readonly layout = input<'row' | 'passport' | 'filmography'>('row');
+  readonly layout = input<'row' | 'list' | 'passport' | 'filmography'>('row');
   readonly replaceUrl = input(false);
 }

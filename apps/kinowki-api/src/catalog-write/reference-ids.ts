@@ -22,7 +22,7 @@ export function sameIds(a: Types.ObjectId[], b: string[]) {
   return a.length === b.length && a.every((value, index) => value.equals(b[index]));
 }
 
-// Order affects presentation, but only membership affects distributor statistics.
+// Order affects presentation, but only membership affects film and distributor statistics.
 export function changedIds(before: readonly Types.ObjectId[], after: readonly (string | Types.ObjectId)[]) {
   const previous = new Set(before.map(String));
   const next = new Set(after.map((id) => String(id).toLowerCase()));

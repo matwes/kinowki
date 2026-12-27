@@ -121,6 +121,33 @@ test('editing a film and removing a release uses a single versioned write', asyn
   expect(api.calls('GET /film-group')).toHaveLength(1);
 });
 
+test('filtered films retain all releases for editing and deletion', async ({ api, page }) => {
+  const filmUrl = '/film/' + film._id;
+  const visible = { ...film, releases: film.releases.slice(0, 1) };
+  const editor = { json: { data: film } };
+  api.respond('GET /film', { json: { data: [visible], totalRecords: 1 } }, { json: { data: [], totalRecords: 0 } });
+  api.respond('GET ' + filmUrl + '/edit', editor, editor);
+  api.respond('DELETE ' + filmUrl, { json: { data: film } });
+  await page.goto('/filmy?ulotki=1');
+  const row = page.locator('tr.table-row');
+  await expect(row.locator('app-release-flyers')).toHaveCount(1);
+  expect(api.calls('GET ' + filmUrl + '/edit')).toHaveLength(0);
+  await row.hover();
+  await row.locator('.pi-pencil').click();
+  const dialog = page.locator('app-film-dialog');
+  await expect(dialog.locator('#release-date-1 input')).toHaveValue('02.12.2026');
+  await dialog.getByRole('button', { name: 'Anuluj' }).click();
+  await row.hover();
+  await row.locator('.pi-trash').click();
+  await expect(page.locator('.p-confirmdialog-message')).toContainText('Liczba premier do usunięcia wynosi 2');
+  await page.locator('.p-confirmdialog-accept-button').click();
+  await expect(row).toHaveCount(0);
+  expect(api.calls('DELETE ' + filmUrl)[0].postDataJSON()).toEqual({
+    revision: film.revision,
+    releaseIds: film.releases.map((release) => release._id),
+  });
+});
+
 test('calendar edits the whole film and refreshes all its releases in the selected month', async ({ api, page }) => {
   const filmUrl = '/film/' + film._id;
   const older = { ...film.releases[0], _id: '8'.repeat(24), date: '2021-06-10' };

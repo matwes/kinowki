@@ -2,27 +2,27 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type FilterQuery, type Model, type PipelineStage, Types } from 'mongoose';
 
-import type {
-  CatalogFilmDto,
-  FilmEditDto,
-  FilmQueryDto,
-  PageDto,
-  PageParams,
-  SaveFilmDto,
-  UpdateFilmDto,
-} from '@kinowki/shared';
+import type { FilmEditDto, FilmQueryDto, PageDto, PageParams, SaveFilmDto, UpdateFilmDto } from '@kinowki/shared';
 
 import { CatalogService } from '../catalog-read/catalog.service';
 import { FilmEditorService } from '../catalog-write/film-editor.service';
 import { pageFacet } from '../utils/page-facet';
 import { getRegex } from '../utils/regex';
 import { Film } from './film.schema';
-import { type CatalogFilmRow, filmSummaryFields, toCatalogFilm, toFilmDto } from './film-dto';
+import {
+  type CatalogFilmRow,
+  type ListedFilm,
+  filmSummaryFields,
+  toCatalogFilm,
+  toListedFilm,
+  toFilmDto,
+} from './film-dto';
 
 const fields = {
   ...filmSummaryFields,
   revision: 1,
   firstLetter: 1,
+  flyerCount: 1,
   group: 1,
 } as const satisfies Record<keyof CatalogFilmRow, 1>;
 const collation = { locale: 'pl', strength: 1 };
@@ -64,24 +64,25 @@ export class FilmService {
     return this.editor.deleteFilm(id, revision, releaseIds);
   }
 
-  async getPage({ title, genres, letter, ...params }: FilmQueryDto, userId?: string) {
+  async getPage({ title, genres, letter, withFlyers, ...params }: FilmQueryDto, userId?: string) {
     const pattern = title && getRegex(title);
     const filters: FilterQuery<Film> = {
+      ...(withFlyers ? { flyerCount: { $gt: 0 } } : {}),
       ...(letter ? { firstLetter: letter.toUpperCase() } : {}),
       ...(pattern ? { $or: [{ title: pattern }, { originalTitle: pattern }] } : {}),
       ...(genres ? { genres: { $all: genres } } : {}),
     };
     const { data, totalRecords } = await this.page(params, filters);
-    return { data: await this.catalog.withReleases(data, userId), totalRecords };
+    return { data: await this.catalog.withReleases(data, userId, !!withFlyers), totalRecords };
   }
 
-  private async page({ first, rows }: PageParams, filters: FilterQuery<Film>): Promise<PageDto<CatalogFilmDto>> {
+  private async page({ first, rows }: PageParams, filters: FilterQuery<Film>): Promise<PageDto<ListedFilm>> {
     const page: PipelineStage.FacetPipelineStage[] = [
       { $sort: { title: 1, _id: 1 } },
       { $skip: first },
       { $limit: rows },
     ];
-    // Share the expensive text scan. For indexed lists, keep sorting and pagination before the facet.
+    // Share the text scan across the page and count. For indexed lists, keep sorting and pagination before the facet.
     const stages: PipelineStage[] = filters.$or
       ? pageFacet([...page, { $project: fields }])
       : [
@@ -100,7 +101,7 @@ export class FilmService {
       .aggregate<PageDto<CatalogFilmRow>>([{ $match: filters }, ...stages])
       .collation(collation)
       .exec();
-    return { ...result, data: result.data.map(toCatalogFilm) };
+    return { ...result, data: result.data.map(toListedFilm) };
   }
 
   async filmWithGroupName(id: string) {
@@ -112,7 +113,7 @@ export class FilmService {
       ])
       .exec();
     if (!row) throw new NotFoundException(`film #${id} not found`);
-    return { film: toCatalogFilm(row), groupName: row.groupName };
+    return { film: toListedFilm(row), groupName: row.groupName };
   }
 
   async forGroup(id: string) {
@@ -122,6 +123,6 @@ export class FilmService {
       .collation(collation)
       .lean<CatalogFilmRow[]>()
       .exec();
-    return films.map(toCatalogFilm);
+    return films.map(toListedFilm);
   }
 }

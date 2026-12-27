@@ -30,6 +30,12 @@ export function toCatalogFilm(row: CatalogFilmRow): CatalogFilmDto {
   };
 }
 
+export type ListedFilm = CatalogFilmDto & Pick<Film, 'flyerCount'>;
+
+export function toListedFilm(row: CatalogFilmRow): ListedFilm {
+  return { ...toCatalogFilm(row), flyerCount: row.flyerCount };
+}
+
 export function toFilmDto(row: Film & { _id: Types.ObjectId }): FilmDto {
   return { ...toCatalogFilm(row), description: row.description };
 }

@@ -6,6 +6,9 @@ export class Film {
   @Prop({ type: Number, default: 0 })
   revision?: number;
 
+  @Prop({ type: Number, default: 0, min: 0 })
+  flyerCount!: number;
+
   @Prop({ required: true })
   title!: string;
 
@@ -41,4 +44,8 @@ export const FilmSchema = SchemaFactory.createForClass(Film)
   .index({ imdb: 1 }, { unique: true, partialFilterExpression: { imdb: { $type: 'number' } } })
   .index({ filmweb: 1 }, { unique: true, partialFilterExpression: { filmweb: { $type: 'number' } } })
   .index({ title: 1, _id: 1 }, { collation: { locale: 'pl', strength: 1 } })
+  .index(
+    { title: 1, _id: 1, flyerCount: 1 },
+    { collation: { locale: 'pl', strength: 1 }, partialFilterExpression: { flyerCount: { $gt: 0 } } }
+  )
   .index({ title: 1 }, { unique: false, collation: { locale: 'pl', strength: 1 } });

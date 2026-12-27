@@ -73,6 +73,7 @@ The API runs pending migrations in order before accepting requests. MongoDB stor
 - `004-exchange-activity` initializes timestamps for existing statuses and indexes the latest activity per collector. See [Live exchange](#live-exchange).
 - `005-filmweb-index` indexes numeric Filmweb IDs and enforces uniqueness.
 - `006-first-scan` sets `firstScanAt` on flyers with scans using `createdAt` or the ObjectId timestamp for older imports. It indexes the new field and removes the obsolete `highlight` field and index. Deploy the API and web client together and refresh open editor tabs.
+- `007-film-flyer-counts` stores the sum of flyer counts across each film’s releases and creates a partial index for the alphabetical list of films with flyers. Stop older API instances before startup so they cannot change links during or after the backfill. Future releases and flyers without scans count. Updating these totals does not change film revisions.
 
 For subsequent data or index changes, add a new idempotent migration in `apps/kinowki-api/src/migrations/versions` and append it to the runner. Do not edit completed versions to apply new changes. Automatic index creation and startup index synchronization are disabled. Keep schema declarations in sync with new migrations.
 

@@ -48,17 +48,6 @@ export class DistributorStatsService {
     @InjectModel(Distributor.name) private readonly distributors: Model<Distributor>
   ) {}
 
-  async forFlyer(releaseIds: readonly Id[], session: WriteSession) {
-    if (!releaseIds.length) return;
-    const today = todayUtc();
-    // Future releases cannot affect either percentage until the daily rollover.
-    const ids = await this.releases
-      .distinct('distributors', { _id: { $in: releaseIds }, date: { $lt: today } })
-      .setOptions({ session })
-      .exec();
-    await this.refresh(ids, session, today);
-  }
-
   async rollover(before: string | undefined, today: string, session: WriteSession) {
     // ISO dates with an unknown day (YYYY-MM-00) become past on the first of that month.
     const ids = before

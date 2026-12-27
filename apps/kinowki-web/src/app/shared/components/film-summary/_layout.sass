@@ -18,8 +18,9 @@
       &.multiple
         flex-basis: 100%
 
-@mixin rows
-  @include releases
+@mixin rows($list: false)
+  @if not $list
+    @include releases
 
   @media (max-width: 480px)
     .card
@@ -36,8 +37,11 @@
 
   .film-row
     display: grid
-    // Keep room for the badge and two compact tiles when admin actions are present.
-    grid-template-columns: 4rem minmax(0, clamp(15rem, 34%, 25rem)) minmax(496px, 1fr)
+    @if $list
+      grid-template-columns: 29% minmax(0, 1fr)
+    @else
+      // Keep room for the badge and two compact tiles when admin actions are present.
+      grid-template-columns: 4rem minmax(0, clamp(15rem, 34%, 25rem)) minmax(496px, 1fr)
     gap: 1rem
     align-items: center
 
@@ -51,8 +55,9 @@
       opacity: 0
 
   @container release-list (max-width: 960px)
-    .film-row
-      grid-template-columns: clamp(15rem, 34%, 25rem) minmax(0, 1fr)
+    @if not $list
+      .film-row
+        grid-template-columns: clamp(15rem, 34%, 25rem) minmax(0, 1fr)
 
     .admin
       flex-direction: column

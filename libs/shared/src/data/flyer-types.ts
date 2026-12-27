@@ -1,3 +1,5 @@
+export const stickerType = 10;
+
 export const flyerTypes = [
   { value: 1, label: 'miękka' },
   { value: 2, label: 'sztywna' },
@@ -8,7 +10,7 @@ export const flyerTypes = [
   { value: 7, label: 'zszywana' },
   { value: 8, label: 'plan lekcji' },
   { value: 9, label: 'tatuaż' },
-  { value: 10, label: 'naklejka' },
+  { value: stickerType, label: 'naklejka' },
   { value: 11, label: 'wizytówka' },
   { value: 12, label: 'zawieszka' },
   { value: 13, label: 'kalendarzyk' },
