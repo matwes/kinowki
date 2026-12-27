@@ -57,11 +57,11 @@ for (const width of [1920, 1024, 375]) {
   });
 }
 
-test('calendar keeps the year at heading size', async ({ page }) => {
+test('calendar groups the month selector, weekly shortcuts and flyer filter', async ({ page }) => {
   await page.goto('/premiery?r=2026&m=12');
   const year = page.locator('#release-year .p-select-label');
   await expect(year).toHaveText('2026');
-  await expect(year).toHaveCSS('font-size', '32px');
+  await expect(page.locator('.releases-header nav button')).toHaveText('1–6');
   await fixSnapshotFont(page);
   await expect(page.locator('.releases-header')).toHaveScreenshot('calendar.png', { maxDiffPixelRatio: 0.005 });
 });
@@ -351,7 +351,9 @@ for (const { url, path, row, header } of [
     await page.setViewportSize({ width: 390, height: 700 });
     await page.goto(url);
     const toolbar = page.locator(header);
-    const viewport = page.locator('.p-datatable-table-container:visible, .p-dataview-content:visible');
+    const viewport = page.locator(
+      '[data-list-viewport]:visible, .p-datatable-table-container:visible, .p-dataview-content:visible'
+    );
     await expect(toolbar).toBeInViewport({ ratio: 0.99 });
     await expect(viewport.locator('.table-row, app-large-flyer, .flyers-grid .slot')).toHaveCount(data.length);
     await viewport.evaluate((el) => (el.scrollTop = 240));

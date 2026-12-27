@@ -11,7 +11,9 @@ export class ScrollHeaderDirective {
     const root = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const destroy = inject(DestroyRef);
     afterNextRender(() => {
-      const viewport = root.querySelector<HTMLElement>('.p-datatable-table-container, .p-dataview-content') ?? root;
+      const viewport =
+        root.querySelector<HTMLElement>('[data-list-viewport], .p-datatable-table-container, .p-dataview-content') ??
+        root;
       const header = root.querySelector<HTMLElement>(
         '.list-toolbar, .collection-header, .p-dataview-header, .p-datatable-header, .p-datatable-thead'
       );
@@ -26,6 +28,7 @@ export class ScrollHeaderDirective {
         previous = Math.max(0, viewport.scrollTop);
         this.offset.set(0);
       };
+      const headerHeight = () => Math.ceil(header.getBoundingClientRect().height);
       const scroll = () => {
         if (!mobile.matches) return;
         const max = viewport.scrollHeight - viewport.clientHeight;
@@ -40,7 +43,7 @@ export class ScrollHeaderDirective {
         if (top <= previous) return reveal();
         previous = top;
         if (this.offset()) return;
-        const height = header.offsetHeight;
+        const height = headerHeight();
         // An external toolbar must leave enough scroll range to reveal it again.
         if (top >= height && (sticky || max > height)) this.offset.set(-height);
       };
@@ -50,7 +53,7 @@ export class ScrollHeaderDirective {
       mobile.addEventListener('change', reveal, options);
       // Rotation can reflow filters without leaving the mobile breakpoint.
       const resize = new ResizeObserver(() => {
-        if (this.offset() && header.offsetHeight !== -this.offset()) reveal();
+        if (this.offset() && headerHeight() !== -this.offset()) reveal();
       });
       resize.observe(header);
       destroy.onDestroy(() => {

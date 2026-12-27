@@ -19,7 +19,14 @@
         flex-basis: 100%
 
 @mixin rows($list: false)
-  @if not $list
+  @if $list
+    .releases
+      container: release-column / inline-size
+
+    @container release-list (max-width: 760px)
+      .releases
+        grid-column: 1 / -1
+  @else
     @include releases
 
   @media (max-width: 480px)

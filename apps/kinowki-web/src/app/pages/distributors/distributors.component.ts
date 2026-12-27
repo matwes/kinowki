@@ -14,6 +14,7 @@ import {
   recentReleaseLimit,
   type ReleaseQueryDto,
 } from '@kinowki/shared';
+import { releaseLabels } from '../../shared/utils/catalog-labels';
 import { DistributorApiService } from '../../core/api';
 import { DistributorLogoComponent } from '../../shared/components/distributor-logo.component';
 import { FlyerProbabilityComponent } from '../../shared/components/probability-badge';
@@ -60,7 +61,7 @@ export class DistributorsComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly trackById = trackById;
-  readonly releaseCountLabels = { one: '# premiera', few: '# premiery', other: '# premier' };
+  readonly releaseCountLabels = releaseLabels;
   readonly recentReleaseLimit = recentReleaseLimit;
   readonly route = listRoute(readDistributorQuery, writeDistributorQuery);
   readonly selection = computed(() => {

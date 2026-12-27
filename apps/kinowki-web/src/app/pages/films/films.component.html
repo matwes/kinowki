@@ -64,13 +64,9 @@
               [showClear]="true"
               [formField]="filters.genres"
               (onChange)="route.filter({ genres: $event.value })" />
-            <div class="with-flyers">
-              <p-toggleswitch
-                inputId="withFlyers"
-                [formField]="filters.withFlyers"
-                (onChange)="route.filter({ withFlyers: $event.checked ? '1' : undefined })" />
-              <label for="withFlyers">Tylko z ulotkami</label>
-            </div>
+            <app-flyer-filter
+              [checked]="!!route.query().withFlyers"
+              (checkedChange)="route.filter({ withFlyers: $event ? '1' : undefined })" />
             <p-button
               *appVisibleTo="'admin'"
               class="add"
@@ -100,7 +96,12 @@
             <app-film-summary layout="list" [film]="film" />
             <div class="releases" role="group" aria-label="Premiery">
               @for (release of film.releases; track release._id) {
-                <app-release-flyers [release]="release" details="film" (statusChanged)="filmsPage.saved($event)" />
+                <app-release-flyers
+                  [release]="release"
+                  details="film"
+                  layout="list"
+                  [previewLimit]="3"
+                  (statusChanged)="filmsPage.saved($event)" />
               } @empty {
                 <span class="empty">Brak premier</span>
               }

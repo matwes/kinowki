@@ -1,51 +1,223 @@
 @use '../../shared/components/film-summary/layout'
 
-@include layout.rows
+@include layout.rows($list: true)
 
-:host ::ng-deep
-  #release-year
-    background: inherit
-
-    .p-select-label
-      padding: 0
-      font-size: inherit
-
-  .p-selectbutton
-    flex-wrap: wrap
-    justify-content: center
-
-.group-header
-  color: var(--p-text-muted-color)
-  letter-spacing: 1px
-  text-transform: uppercase
-  margin-left: 0.5rem
-  font-size: 1.125rem
-
-.releases-header
+.releases-header, .month-picker, h1, nav
   display: flex
   align-items: center
+
+.releases-header
+  gap: .75rem 1rem
+  flex-wrap: wrap
+  padding: 0 .25rem .875rem
+  justify-content: space-between
+
+h1, h2
+  margin: 0
+
+h1
+  font-size: 1.5rem
+
+:host ::ng-deep .month-picker
+  .p-select
+    border: none
+    box-shadow: none
+    background: transparent
+
+    &:hover
+      background: var(--p-surface-800)
+
+  .p-select-label
+    padding: .325rem 0 .325rem .5rem
+    font-size: inherit
+    font-weight: 700
+
+  .p-select-dropdown
+    width: 1.75rem
+
+.stats
+  color: var(--p-text-muted-color)
+  font-size: 13px
+  font-weight: 400
+  white-space: nowrap
+
+nav
+  gap: .375rem
   justify-content: center
   flex-wrap: wrap
-  color: var(--p-content-color)
+
+  button
+    font: inherit
+    font-size: 13px
+    font-weight: 600
+    color: var(--p-surface-300)
+    padding: .5rem .75rem
+    background: var(--p-surface-900)
+    border: 1px solid var(--p-surface-800)
+    border-radius: .375rem
+    cursor: pointer
+    min-height: 36px
+
+    &:hover, &:focus-visible
+      color: var(--p-primary-color)
+      border-color: currentColor
+
+.calendar
+  container: release-list / inline-size
+  --heading: 44px
+  overflow-y: auto
+  overflow-anchor: none
+  scroll-padding-top: var(--heading)
+  min-height: 0
+  flex: 1
+
+section
+  scroll-margin-top: calc(-1 * var(--heading))
+
+  & + &
+    margin-top: .875rem
+
+h2
+  position: sticky
+  top: 0
+  z-index: 2
+
+.week-heading
+  display: flex
+  align-items: center
+  gap: .75rem
+  height: var(--heading)
+  padding-inline: .875rem
+  width: 100%
+  font: inherit
+  font-size: 16px
+  color: var(--p-text-color)
+  background: linear-gradient(100deg, #1d302d, #202125 48%)
   border: none
-  padding: 0 0.5rem 0.75rem
-  gap: 1rem
+  border-block: 1px solid var(--p-surface-700)
+  cursor: pointer
 
-@media (max-width: 360px)
+  &::before
+    content: ''
+    background: var(--p-primary-color)
+    width: 3px
+    height: 17px
+    border-radius: 2px
+
+  .stats
+    margin-left: auto
+    color: var(--p-surface-300)
+
+  i
+    color: var(--p-text-muted-color)
+
+  &:hover i, &:focus-visible i
+    color: var(--p-primary-color)
+
+  &:focus-visible
+    outline-offset: -2px
+
+.day
+  display: grid
+  grid-template-columns: 4rem minmax(0, 1fr)
+
+  & + &
+    border-top: 1px solid var(--p-surface-600)
+
+time
+  display: grid
+  justify-items: center
+  gap: 3px
+  align-self: start
+  position: sticky
+  top: var(--heading)
+  padding-top: 1rem
+  font-weight: bold
+  font-size: 20px
+  color: var(--p-surface-300)
+
+  small
+    font-size: 11px
+    text-transform: uppercase
+    letter-spacing: .5px
+
+  &.friday
+    color: var(--p-primary-color)
+
+.day-films
+  grid-column: 2
+
+.table-row
+  padding: .5rem .625rem
+
+  &:hover
+    background: #ffffff06
+
+  & + &
+    border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent)
+
+.empty
+  text-align: center
+  color: var(--p-text-muted-color)
+  padding-block: 2rem
+
+@media (max-width: 1030px)
   .releases-header
-    gap: .25rem
-    padding-inline: 0
+    row-gap: .5rem
 
-@media (max-width: 1399px)
-  #select-button-month
-    display: none
+  nav
+    order: 1
+    width: 100%
 
-  #select-month
-    display: flex
+@media (max-width: 760px)
+  .day
+    grid-template-columns: 3rem minmax(0, 1fr)
 
-@media (min-width: 1400px)
-  #select-button-month
-    display: flex
+  time
+    font-size: 17px
 
-  #select-month
-    display: none
+    small
+      font-size: 10px
+
+  .table-row
+    padding: .875rem .25rem
+
+  .week-heading
+    font-size: 15px
+    gap: .5rem
+    padding-inline: .625rem
+
+    .stats span
+      display: none
+
+  .stats, app-flyer-filter
+    font-size: 12px
+
+  nav button
+    flex: 1 0 auto
+    white-space: nowrap
+    padding-inline: .25rem
+
+@media (max-width: 650px)
+  .month-picker
+    width: 100%
+    justify-content: space-between
+
+  .releases-header
+    gap: .375rem .25rem
+
+  .month-picker h1
+    font-size: 18px
+
+@media (max-width: 370px)
+  .day
+    grid-template-columns: 2.5rem minmax(0, 1fr)
+
+  .week-heading
+    font-size: 13px
+
+  nav button
+    font-size: 12px
+
+  .releases-header .stats
+    font-size: 11px

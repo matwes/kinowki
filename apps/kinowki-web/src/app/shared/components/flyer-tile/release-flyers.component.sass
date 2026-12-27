@@ -34,6 +34,10 @@
   app-flyer-tile
     border-radius: 7px
 
+  @container release-column (width >= 496px)
+    .tiles, .empty
+      grid-column: 2
+
   @container release-column (width < 496px)
     grid-template-columns: minmax(0, 1fr)
     gap: 7px
@@ -43,6 +47,25 @@
       flex-wrap: wrap
       align-items: center
       gap: 4px 10px
+
+.more
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  place-self: center start
+  gap: 5px
+  padding: 8px
+  min-height: 36px
+  color: var(--p-primary-color)
+  background: color-mix(in srgb, currentColor 9%, transparent)
+  border: none
+  border-radius: 6px
+  font: inherit
+  font-size: 12px
+  cursor: pointer
+
+  &:hover, &:focus-visible
+    background: color-mix(in srgb, currentColor 17%, transparent)
 
 @mixin stacked
   flex-direction: column

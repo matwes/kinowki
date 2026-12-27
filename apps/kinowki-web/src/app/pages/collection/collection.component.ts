@@ -6,6 +6,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { FlyerTileComponent, type TileSize } from '../../shared/components/flyer-tile/flyer-tile.component';
 import { flyerStatusSubmissions } from '../../shared/components/user-flyer-status-button';
 import { ListErrorComponent, listState, queryRoute, ScrollHeaderDirective } from '../../shared/list';
+import { readPreference, savePreference } from '../../shared/utils/preferences';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
 import { FlyerDialogService } from '../flyers/flyer-dialog';
 import {
@@ -17,22 +18,6 @@ import {
   writeCollection,
 } from './collection';
 import { CollectionHeaderComponent } from './collection-header.component';
-
-function readPreference(key: string) {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function savePreference(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // The selection still applies when browser storage is disabled.
-  }
-}
 
 @Component({
   providers: [DialogService, FlyerDialogService],

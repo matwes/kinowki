@@ -4,7 +4,7 @@ import { type FilmReleaseDto, releaseTypeMap } from '@kinowki/shared';
 import { ReleaseDatePipe } from '../../pipes/release-date';
 import { DistributorLinksComponent } from '../distributor-links.component';
 
-export type ReleaseLayout = 'film' | 'filmography' | 'calendar' | { distributorId: string };
+export type ReleaseLayout = 'film' | 'calendar' | { distributorId: string };
 
 @Component({
   selector: 'app-distributor-badge',

@@ -1,84 +1,132 @@
+@let state = releases.state();
+@let month = schedule();
 <div appScrollHeader class="card pb-3">
-  <div class="releases-header list-toolbar">
-    <p-button icon="pi pi-angle-left" class="mr-2" [text]="true" severity="secondary" (onClick)="move(-1)" />
-    <h1 class="flex align-items-center gap-2 m-0">
-      <p-select
-        id="release-year"
-        class="border-none shadow-none"
-        [options]="options.years"
-        [appOptimusField]="selection.year"
-        (onChange)="select($event.value, calendar().month)"
-        scrollHeight="30rem"
-        appendTo="body" />
-    </h1>
-    <p-selectbutton
-      id="select-button-month"
-      [options]="options.months"
-      [formField]="selection.month"
-      (onChange)="select(calendar().year, $event.value)"
-      [required]="true"
-      [unselectable]="true" />
-    <p-select
-      id="select-month"
-      styleClass="w-10rem"
-      [appOptimusField]="selection.month"
-      (onChange)="select(calendar().year, $event.value)"
-      [options]="options.months"
-      scrollHeight="30rem"
-      [required]="true" />
-    <p-button icon="pi pi-angle-right" class="ml-2" [text]="true" severity="secondary" (onClick)="move(1)" />
-  </div>
-  <p-table
-    class="flex-auto overflow-hidden"
-    [tableStyle]="{ 'table-layout': 'fixed' }"
-    dataKey="_id"
-    [rowTrackBy]="trackById"
-    rowGroupMode="subheader"
-    groupRowsBy="date"
-    [value]="releases.state().data"
-    [totalRecords]="releases.state().totalRecords"
-    scrollHeight="flex"
-    [scrollable]="true"
-    [rowHover]="true">
-    <ng-template #groupheader let-release>
-      <tr pRowGroupHeader>
-        <td class="text-center">
-          <span class="group-header">{{ release?.date | releaseDate }}</span>
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      @if (releases.state().error; as error) {
-        <tr>
-          <td><app-list-error [message]="error" (retry)="releases.reload()" /></td>
-        </tr>
+  <header class="releases-header list-toolbar">
+    <div class="month-picker">
+      <p-button
+        icon="pi pi-angle-left"
+        ariaLabel="Poprzedni miesiąc"
+        [text]="true"
+        severity="secondary"
+        (onClick)="move(-1)"
+        [disabled]="calendar().year === options.years.at(-1) && calendar().month === 1" />
+      <h1>
+        <p-select
+          id="select-month"
+          ariaLabel="Miesiąc"
+          [options]="options.months"
+          [appOptimusField]="selection.month"
+          (onChange)="select(calendar().year, $event.value)"
+          scrollHeight="28rem"
+          appendTo="body" />
+        <p-select
+          id="release-year"
+          ariaLabel="Rok"
+          [options]="options.years"
+          [appOptimusField]="selection.year"
+          (onChange)="select($event.value, calendar().month)"
+          scrollHeight="30rem"
+          appendTo="body" />
+      </h1>
+      <p-button
+        icon="pi pi-angle-right"
+        ariaLabel="Następny miesiąc"
+        [text]="true"
+        severity="secondary"
+        (onClick)="move(1)"
+        [disabled]="calendar().year === options.years[0] && calendar().month === 12" />
+    </div>
+    <span class="stats" aria-live="polite">
+      @if (!state.loading && !state.error) {
+        {{ month.releases | i18nPlural: releaseLabels }} · {{ month.flyers | i18nPlural: flyerLabels }}
       }
-    </ng-template>
-    <ng-template #body let-release>
-      <tr class="table-row" [class.no-flyer]="!release.flyers.length && release.date < today">
-        <td>
-          <div class="film-row">
-            <app-film-summary [film]="release.film" />
-            <div class="releases">
-              <app-release-flyers details="calendar" [release]="release" (statusChanged)="releases.saved($event)" />
-            </div>
-            <div class="admin" *appVisibleTo="'admin'">
-              @if (release.film; as film) {
-                <app-edit-film [film]="film" (saved)="releases.reload()" />
+    </span>
+    <nav aria-label="Przejdź do tygodnia">
+      @for (week of month.weeks; track week.range) {
+        <button type="button" [attr.aria-controls]="'week-' + week.range" (click)="jumpToWeek(week.range)">
+          {{ week.range || 'Bez daty' }}
+        </button>
+      }
+    </nav>
+    <app-flyer-filter [checked]="withFlyers()" (checkedChange)="filter($event)" />
+  </header>
+  <div class="calendar" data-list-viewport #viewport [attr.aria-busy]="state.loading">
+    @if (state.error; as error) {
+      <app-list-error [message]="error" (retry)="releases.reload()" />
+    } @else {
+      @for (week of month.weeks; track week.range) {
+        @let open = !collapsed().has(week.range);
+        <section #section [id]="'week-' + week.range">
+          <h2>
+            <button
+              type="button"
+              class="week-heading"
+              [attr.aria-expanded]="open"
+              (click)="toggleWeek(week.range, section)">
+              @if (week.range) {
+                <strong>{{ week.range }} {{ week.days[0].date | date: 'MMMM' }}</strong>
+              } @else {
+                <strong>Bez ustalonej daty</strong>
               }
-              <p-button
-                icon="pi pi-trash"
-                severity="danger"
-                size="small"
-                [rounded]="true"
-                [outlined]="true"
-                ariaLabel="Usuń premierę"
-                (click)="deleteRelease(release)" />
-            </div>
-          </div>
-        </td>
-      </tr>
-    </ng-template>
-  </p-table>
-  <p-confirmDialog [style.width.rem]="28" />
+              <span class="stats"
+                >{{ week.releases | i18nPlural: releaseLabels
+                }}<span> · {{ week.flyers | i18nPlural: flyerLabels }}</span></span
+              >
+              <i aria-hidden="true" [class]="open ? 'pi pi-angle-down' : 'pi pi-angle-right'"></i>
+            </button>
+          </h2>
+          @if (open) {
+            @for (day of week.days; track day.date) {
+              <div class="day">
+                @if (day.number) {
+                  <time
+                    [attr.datetime]="day.date"
+                    [class.friday]="day.friday"
+                    [title]="day.date | date: 'EEEE, d MMMM'">
+                    {{ day.number }}
+                    <small>{{ day.date | date: 'EEE' }}</small>
+                  </time>
+                }
+                <div class="day-films">
+                  @for (release of day.releases; track release._id) {
+                    <article class="table-row film-row">
+                      <app-film-summary layout="list" [film]="release.film" />
+                      <div class="releases">
+                        <app-release-flyers
+                          layout="list"
+                          details="calendar"
+                          [release]="release"
+                          [previewLimit]="3"
+                          (statusChanged)="releases.saved($event)" />
+                      </div>
+                      <div class="admin" *appVisibleTo="'admin'">
+                        @if (release.film; as film) {
+                          <app-edit-film [film]="film" (saved)="releases.reload()" />
+                        }
+                        <p-button
+                          icon="pi pi-trash"
+                          severity="danger"
+                          size="small"
+                          [rounded]="true"
+                          [text]="true"
+                          ariaLabel="Usuń premierę"
+                          (onClick)="deleteRelease(release)" />
+                      </div>
+                    </article>
+                  }
+                </div>
+              </div>
+            }
+          }
+        </section>
+      } @empty {
+        @if (!state.loading) {
+          <p class="empty">
+            {{ withFlyers() ? 'W tym miesiącu nie ma premier z ulotkami.' : 'Brak premier w tym miesiącu.' }}
+          </p>
+        }
+      }
+    }
+  </div>
 </div>
+<p-confirmDialog [style.width.rem]="28" />

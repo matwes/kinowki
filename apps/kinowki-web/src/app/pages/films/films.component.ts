@@ -10,11 +10,11 @@ import { MultiSelectModule } from '@openng/optimus-ui/multiselect';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { TableModule } from '@openng/optimus-ui/table';
-import { ToggleSwitchModule } from '@openng/optimus-ui/toggleswitch';
 
 import { filmLetters, type FilmEditDto, type FilmQueryDto, genres } from '@kinowki/shared';
 import { FilmApiService } from '../../core/api';
 import { apiErrorMessage } from '../../core/errors/api-error';
+import { FlyerFilterComponent } from '../../shared/list/flyer-filter.component';
 import { trackById, ListErrorComponent, listRoute, pagedList, ScrollHeaderDirective } from '../../shared/list';
 import { FilmSummaryComponent } from '../../shared/components/film-summary/film-summary.component';
 import { ReleaseFlyersComponent } from '../../shared/components/flyer-tile/release-flyers.component';
@@ -44,7 +44,7 @@ import { readFilmQuery, writeFilmQuery } from './film-query';
     SelectButtonModule,
     SelectModule,
     TableModule,
-    ToggleSwitchModule,
+    FlyerFilterComponent,
     VisibleToDirective,
   ],
   providers: [FlyerDialogService, ConfirmationService, DialogService, CatalogDeleteService, FilmDialogService],
@@ -63,7 +63,7 @@ export class FilmsComponent {
   readonly filters = form(
     linkedSignal(() => {
       const query = this.route.query();
-      return { letter: query.letter ?? null, genres: query.genres ?? null, withFlyers: !!query.withFlyers };
+      return { letter: query.letter ?? null, genres: query.genres ?? null };
     })
   );
   readonly filmsPage = pagedList(

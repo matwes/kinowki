@@ -11,6 +11,6 @@ describe('Film filters', () => {
   it('omits empty and unrecognized filters', () => {
     const page = readFilmQuery(new URLSearchParams('ulotki=0&gatunek=&l=99&tytul='));
     expect(page).toEqual({ first: 0, rows: 20 });
-    expect(writeFilmQuery({ ...page, genres: [] })).toEqual({ p: 0 });
+    expect(writeFilmQuery({ ...page, genres: [] })).toEqual({ p: 0, ulotki: '0' });
   });
 });

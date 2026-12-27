@@ -37,7 +37,7 @@
       }
       <div class="releases" role="group" aria-label="Premiery">
         @for (release of movie.releases; track release._id) {
-          <app-release-flyers details="filmography" [release]="release" (statusChanged)="saved($event)" />
+          <app-release-flyers details="film" layout="filmography" [release]="release" (statusChanged)="saved($event)" />
         } @empty {
           <span class="empty">Brak premier</span>
         }

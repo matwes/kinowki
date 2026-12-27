@@ -6,6 +6,7 @@ import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { map } from 'rxjs';
 
 import { type SavedFlyerStatusDto, UserFlyerStatus } from '@kinowki/shared';
+import { flyerLabels, releaseLabels } from '../../shared/utils/catalog-labels';
 import { FilmGroupApiService } from '../../core/api';
 import { SessionService } from '../../core/auth/session.service';
 import { apiErrorMessage } from '../../core/errors/api-error';
@@ -37,8 +38,8 @@ export class FilmComponent {
   private readonly api = inject(FilmGroupApiService);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
   readonly filmLabels = { one: '# film', few: '# filmy', other: '# filmów' };
-  readonly releaseLabels = { one: '# premiera', few: '# premiery', other: '# premier' };
-  readonly flyerLabels = { one: '# ulotka', few: '# ulotki', other: '# ulotek' };
+  readonly releaseLabels = releaseLabels;
+  readonly flyerLabels = flyerLabels;
 
   private readonly userId = inject(SessionService).userId;
   readonly group = rxResource({

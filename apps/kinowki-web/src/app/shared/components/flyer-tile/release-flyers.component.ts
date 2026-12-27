@@ -1,5 +1,5 @@
 import { formatDate } from '@angular/common';
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 
 import type { FilmReleaseDto, ReleaseWithFlyersDto, SavedFlyerStatusDto } from '@kinowki/shared';
 import { DistributorBadgeComponent, type ReleaseLayout } from '../distributor-badge';
@@ -10,9 +10,9 @@ import { FlyerTileComponent } from './flyer-tile.component';
   selector: 'app-release-flyers',
   imports: [DistributorBadgeComponent, FlyerTileComponent, FlyerProbabilityComponent],
   host: {
-    '[style.--count]': 'release().flyers.length',
-    '[class.flat]': "details() === 'film'",
-    '[class.filmography]': "details() === 'filmography'",
+    '[style.--count]': 'visibleFlyers().length',
+    '[class.flat]': "layout() === 'list'",
+    '[class.filmography]': "layout() === 'filmography'",
     '[class.multiple]': 'release().flyers.length > 1',
   },
   template: `
@@ -20,10 +20,16 @@ import { FlyerTileComponent } from './flyer-tile.component';
     <app-distributor-badge [release]="item" [layout]="details()" />
     @if (item.flyers.length) {
       <div class="tiles">
-        @for (flyer of item.flyers; track flyer._id) {
+        @for (flyer of visibleFlyers(); track flyer._id) {
           <div class="slot">
             <app-flyer-tile size="small" [flyer]="flyer" (statusChanged)="statusChanged.emit($event)" />
           </div>
+        }
+        @if (remaining() > 0) {
+          <button type="button" class="more" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
+            {{ expanded() ? 'Zwiń ulotki' : 'Pokaż pozostałe (' + remaining() + ')' }}
+            <i aria-hidden="true" [class]="expanded() ? 'pi pi-angle-up' : 'pi pi-angle-down'"></i>
+          </button>
         }
       </div>
     } @else {
@@ -42,6 +48,14 @@ import { FlyerTileComponent } from './flyer-tile.component';
 export class ReleaseFlyersComponent {
   readonly release = input.required<FilmReleaseDto | ReleaseWithFlyersDto>();
   readonly details = input.required<ReleaseLayout>();
+  readonly layout = input<'list' | 'group' | 'filmography'>('group');
+  readonly previewLimit = input<number>();
   readonly statusChanged = output<SavedFlyerStatusDto>();
+  readonly expanded = signal(false);
+  readonly remaining = computed(() => Math.max(0, this.release().flyers.length - (this.previewLimit() ?? Infinity)));
+  readonly visibleFlyers = computed(() => {
+    const flyers = this.release().flyers;
+    return !this.expanded() && this.remaining() ? flyers.slice(0, this.previewLimit()) : flyers;
+  });
   readonly upcoming = computed(() => this.release().date >= formatDate(new Date(), 'yyyy-MM-dd', 'pl'));
 }

@@ -122,7 +122,7 @@ test('film letter, genre and flyer filters survive paging and returning from a m
   await expect(page.locator('#withFlyers')).toBeChecked();
   await page.getByText('Tylko z ulotkami').click();
   await expect(title).toHaveText('Kino #0');
-  await expect(page).not.toHaveURL(/ulotki=/);
+  await expect(page).toHaveURL(/ulotki=0/);
 });
 
 test('exchange filters preserve the selected flyers and do not reload the directory', async ({ api, page }) => {
