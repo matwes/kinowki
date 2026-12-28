@@ -41,6 +41,9 @@
       align-items: center
       gap: 4px 10px
 
+  &:not(:has(app-distributor-badge))
+    display: block
+
 .more
   display: inline-flex
   align-items: center
@@ -74,20 +77,15 @@
 
   .tiles
     width: 100%
-    --card-inset: 7px
-    --action-gap: 5px
     box-shadow: 0 -1px var(--grid-line)
 
-:host(:not(.flat))
+:host(.filmography)
   display: flex
   align-items: center
   width: fit-content
   border-radius: .45rem
   overflow: clip
-  background: color-mix(in srgb, currentColor 4%, transparent)
-
-  &.filmography
-    background: color-mix(in srgb, var(--p-surface-800) 85%, transparent)
+  background: color-mix(in srgb, var(--p-surface-800) 85%, transparent)
 
   &:is(:hover, :focus-within)
     background: color-mix(in srgb, currentColor 7%, transparent)
@@ -105,48 +103,20 @@
   .tiles
     @include grid.lines
     --width: var(--tile-width)
-    --action-gap: 8px
-    --card-inset: 13px
+    --action-gap: 5px
     width: calc(var(--count) * var(--tile-width))
 
     // The separator does not consume any of the scan width.
     box-shadow: -1px 0 var(--grid-line)
 
   @container release-list (width > 760px)
-    --badge-width: clamp(148px, 100cqi - 372px, 178px)
-    --tile-width: 186px
+    --badge-width: clamp(8.25rem, 16cqi, 9.5rem)
+    --tile-width: 156px
 
     // Keep the first scan and its controls aligned across releases, even after wrapping.
     &:has(.tiles)
       --available: round(down, 100cqi - var(--badge-width), var(--tile-width))
       width: calc(var(--badge-width) + min(var(--count) * var(--tile-width), var(--available)))
-
-      // Reserve the same column for releases without a distributor.
-      @container release-column (width >= 496px)
-        app-distributor-badge:empty
-          display: flex
-
-    // Two 112px previews fit beside a 148px badge by reducing only the side padding.
-    @container release-column (496px <= width < 520px)
-      --tile-width: 174px
-
-      .tiles
-        --card-inset: 7px
-
-    @container release-column (width < 496px)
-      &:not(.filmography)
-        @include stacked
-        --badge-width: 0px
-        --tile-width: min(186px, 50cqi)
-
-    // A film series keeps its compact desktop cells.
-    &.filmography
-      --badge-width: clamp(8.25rem, 16cqi, 9.5rem)
-      --tile-width: 156px
-
-      .tiles
-        --card-inset: 7px
-        --action-gap: 5px
 
   @container release-list (max-width: 760px)
     --tile-width: min(166px, 50cqi)
@@ -156,8 +126,6 @@
       font-size: 12px
 
     .tiles
-      --card-inset: 7px
-      --action-gap: 5px
       margin-inline-start: auto
 
     &.multiple

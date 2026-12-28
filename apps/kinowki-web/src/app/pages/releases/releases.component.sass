@@ -1,6 +1,6 @@
 @use '../../shared/components/film-summary/layout'
 
-@include layout.rows($list: true)
+@include layout.rows
 
 .releases-header, .month-picker, h1, nav
   display: flex
@@ -80,39 +80,7 @@ h2
   z-index: 2
 
 .week-heading
-  display: flex
-  align-items: center
-  gap: .75rem
-  height: var(--heading)
-  padding-inline: .875rem
-  width: 100%
-  font: inherit
-  font-size: 16px
-  color: var(--p-text-color)
-  background: linear-gradient(100deg, #1d302d, #202125 48%)
-  border: none
-  border-block: 1px solid var(--p-surface-700)
-  cursor: pointer
-
-  &::before
-    content: ''
-    background: var(--p-primary-color)
-    width: 3px
-    height: 17px
-    border-radius: 2px
-
-  .stats
-    margin-left: auto
-    color: var(--p-surface-300)
-
-  i
-    color: var(--p-text-muted-color)
-
-  &:hover i, &:focus-visible i
-    color: var(--p-primary-color)
-
-  &:focus-visible
-    outline-offset: -2px
+  @include layout.period-heading
 
 .day
   @include layout.summary-visibility(time)

@@ -5,15 +5,14 @@ import type { Model, PipelineStage, Types } from 'mongoose';
 import type {
   CreateDistributorDto,
   DistributorDto,
+  DistributorActivityCounts,
   DistributorQueryDto,
-  PageDto,
   UpdateDistributorDto,
 } from '@kinowki/shared';
 
 import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { Release } from '../release/release.schema';
 import { toNamedDto, updateNamed } from '../utils/named-page';
-import { pageFacet } from '../utils/page-facet';
 import { getRegex } from '../utils/regex';
 import { Distributor } from './distributor.schema';
 
@@ -55,20 +54,40 @@ export class DistributorService {
     const year = new Date().getUTCFullYear();
     const pipeline: PipelineStage[] = [];
     if (name) pipeline.push({ $match: { name: getRegex(name) } });
-    // The last known release includes future dates. Neither numeric range matches a missing year.
-    if (activity) {
-      pipeline.push({ $match: { lastYear: activity === 'active' ? { $gte: year } : { $lt: year } } });
-    }
+    // Match the search before counting, and the activity only in the selected tab.
+    const active = { lastYear: { $gte: year } };
+    const archive = { lastYear: { $lt: year } };
+    const selected: PipelineStage.FacetPipelineStage[] = activity
+      ? [{ $match: activity === 'active' ? active : archive }]
+      : [];
     pipeline.push(
-      ...pageFacet([{ $sort: { releasesCount: -1, name: 1, _id: 1 } }, { $skip: first }, { $limit: rows }])
+      {
+        $facet: {
+          data: [...selected, { $sort: { releasesCount: -1, name: 1, _id: 1 } }, { $skip: first }, { $limit: rows }],
+          active: [{ $match: active }, { $count: 'count' }],
+          archive: [{ $match: archive }, { $count: 'count' }],
+          all: [{ $count: 'count' }],
+        },
+      },
+      {
+        $project: {
+          data: 1,
+          counts: {
+            active: { $ifNull: [{ $first: '$active.count' }, 0] },
+            archive: { $ifNull: [{ $first: '$archive.count' }, 0] },
+            all: { $ifNull: [{ $first: '$all.count' }, 0] },
+          },
+        },
+      }
     );
     const [page] = await this.model
-      .aggregate<PageDto<DistributorRow>>(pipeline)
+      .aggregate<{ data: DistributorRow[]; counts: DistributorActivityCounts }>(pipeline)
       .collation({ locale: 'pl', strength: 1 })
       .exec();
     return {
       data: page.data.map((row) => toDistributorDto(row, year)),
-      totalRecords: page.totalRecords,
+      totalRecords: page.counts[activity ?? 'all'],
+      counts: page.counts,
     };
   }
 

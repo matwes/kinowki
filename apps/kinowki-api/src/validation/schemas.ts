@@ -205,10 +205,14 @@ export const releaseQuery = z
     ...page,
     film: search,
     distributor: objectId.optional(),
+    withFlyers: z.literal('1').optional(),
     year: queryYear.optional(),
     month: integer.pipe(z.int().min(1).max(12)).optional(),
   })
-  .refine((value) => (value.year === undefined) === (value.month === undefined));
+  .refine(
+    ({ year, month, distributor, withFlyers }) =>
+      (distributor || !withFlyers) && (month ? !!year : !year || !!distributor)
+  );
 export const flyerQuery = z.strictObject({
   ...page,
   sort: integer.pipe(z.int().min(1).max(3)).optional(),

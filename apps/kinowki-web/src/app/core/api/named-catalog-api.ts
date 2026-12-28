@@ -18,6 +18,7 @@ export abstract class NamedCatalogApi<
   Item extends CatalogRecord & { name: string },
   Input,
   Query extends NamedQueryDto = NamedQueryDto,
+  Response extends PageResponseDto<Item> = PageResponseDto<Item>,
 > {
   protected readonly http = inject(HttpClient);
   protected abstract readonly url: string;
@@ -45,7 +46,7 @@ export abstract class NamedCatalogApi<
   }
 
   getPage(params: Query | PageParams) {
-    return this.http.get<PageResponseDto<Item>>(this.url, { params: queryParams(params) });
+    return this.http.get<Response>(this.url, { params: queryParams(params) });
   }
 
   getAll() {

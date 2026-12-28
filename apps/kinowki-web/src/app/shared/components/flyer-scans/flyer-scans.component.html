@@ -1,7 +1,7 @@
 @for (scan of scans(); track $index) {
   @if (scan) {
     <div class="relative">
-      <p-image [previewImageSrc]="scan.original" [preview]="true">
+      <p-image [previewImageSrc]="scan.original" [preview]="true" [appendTo]="size() === 'passport' ? 'self' : 'body'">
         <ng-template #image>
           <img
             #scanImage

@@ -18,6 +18,7 @@ describe('Distributor filters', () => {
       nazwa: 'Kino',
       dystrybutor: id,
       premiery: 10,
+      ulotki: '0',
     });
     expect(readDistributorQuery(new URLSearchParams('p=20&premiery=10')).releaseFirst).toBe(0);
   });

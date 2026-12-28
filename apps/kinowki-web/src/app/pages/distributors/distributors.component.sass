@@ -1,8 +1,9 @@
 @use '../../shared/list/directory'
 
-@include directory.layout(32%)
+@include directory.layout(30%)
 
-.directory
+.card.directory
+  border-radius: 0
   --p-paginator-padding: .5rem 0
   --p-paginator-gap: 0
   --p-paginator-nav-button-width: 2rem
@@ -10,9 +11,45 @@
 
 p-table
   container-type: inline-size
+  --p-datatable-row-background: transparent
+  --p-datatable-header-cell-background: #121212
+  --p-datatable-header-cell-padding: 0 0 .5rem
 
-th
-  padding-bottom: .5rem
+.search
+  display: flex
+  align-items: center
+  gap: .875rem
+
+  input
+    font-size: .875rem
+    width: 58%
+    margin-left: auto
+    max-width: 62%
+
+h1
+  font-size: 1.2rem
+  margin: 0
+
+app-activity-filter
+  border-radius: .5rem
+  border: 1px solid var(--p-surface-800)
+  padding: .25rem
+  background: var(--p-surface-950)
+  margin: 1rem 0 .625rem
+
+@container (width < 24rem)
+  .search
+    flex-wrap: wrap
+
+    h1
+      width: 100%
+
+    input
+      flex: 1
+      max-width: none
+
+.labels
+  padding-inline: .625rem
 
 .columns
   display: grid
@@ -44,7 +81,7 @@ p-table:has(.admin)
 
 .table-row
   td
-    padding-block: .625rem
+    padding: .75rem .625rem
 
   &.archived app-distributor-logo
     filter: grayscale(1)

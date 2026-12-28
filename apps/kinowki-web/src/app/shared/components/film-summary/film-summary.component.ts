@@ -9,7 +9,6 @@ import { FilmAttributesComponent } from './film-attributes.component';
   styleUrl: './film-summary.component.sass',
   host: {
     '[class.list]': "layout() === 'list'",
-    '[class.row]': "layout() === 'row'",
     '[class.filmography]': "layout() === 'filmography'",
     '[class.passport]': "layout() === 'passport'",
   },
@@ -35,7 +34,7 @@ import { FilmAttributesComponent } from './film-attributes.component';
               <span class="inline-year" title="Rok produkcji"> · {{ movie.year }}</span>
             }
           </div>
-          @if (movie.originalTitle && (layout() === 'row' || movie.originalTitle !== movie.title)) {
+          @if (movie.originalTitle && movie.originalTitle !== movie.title) {
             <div class="original">{{ movie.originalTitle }}</div>
           }
         </div>
@@ -49,6 +48,6 @@ import { FilmAttributesComponent } from './film-attributes.component';
 })
 export class FilmSummaryComponent {
   readonly film = input.required<FilmSummaryDto | null>();
-  readonly layout = input<'row' | 'list' | 'passport' | 'filmography'>('row');
+  readonly layout = input.required<'list' | 'passport' | 'filmography'>();
   readonly replaceUrl = input(false);
 }

@@ -37,16 +37,13 @@
       &.multiple
         flex-basis: 100%
 
-@mixin rows($list: false)
-  @if $list
-    .releases
-      container: release-column / inline-size
+@mixin rows
+  .releases
+    container: release-column / inline-size
 
-    @container release-list (max-width: 760px)
-      .releases
-        grid-column: 1 / -1
-  @else
-    @include releases
+  @container release-list (max-width: 760px)
+    .releases
+      grid-column: 1 / -1
 
   @media (max-width: 480px)
     .card
@@ -61,11 +58,7 @@
   .film-row
     @include row-visibility
     display: grid
-    @if $list
-      grid-template-columns: 29% minmax(0, 1fr)
-    @else
-      // Keep room for the badge and two compact tiles when admin actions are present.
-      grid-template-columns: 4rem minmax(0, clamp(15rem, 34%, 25rem)) minmax(496px, 1fr)
+    grid-template-columns: 29% minmax(0, 1fr)
     gap: 1rem
     align-items: center
 
@@ -79,10 +72,6 @@
       opacity: 0
 
   @container release-list (max-width: 960px)
-    @if not $list
-      .film-row
-        grid-template-columns: clamp(15rem, 34%, 25rem) minmax(0, 1fr)
-
     .admin
       flex-direction: column
 
@@ -104,3 +93,38 @@
 
       &:not(:hover):not(:focus-within)
         --p-button-outlined-danger-color: var(--p-text-muted-color)
+
+@mixin period-heading
+  display: flex
+  align-items: center
+  gap: .75rem
+  height: var(--heading)
+  padding-inline: .875rem
+  width: 100%
+  font: inherit
+  font-size: 16px
+  color: var(--p-text-color)
+  background: linear-gradient(100deg, #1d302d, #202125 48%)
+  border: none
+  border-block: 1px solid var(--p-surface-700)
+  cursor: pointer
+
+  &::before
+    content: ''
+    background: var(--p-primary-color)
+    width: 3px
+    height: 17px
+    border-radius: 2px
+
+  .stats
+    margin-left: auto
+    color: var(--p-surface-300)
+
+  i
+    color: var(--p-text-muted-color)
+
+  &:hover i, &:focus-visible i
+    color: var(--p-primary-color)
+
+  &:focus-visible
+    outline-offset: -2px

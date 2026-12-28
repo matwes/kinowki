@@ -1,7 +1,7 @@
 <div class="card wide directory" [class.selected]="selection()">
   <p-table
     appScrollHeader
-    class="directory-list border-round-2xl overflow-hidden"
+    class="directory-list overflow-hidden"
     [tableStyle]="{ 'table-layout': 'fixed' }"
     dataKey="_id"
     [rowTrackBy]="trackById"
@@ -24,7 +24,8 @@
     <ng-template #header>
       <tr>
         <th>
-          <div class="flex align-items-center gap-2">
+          <div class="search">
+            <h1>Dystrybutorzy</h1>
             <input
               pInputText
               class="flex-auto min-w-0"
@@ -43,6 +44,7 @@
           </div>
           <app-activity-filter
             aria-label="Aktywność dystrybutora"
+            [counts]="counts()"
             [activity]="route.query().activity"
             (activityChange)="route.filter({ activity: $event })" />
           <div class="columns labels">
@@ -128,6 +130,7 @@
     [selected]="selectedDistributor()"
     (catalogChanged)="distributorPage.reload()"
     (back)="select(null)"
+    (filterChange)="route.change({ ...$event, releaseFirst: 0 })"
     (changePage)="route.change({ releaseFirst: $event.first }, $event.replaceUrl)" />
   <p-confirmDialog class="absolute" [style.width.rem]="28" />
 </div>

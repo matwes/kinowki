@@ -4,6 +4,7 @@ import { inject, Service } from '@angular/core';
 import type {
   ApiResponseDto,
   CatalogRecord,
+  DistributorReleaseStatsDto,
   PageParams,
   PageResponseDto,
   ReleaseOptionDto,
@@ -22,7 +23,9 @@ export class ReleaseApiService {
   private readonly url = apiUrl('release');
 
   getPage(params: ReleaseQueryDto) {
-    return this.http.get<PageResponseDto<ReleaseWithFlyersDto>>(this.url, { params: queryParams(params) });
+    return this.http.get<PageResponseDto<ReleaseWithFlyersDto> & { stats?: DistributorReleaseStatsDto }>(this.url, {
+      params: queryParams(params),
+    });
   }
 
   getAll(filters: Omit<ReleaseQueryDto, keyof PageParams>) {

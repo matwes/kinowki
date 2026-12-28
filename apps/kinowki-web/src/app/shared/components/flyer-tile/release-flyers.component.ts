@@ -1,8 +1,7 @@
-import { formatDate } from '@angular/common';
 import { Component, computed, input, output, signal } from '@angular/core';
 
 import type { FilmReleaseDto, ReleaseWithFlyersDto, SavedFlyerStatusDto } from '@kinowki/shared';
-import { DistributorBadgeComponent, type ReleaseLayout } from '../distributor-badge';
+import { DistributorBadgeComponent, isUpcomingWithoutFlyers, type ReleaseLayout } from '../distributor-badge';
 import { FlyerTileComponent } from './flyer-tile.component';
 
 @Component({
@@ -20,7 +19,9 @@ import { FlyerTileComponent } from './flyer-tile.component';
   },
   template: `
     @let item = release();
-    <app-distributor-badge [release]="item" [layout]="details()" [showProbability]="upcoming()" />
+    @if (details(); as badge) {
+      <app-distributor-badge [release]="item" [layout]="badge" />
+    }
     @if (item.flyers.length) {
       <div class="tiles">
         @for (flyer of visibleFlyers(); track flyer._id) {
@@ -41,17 +42,17 @@ import { FlyerTileComponent } from './flyer-tile.component';
 })
 export class ReleaseFlyersComponent {
   readonly release = input.required<FilmReleaseDto | ReleaseWithFlyersDto>();
-  readonly details = input.required<ReleaseLayout>();
-  readonly layout = input<'list' | 'group' | 'filmography'>('group');
-  readonly previewLimit = input<number>();
+  readonly details = input<ReleaseLayout>();
+  readonly layout = input.required<'list' | 'filmography'>();
+  private readonly previewLimit = 4;
   readonly statusChanged = output<SavedFlyerStatusDto>();
   readonly expanded = signal(false);
-  readonly remaining = computed(() => Math.max(0, this.release().flyers.length - (this.previewLimit() ?? Infinity)));
+  readonly remaining = computed(() =>
+    this.layout() === 'list' ? Math.max(0, this.release().flyers.length - this.previewLimit) : 0
+  );
   readonly visibleFlyers = computed(() => {
     const flyers = this.release().flyers;
-    return !this.expanded() && this.remaining() ? flyers.slice(0, this.previewLimit()) : flyers;
+    return !this.expanded() && this.remaining() ? flyers.slice(0, this.previewLimit) : flyers;
   });
-  readonly upcoming = computed(
-    () => !this.release().flyers.length && this.release().date >= formatDate(new Date(), 'yyyy-MM-dd', 'pl')
-  );
+  readonly upcoming = computed(() => isUpcomingWithoutFlyers(this.release()));
 }

@@ -1,7 +1,13 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import type { z } from 'zod';
 
-import type { CreateDistributorDto, DistributorDto, PageResponseDto, UpdateDistributorDto } from '@kinowki/shared';
+import type {
+  CreateDistributorDto,
+  DistributorActivityCounts,
+  DistributorDto,
+  PageResponseDto,
+  UpdateDistributorDto,
+} from '@kinowki/shared';
 
 import { AdminGuard } from '../utils/admin.guard';
 import { BodySchema, QuerySchema } from '../validation/request-validation';
@@ -14,7 +20,9 @@ export class DistributorController {
 
   @Get()
   @QuerySchema(distributorQuery)
-  async getAll(@Query() query: z.infer<typeof distributorQuery>): Promise<PageResponseDto<DistributorDto>> {
+  async getAll(
+    @Query() query: z.infer<typeof distributorQuery>
+  ): Promise<PageResponseDto<DistributorDto> & { counts: DistributorActivityCounts }> {
     return { message: 'All distributor data found successfully', ...(await this.distributorService.getPage(query)) };
   }
 

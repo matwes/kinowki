@@ -234,6 +234,7 @@ for (const { url, path, rows = 10, data, scope = 'p-table', item = 'tr.table-row
     path: '/release',
     data: [releases[0]],
     scope: '.directory-detail',
+    item: 'article.table-row',
   },
   {
     url: '/wymiana?uzytkownik=' + partner._id + '&status=trade',

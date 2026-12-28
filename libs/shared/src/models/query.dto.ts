@@ -18,6 +18,7 @@ export interface FilmQueryDto extends PageParams {
 }
 
 export interface ReleaseQueryDto extends PageParams {
+  withFlyers?: '1';
   film?: string;
   distributor?: string;
   year?: number;

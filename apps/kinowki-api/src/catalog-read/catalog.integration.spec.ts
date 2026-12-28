@@ -355,6 +355,7 @@ integration('Film catalogue (MongoDB)', () => {
     await db.collection('releases').insertMany(dates);
     try {
       expect(await get('distributor?name=Case&activity=active&first=1&rows=3')).toMatchObject({
+        counts: { active: 4, archive: 1, all: 6 },
         data: [
           { name: 'Case Gap', isArchived: false },
           { name: 'Case Future', isArchived: false },
@@ -513,6 +514,33 @@ integration('Film catalogue (MongoDB)', () => {
     const page = await get<PageResponseDto<ReleaseWithFlyersDto>>('release?film=Film%2000&distributor=' + id(111));
     expect(page.data).toMatchObject([{ date: '2026-03-01' }, { date: '2026-02-00' }]);
     expect(page.data[0].film).toEqual(summary);
+  });
+
+  it('filters distributor releases before pagination and counts complete years independently', async () => {
+    const extra = ['2027-01-00', '2026-12-01'].map((date, i) => ({ ...releases[0], _id: id(811 + i), date }));
+    await db.collection('releases').insertMany(extra);
+    const path = 'release?first=0&rows=1&distributor=' + id(111);
+    try {
+      expect(await get(path + '&year=2026&withFlyers=1')).toMatchObject({
+        totalRecords: 40,
+        data: [{ date: '2026-03-01' }],
+        stats: {
+          distributor: { _id: String(id(111)), name: 'A' },
+          years: [
+            { year: 2027, releases: 1, withFlyers: 0, flyers: 0 },
+            { year: 2026, releases: 41, withFlyers: 40, flyers: 43 },
+          ],
+        },
+      });
+      expect(await get(path + '&year=2027')).toMatchObject({ totalRecords: 1, data: [{ date: '2027-01-00' }] });
+      expect(await get(path + '&year=2027&withFlyers=1')).toMatchObject({
+        totalRecords: 0,
+        data: [],
+        stats: { distributor: { name: 'A' } },
+      });
+    } finally {
+      await db.collection('releases').deleteMany({ _id: { $in: extra.map((item) => item._id) } });
+    }
   });
 
   it('only loads the fields used for selecting releases and generating flyer names', async () => {

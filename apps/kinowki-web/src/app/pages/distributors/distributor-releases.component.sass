@@ -1,21 +1,121 @@
 @use '../../shared/components/film-summary/layout'
-@use '../../shared/list/directory'
 
 :host
   display: flex
   flex-direction: column
   min-width: 0
 
-@include directory.header
+@include layout.rows
 
-.heading
-  flex: 1
+header, .heading, .filters
   display: flex
   align-items: center
-  justify-content: center
-  gap: 6px
+  gap: .75rem
+
+header
+  padding: .25rem .25rem 1rem 0
+  flex-wrap: wrap
+
+.heading
+  flex: 1 1 10rem
+  overflow-wrap: anywhere
+
+.back
+  display: none
+  background: transparent
+  border: none
+  color: inherit
+  padding: .875rem
+  cursor: pointer
+
+h2, h3
+  margin: 0
+
+h2
+  font-size: 1.25rem
+  margin-bottom: .2rem
+
+.stats, .empty
+  font-size: 13px
+  font-weight: normal
+  color: var(--p-text-muted-color)
+
+.empty
+  text-align: center
+
+.calendar
+  container: release-list / inline-size
+  --heading: 40px
+  overflow-y: auto
+  overflow-anchor: none
+  scroll-padding-top: var(--heading)
+  min-height: 0
+  flex: 1
+
+h3
+  position: sticky
+  top: 0
+  z-index: 2
+
+.year-heading
+  @include layout.period-heading
+
+.film-row
+  @include layout.summary-visibility('.intro')
+  padding: .5rem
+  grid-template-columns: minmax(0, min(41%, 400px)) minmax(0, 1fr)
+
+  & + &
+    border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent)
+
+  &:hover
+    background: #ffffff06
+
+.intro
+  display: grid
+  grid-template-columns: 3.25rem minmax(0, 1fr)
+  align-items: center
+  gap: .875rem
+
+time
+  display: grid
+  gap: 2px
   text-align: center
   font-weight: bold
-  min-width: 0
+  font-size: 19px
+  color: var(--p-surface-300)
 
-@include layout.rows
+  small
+    font-size: 11px
+    text-transform: uppercase
+    letter-spacing: .5px
+
+app-distributor-badge:not(:empty)
+  margin-top: .35rem
+
+@container release-list (max-width: 760px)
+  .film-row
+    grid-template-columns: minmax(0, 1fr)
+    padding-inline: .25rem
+
+  .intro
+    grid-template-columns: 2.5rem minmax(0, 1fr)
+    gap: .5rem
+
+  .releases:not(:has(.has-flyers))
+    display: none
+
+@media (max-width: 760px)
+  header
+    gap: .5rem
+    padding-bottom: .75rem
+
+  .back
+    display: block
+
+@media (max-width: 580px)
+  .filters
+    width: 100%
+    justify-content: space-between
+    gap: .25rem
+    flex-wrap: wrap

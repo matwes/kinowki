@@ -3,6 +3,7 @@ import type { z } from 'zod';
 
 import type {
   CreateReleaseDto,
+  DistributorReleaseStatsDto,
   PageResponseDto,
   ReleaseWithFlyersDto,
   UpdateReleaseDto,
@@ -24,7 +25,7 @@ export class ReleaseController {
   async getAll(
     @Query() query: z.infer<typeof releaseQuery>,
     @OptionalUser() user: UserDto | null
-  ): Promise<PageResponseDto<ReleaseWithFlyersDto>> {
+  ): Promise<PageResponseDto<ReleaseWithFlyersDto> & { stats?: DistributorReleaseStatsDto }> {
     return { message: 'All release data found successfully', ...(await this.releaseService.getPage(query, user?._id)) };
   }
 

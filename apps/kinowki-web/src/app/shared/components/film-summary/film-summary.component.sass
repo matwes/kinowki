@@ -47,15 +47,10 @@
   .original, .inline-year
     font-size: 13px
 
-@container release-list (max-width: 960px)
-  :host(.row)
-    @include inline-year
-
 @container release-list (max-width: 760px)
   :host(.filmography)
     @include inline-year
 
-  :host(.row), :host(.filmography)
     .film-info
       display: flex
       gap: .5rem

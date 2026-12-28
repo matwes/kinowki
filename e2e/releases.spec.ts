@@ -82,6 +82,35 @@ const threeWeeks = Array.from({ length: 24 }, (_, i) => ({
   date: '2026-12-' + ['04', '11', '18'][Math.floor(i / 8)],
 }));
 
+test('a zoomed scan covers the whole calendar, including sticky headings and other flyers', async ({ api, page }) => {
+  api.respond('GET /release', { json: { data: threeWeeks, totalRecords: threeWeeks.length } });
+  await page.goto(calendar);
+  const viewport = page.locator('.calendar');
+  const scans = viewport.locator('.p-image-preview-mask');
+  await expect(scans).toHaveCount(threeWeeks.length);
+  const start = await viewport.evaluate((el) => {
+    el.scrollTop = 320;
+    return el.scrollTop;
+  });
+  const trigger = scans.nth(4);
+  await trigger.click();
+  const preview = page.locator('.p-image-mask');
+  await expect(preview.locator('.p-image-original')).toBeInViewport();
+  await expect(preview.getByRole('button').last()).toBeFocused();
+  expect(await preview.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize() });
+  for (const target of [viewport.locator('.week-heading').first(), scans.nth(5)]) {
+    const covered = await target.evaluate((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return !!document.elementFromPoint(x + width / 2, y + height / 2)?.closest('.p-image-mask');
+    });
+    expect(covered).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(preview).toBeHidden();
+  await expect(trigger).toBeFocused();
+  expect(await viewport.evaluate((el) => el.scrollTop)).toBe(start);
+});
+
 test('mouse wheel scrolls through sticky week boundaries in both directions and over the side gutters', async ({
   api,
   page,

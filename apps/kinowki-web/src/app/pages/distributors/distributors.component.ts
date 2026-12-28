@@ -1,5 +1,5 @@
 import { I18nPluralPipe } from '@angular/common';
-import { Component, DestroyRef, computed, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ConfirmationService } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -7,8 +7,10 @@ import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { TableModule } from '@openng/optimus-ui/table';
+import { tap } from 'rxjs';
 
 import {
+  type DistributorActivityCounts,
   type DistributorDto,
   type DistributorQueryDto,
   recentReleaseLimit,
@@ -69,7 +71,7 @@ export class DistributorsComponent {
     return id ? { _id: id } : null;
   });
 
-  // Moving through the right table must not refetch the left table and vice versa.
+  // Each panel paginates independently.
   readonly distributorQuery = computed<DistributorQueryDto>(
     () => {
       const { first, rows, name, activity } = this.route.query();
@@ -77,9 +79,10 @@ export class DistributorsComponent {
     },
     { equal: (a, b) => a.first === b.first && a.name === b.name && a.activity === b.activity }
   );
+  readonly counts = signal<DistributorActivityCounts | undefined>(undefined);
   readonly distributorPage = pagedList(
     this.distributorQuery,
-    (query) => this.distributors.getPage(query),
+    (query) => this.distributors.getPage(query).pipe(tap(({ counts }) => this.counts.set(counts))),
     this.route.page
   );
   readonly selectedDistributor = computed(() => {
@@ -89,10 +92,13 @@ export class DistributorsComponent {
 
   readonly releaseQuery = computed<ReleaseQueryDto>(
     () => {
-      const { releaseFirst, distributor } = this.route.query();
-      return { first: releaseFirst, rows: 10, distributor };
+      const { releaseFirst, distributor, year, withFlyers } = this.route.query();
+      return { first: releaseFirst, rows: 10, distributor, year, withFlyers };
     },
-    { equal: (a, b) => a.first === b.first && a.distributor === b.distributor }
+    {
+      equal: (a, b) =>
+        a.first === b.first && a.distributor === b.distributor && a.year === b.year && a.withFlyers === b.withFlyers,
+    }
   );
 
   constructor() {
@@ -100,7 +106,7 @@ export class DistributorsComponent {
   }
 
   select(distributor: DistributorDto | null) {
-    this.route.change({ distributor: distributor?._id, releaseFirst: 0 });
+    this.route.change({ distributor: distributor?._id, year: undefined, releaseFirst: 0 });
   }
 
   openDistributorDialog(item?: DistributorDto) {

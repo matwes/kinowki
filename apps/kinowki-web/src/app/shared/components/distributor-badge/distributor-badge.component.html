@@ -1,5 +1,5 @@
 @let item = release();
-@if (layout() !== 'calendar') {
+@if (layout() === 'film') {
   <time class="badge-date" [title]="releaseTypes[item.releaseType]" [attr.datetime]="item.date | releaseDate: 'short'">
     {{ item.date | releaseDate: 'full' }}
   </time>

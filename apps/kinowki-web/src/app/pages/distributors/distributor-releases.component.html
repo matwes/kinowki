@@ -1,60 +1,108 @@
+@let state = page.state();
 <header class="list-toolbar">
-  <button type="button" aria-label="Wróć do dystrybutorów" (click)="back.emit()">
-    <i class="pi pi-arrow-left" aria-hidden="true"></i>
-  </button>
-  <div class="heading">
-    @if (distributor(); as item) {
-      <app-distributor-logo [compact]="true" [name]="item.name" [logo]="item.logo" />
-      <span>Premiery {{ item.name }}</span>
-    } @else {
-      {{ query().distributor ? 'Premiery' : 'Wybierz dystrybutora, aby zobaczyć premiery' }}
-    }
-  </div>
-</header>
-<p-table
-  class="flex-auto min-h-0 border-round-2xl overflow-hidden"
-  [tableStyle]="{ 'table-layout': 'fixed' }"
-  dataKey="_id"
-  [rowTrackBy]="trackById"
-  [value]="page.state().data"
-  [totalRecords]="page.state().totalRecords"
-  [rows]="query().rows"
-  [first]="query().first"
-  scrollHeight="flex"
-  [scrollable]="true"
-  [rowHover]="true"
-  [paginator]="true"
-  [lazy]="true"
-  currentPageReportTemplate="{first}-{last} z {totalRecords}"
-  [showCurrentPageReport]="true"
-  (onPage)="changePage.emit({ first: $event.first })">
-  <ng-template #emptymessage>
-    @if (page.state().error; as error) {
-      <tr>
-        <td><app-list-error [message]="error" (retry)="page.reload()" /></td>
-      </tr>
-    }
-  </ng-template>
-  <ng-template #body let-release>
-    <tr class="table-row">
-      <td>
-        <div class="film-row">
-          <app-film-summary [film]="release.film" />
-          @if (query().distributor; as distributorId) {
-            <div class="releases">
-              <app-release-flyers
-                [details]="{ distributorId }"
-                [release]="release"
-                (statusChanged)="page.saved($event)" />
-            </div>
-          }
-          @if (release.film; as film) {
-            <div class="admin" *appVisibleTo="'admin'">
-              <app-edit-film [film]="film" (saved)="refresh()" />
-            </div>
-          }
+  @if (query().distributor) {
+    <button class="back" type="button" aria-label="Wróć do dystrybutorów" (click)="back.emit()">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+    </button>
+    <div class="heading">
+      @if (distributor(); as item) {
+        <app-distributor-logo [name]="item.name" [logo]="item.logo" />
+        <div>
+          <h2>{{ item.name }}</h2>
+          <div class="stats">
+            {{ state.totalRecords | i18nPlural: releaseLabels }}
+            @if (flyerCount() !== undefined) {
+              · {{ flyerCount() | i18nPlural: flyerLabels }}
+            }
+          </div>
         </div>
-      </td>
-    </tr>
-  </ng-template>
-</p-table>
+      } @else {
+        <h2>Premiery</h2>
+      }
+    </div>
+    <div class="filters">
+      <p-select
+        ariaLabel="Rok premiery"
+        [options]="yearOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [appOptimusField]="yearField"
+        (onChange)="filterChange.emit({ year: $event.value || undefined })"
+        appendTo="body" />
+      <app-flyer-filter
+        [checked]="!!query().withFlyers"
+        (checkedChange)="filterChange.emit({ withFlyers: $event ? '1' : undefined })" />
+    </div>
+  }
+</header>
+<div class="calendar" data-list-viewport #viewport>
+  @if (query().distributor; as distributorId) {
+    @if (state.error; as error) {
+      <app-list-error [message]="error" (retry)="page.reload()" />
+    } @else {
+      @for (group of groups(); track group.year) {
+        <section #section>
+          <h3>
+            <button
+              type="button"
+              class="year-heading"
+              [attr.aria-expanded]="!collapsed().has(group.year)"
+              (click)="toggleYear(group.year, section)">
+              {{ group.year }}
+              <span class="stats"
+                >{{ group.releases | i18nPlural: releaseLabels }} · {{ group.flyers | i18nPlural: flyerLabels }}</span
+              >
+              <i
+                aria-hidden="true"
+                [class]="collapsed().has(group.year) ? 'pi pi-angle-right' : 'pi pi-angle-down'"></i>
+            </button>
+          </h3>
+          @if (!collapsed().has(group.year)) {
+            @for (release of group.rows; track release._id) {
+              <article class="film-row table-row">
+                <div class="intro">
+                  <time
+                    [attr.datetime]="release.date | releaseDate: 'short'"
+                    [title]="release.date | releaseDate: 'full'">
+                    @if (release.date.slice(8) !== '00') {
+                      {{ +release.date.slice(8) }}
+                    }
+                    <small>{{ release.date.slice(0, 7) + '-01' | date: 'LLL' }}</small>
+                  </time>
+                  <div>
+                    <app-film-summary layout="list" [film]="release.film" />
+                    <app-distributor-badge [release]="release" [layout]="{ distributorId }" />
+                  </div>
+                </div>
+                <div class="releases">
+                  <app-release-flyers layout="list" [release]="release" (statusChanged)="page.saved($event)" />
+                </div>
+                @if (release.film; as film) {
+                  <div class="admin" *appVisibleTo="'admin'">
+                    <app-edit-film [film]="film" (saved)="refresh()" />
+                  </div>
+                }
+              </article>
+            }
+          }
+        </section>
+      } @empty {
+        @if (!state.loading) {
+          <p class="empty">{{ query().withFlyers ? 'Brak premier z ulotkami' : 'Brak premier' }}</p>
+        }
+      }
+    }
+  } @else {
+    <p class="empty">Wybierz dystrybutora, aby zobaczyć premiery</p>
+  }
+</div>
+@if (query().distributor) {
+  <p-paginator
+    [first]="query().first"
+    [rows]="query().rows"
+    [totalRecords]="state.totalRecords"
+    [pageLinkSize]="3"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="{first}-{last} z {totalRecords}"
+    (onPageChange)="changePage.emit({ first: $event.first ?? 0 })" />
+}

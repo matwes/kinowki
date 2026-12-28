@@ -37,3 +37,8 @@ export interface FlyerReleaseDto extends Pick<StoredReleaseDto, '_id' | 'date' |
   film: FilmSummaryDto | null;
   distributors: DistributorLinkDto[];
 }
+
+export interface DistributorReleaseStatsDto {
+  distributor?: DistributorLinkDto;
+  years: { year: number; releases: number; withFlyers: number; flyers: number }[];
+}

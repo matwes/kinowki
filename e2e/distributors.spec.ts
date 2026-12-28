@@ -56,11 +56,11 @@ test('distributor filters reset only the directory page and preserve the selecte
   await expect(row.getByRole('img', { name: 'Archiwum' })).toBeVisible();
   await expect(row.getByRole('meter')).toHaveText(['50%', '40%']);
   const header = page.locator('app-distributor-releases > header');
-  await expect(header).toHaveText('Premiery Luna Cinema');
+  await expect(header.locator('h2')).toHaveText('Luna Cinema');
   await expect(header.locator('img')).toHaveAttribute('src', 'https://cdn.kinowki.pl/logos/luna.png');
   await page.getByRole('button', { name: 'Aktywni', exact: true }).click();
   await expect(row).toContainText(active.name);
-  await expect(header).toHaveText('Premiery Luna Cinema');
+  await expect(header.locator('h2')).toHaveText('Luna Cinema');
   await expect(header.locator('img')).toHaveAttribute('src', 'https://cdn.kinowki.pl/logos/luna.png');
   await page.getByRole('button', { name: 'Nieaktywni' }).click();
   await expect(row).toContainText(archived.name);
@@ -84,7 +84,7 @@ test('shared releases link only the other distributors and follow the current se
   const festival = { ...distributor, _id: '9'.repeat(24), name: 'Młode Horyzonty Dystrybucja' };
   const shared = { ...releases[0], distributors: [studio, distributor, festival], releaseType: 4, note: 'Wersja 4K' };
   const pair = { ...releases[1], date: '2099-12-01', distributors: [archived, studio], flyers: [] };
-  const solo = { ...releases[0], _id: '4'.repeat(24) };
+  const solo = { ...releases[0], _id: '4'.repeat(24), date: '2099-12-01' };
   api.respond(
     'GET /release',
     { json: { data: [shared, pair, solo], totalRecords: 3 } },
@@ -99,7 +99,8 @@ test('shared releases link only the other distributors and follow the current se
   await expect(first).toContainText('wznowienie · Wersja 4K');
   await expect(badges.nth(1).getByRole('link')).toHaveText(studio.name);
   await expect(badges.getByRole('meter')).toHaveText('100%');
-  await expect(badges.last()).toHaveText('1 grudnia 2026');
+  await expect(badges.last()).toBeEmpty();
+  await expect(page.locator('.film-row time').last()).toHaveAttribute('datetime', '2099-12-01');
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     const [a, b] = await first
@@ -113,7 +114,7 @@ test('shared releases link only the other distributors and follow the current se
     expect(await first.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   }
   await first.getByRole('link', { name: studio.name }).click();
-  await expect(page.locator('app-distributor-releases > header')).toHaveText('Premiery ' + studio.name);
+  await expect(page.locator('app-distributor-releases > header h2')).toHaveText(studio.name);
   await expect(first.getByRole('link')).toHaveText([distributor.name, festival.name]);
   await expect(badges.getByRole('meter')).toHaveText('40%');
 });
@@ -139,7 +140,7 @@ test('a distributor with no past releases shows no percentage and can be opened 
   await expect(row.locator('.metric')).toHaveText(['—', '—']);
   await expect(row.locator('.years')).toHaveText('1 premiera · 2099');
   await row.click();
-  await expect(page.locator('app-distributor-releases > header')).toHaveText('Premiery Luna Cinema');
+  await expect(page.locator('app-distributor-releases > header h2')).toHaveText('Luna Cinema');
   await page.getByRole('button', { name: 'Wróć do dystrybutorów' }).click();
   await expect(row).toBeVisible();
 });
@@ -255,7 +256,7 @@ test('distributor links open the selected release list from every catalogue view
     await expect(link).toHaveText(distributor.name);
     await expect(link.locator('app-distributor-logo')).toHaveCSS('width', path === '/ulotki' ? '14px' : '18px');
     await link.click();
-    await expect(page.locator('app-distributor-releases > header')).toHaveText('Premiery ' + distributor.name);
+    await expect(page.locator('app-distributor-releases > header h2')).toHaveText(distributor.name);
     const params = new URL(page.url()).searchParams;
     expect(params.get('dystrybutor')).toBe(distributor._id);
     expect(params.get('aktywnosc')).toBe('all');
@@ -298,7 +299,7 @@ for (const mobile of [false, true]) {
     expect(api.calls(endpoint)).toHaveLength(mobile ? 0 : 1);
     await logo.click();
     await expect(dialog).toBeHidden();
-    await expect(page.locator('app-distributor-releases > header')).toHaveText('Premiery ' + studio.name);
+    await expect(page.locator('app-distributor-releases > header h2')).toHaveText(studio.name);
     expect(new URL(page.url()).searchParams.get('nazwa')).toBe(studio.name);
     await page.goBack();
     await expect(page).toHaveURL(origin);
@@ -313,11 +314,67 @@ test('following a passport link within the distributor page dismisses the passpo
   const dialog = page.locator('dialog[aria-label="Paszport ulotki"]');
   await dialog.locator('app-distributor-links a').first().click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator('app-distributor-releases > header')).toHaveText('Premiery ' + distributor.name);
+  await expect(page.locator('app-distributor-releases > header h2')).toHaveText(distributor.name);
   await page.getByRole('button', { name: 'Szczegóły ulotki' }).first().click();
   await dialog.locator('app-distributor-links a').first().click();
   await expect(dialog).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => Boolean(history.state?.passport))).toBe(false);
   await page.goBack();
   await expect(page).toHaveURL('/dystrybutorzy?dystrybutor=' + distributor._id);
+});
+
+test('year sections show complete totals, collapse and filter without reloading the directory', async ({
+  api,
+  page,
+}) => {
+  const stats = {
+    distributor,
+    years: [
+      { year: 2026, releases: 11, withFlyers: 1, flyers: 1 },
+      { year: 2025, releases: 1, withFlyers: 0, flyers: 0 },
+    ],
+  };
+  const empty = { ...releases[1], date: '2025-12-00', flyers: [] };
+  api.respond('GET /distributor', {
+    json: { data: [distributor], totalRecords: 1, counts: { all: 3, active: 1, archive: 2 } },
+  });
+  api.respond(
+    'GET /release',
+    { json: { data: [releases[0], empty], totalRecords: 12, stats } },
+    { json: { data: [empty], totalRecords: 1, stats } },
+    { json: { data: [], totalRecords: 0, stats } },
+    { json: { data: [releases[0]], totalRecords: 1, stats } }
+  );
+  await page.goto('/dystrybutorzy?dystrybutor=' + distributor._id + '&premiery=10');
+  const panel = page.locator('app-distributor-releases');
+  await expect(page.locator('app-activity-filter small')).toHaveText(['1', '2', '3']);
+  await expect(panel.locator('.heading .stats')).toHaveText('12 premier · 1 ulotka');
+  const first = panel.locator('.year-heading').first();
+  await expect(first).toContainText('11 premier · 1 ulotka');
+  await first.click();
+  await expect(first).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel.locator('article')).toHaveCount(1);
+  await expect(panel.locator('time')).toHaveAttribute('datetime', '2025-12');
+  await first.click();
+  await expect(panel.locator('article')).toHaveCount(2);
+  const year = page.getByRole('combobox', { name: 'Rok premiery' });
+  await year.click();
+  await page.getByRole('option', { name: '2025' }).click();
+  await expect(panel.locator('.year-heading')).toHaveCount(1);
+  await expect(first).toContainText('2025');
+  await panel.getByRole('switch').click();
+  await expect(panel.getByText('Brak premier z ulotkami')).toBeVisible();
+  await year.click();
+  await page.getByRole('option', { name: 'Wszystkie lata' }).click();
+  await expect(first).toContainText('1 premiera · 1 ulotka');
+  const params = api.calls('GET /release').map((req) => new URL(req.url()).searchParams);
+  expect(params.map((p) => [p.get('first'), p.get('year'), p.get('withFlyers')])).toEqual([
+    ['10', null, null],
+    ['0', '2025', null],
+    ['0', '2025', '1'],
+    ['0', null, '1'],
+  ]);
+  expect(api.calls('GET /distributor')).toHaveLength(1);
+  await page.goto('/filmy');
+  await expect(page.getByRole('switch', { name: 'Tylko z ulotkami' })).toBeChecked();
 });
