@@ -555,7 +555,9 @@ for (const path of ['/premiery?r=2026&m=12', '/dystrybutorzy?dystrybutor=' + dis
     const rows = page.locator('.film-row');
     await expect(rows).toHaveCount(data.length);
     await expect(rows.first().locator('.movie')).toContainText('1995');
-    await expect(rows.nth(1).getByRole('meter')).toHaveText('70%');
+    const meter = rows.nth(1).getByRole('meter');
+    if (path.startsWith('/dystrybutorzy')) await expect(meter).toHaveCount(0);
+    else await expect(meter).toHaveText('70%');
     for (const width of [320, 390, 430]) {
       await page.setViewportSize({ width, height: 844 });
       for (const row of [rows.first(), rows.nth(1)]) {

@@ -79,10 +79,7 @@
             @for (day of week.days; track day.date) {
               <div class="day">
                 @if (day.number) {
-                  <time
-                    [attr.datetime]="day.date"
-                    [class.friday]="day.friday"
-                    [title]="day.date | date: 'EEEE, d MMMM'">
+                  <time [attr.datetime]="day.date" [title]="day.date | date: 'EEEE, d MMMM'">
                     {{ day.number }}
                     <small>{{ day.date | date: 'EEE' }}</small>
                   </time>

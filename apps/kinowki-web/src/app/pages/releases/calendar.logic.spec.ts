@@ -35,7 +35,7 @@ describe('Premieres by calendar week', () => {
   it('clips Monday–Sunday weeks at month boundaries, keeps title order and puts unknown dates last', () => {
     const { weeks, releases, flyers } = groupReleases(rows, month, false);
     expect(weeks.map((w) => w.range)).toEqual(['1', '2–8', '30', '']);
-    expect(weeks[1].days[1]).toMatchObject({ number: 6, friday: true, releases: rows.slice(3, 5) });
+    expect(weeks[1].days[1]).toMatchObject({ number: 6, releases: rows.slice(3, 5) });
     expect(weeks[3].days[0].releases).toEqual([rows[0]]);
     expect({ releases, flyers }).toEqual({ releases: 7, flyers: 4 });
   });

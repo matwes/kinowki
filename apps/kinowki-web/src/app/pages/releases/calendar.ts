@@ -22,7 +22,6 @@ export function adjacentMonth(current: CalendarMonth, direction: 1 | -1): Calend
 interface ReleaseDay<T> {
   date: string;
   number: number;
-  friday: boolean;
   releases: T[];
 }
 
@@ -64,7 +63,7 @@ export function groupReleases<T extends { date: string; flyers: readonly unknown
     }
     let day = week.days.at(-1);
     if (!day || day.number !== number) {
-      day = { date: row.date, number, friday: weekday === 4, releases: [] };
+      day = { date: row.date, number, releases: [] };
       week.days.push(day);
     }
     day.releases.push(row);

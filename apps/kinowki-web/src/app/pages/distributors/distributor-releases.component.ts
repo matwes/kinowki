@@ -1,4 +1,3 @@
-import { formatDate } from '@angular/common';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { TableModule } from '@openng/optimus-ui/table';
 import { of } from 'rxjs';
@@ -40,7 +39,6 @@ export class DistributorReleasesComponent {
   readonly changePage = output<{ first: number; replaceUrl?: boolean }>();
 
   readonly trackById = trackById;
-  readonly today = formatDate(new Date(), 'yyyy-MM-dd', 'pl');
   readonly page = pagedList(
     this.query,
     (query) => (query.distributor ? this.releases.getPage(query) : of({ data: [], totalRecords: 0 })),

@@ -1,3 +1,22 @@
+// Only dim a shared heading if every release below it has no flyers.
+@mixin summary-visibility($summary)
+  &:not(:hover, :focus-within):not(:has(app-release-flyers.has-flyers))
+    > #{$summary}
+      opacity: .5
+
+    &:has(app-release-flyers.upcoming) > #{$summary}
+      opacity: .75
+
+@mixin row-visibility
+  @include summary-visibility(app-film-summary)
+
+  &:not(:hover, :focus-within)
+    app-release-flyers:not(.has-flyers), .releases > .empty
+      opacity: .5
+
+    app-release-flyers.upcoming
+      opacity: .75
+
 @mixin releases
   .releases
     container: release-column / inline-size
@@ -39,10 +58,8 @@
   .table-row > td
     padding-block: .4rem
 
-  .no-flyer
-    opacity: .6
-
   .film-row
+    @include row-visibility
     display: grid
     @if $list
       grid-template-columns: 29% minmax(0, 1fr)

@@ -5,10 +5,9 @@ describe('Recent flyer statistics', () => {
   const distributor = { _id: '1', name: 'Studio' };
 
   it('distinguishes no history from a genuine zero', () => {
-    expect(flyerProbability({ recent: [] })).toBeNull();
-    expect(flyerProbability({ recent: [distributor] })).toBeNull();
-    expect(flyerProbability({ recent: [{ ...distributor, pastReleasesCount: 0, flyerProbability: 0 }] })).toBeNull();
-    expect(flyerProbability({ recent: [{ ...distributor, pastReleasesCount: 5, flyerProbability: 0 }] })?.percent).toBe(
+    expect(flyerProbability({ recent: distributor })).toBeNull();
+    expect(flyerProbability({ recent: { ...distributor, pastReleasesCount: 0, flyerProbability: 0 } })).toBeNull();
+    expect(flyerProbability({ recent: { ...distributor, pastReleasesCount: 5, flyerProbability: 0 } })?.percent).toBe(
       0
     );
   });
@@ -17,8 +16,8 @@ describe('Recent flyer statistics', () => {
     for (let total = 1; total <= recentReleaseLimit; total++) {
       for (let count = 0; count <= total; count++) {
         const percent = Math.floor((count / total) * 100);
-        const recent = [{ ...distributor, pastReleasesCount: total, flyerProbability: percent }];
-        expect(flyerProbability({ recent })?.details[0]).toMatchObject({ count, total });
+        const recent = { ...distributor, pastReleasesCount: total, flyerProbability: percent };
+        expect(flyerProbability({ recent })).toMatchObject({ count, total });
       }
     }
   });

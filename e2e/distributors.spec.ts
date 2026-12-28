@@ -73,10 +73,17 @@ test('distributor filters reset only the directory page and preserve the selecte
 });
 
 test('shared releases link only the other distributors and follow the current selection', async ({ api, page }) => {
-  const studio = { ...distributor, _id: '8'.repeat(24), name: 'Kino Świat', logo: 'kino.png' };
+  const studio = {
+    ...distributor,
+    _id: '8'.repeat(24),
+    name: 'Stowarzyszenie Kin Studyjnych',
+    logo: 'kino.png',
+    pastReleasesCount: 10,
+    flyerProbability: 100,
+  };
   const festival = { ...distributor, _id: '9'.repeat(24), name: 'Młode Horyzonty Dystrybucja' };
   const shared = { ...releases[0], distributors: [studio, distributor, festival], releaseType: 4, note: 'Wersja 4K' };
-  const pair = { ...releases[1], distributors: [distributor, studio], flyers: [] };
+  const pair = { ...releases[1], date: '2099-12-01', distributors: [archived, studio], flyers: [] };
   const solo = { ...releases[0], _id: '4'.repeat(24) };
   api.respond(
     'GET /release',
@@ -91,6 +98,7 @@ test('shared releases link only the other distributors and follow the current se
   await expect(first.locator('img')).toHaveAttribute('src', 'https://cdn.kinowki.pl/logos/kino.png');
   await expect(first).toContainText('wznowienie · Wersja 4K');
   await expect(badges.nth(1).getByRole('link')).toHaveText(studio.name);
+  await expect(badges.getByRole('meter')).toHaveText('100%');
   await expect(badges.last()).toHaveText('1 grudnia 2026');
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
@@ -99,11 +107,15 @@ test('shared releases link only the other distributors and follow the current se
       .evaluateAll((links) => links.map((link) => link.getBoundingClientRect()));
     expect(a.bottom).toBeLessThanOrEqual(b.top);
     expect(a.left).toEqual(b.left);
+    const meter = badges.getByRole('meter');
+    expect(await meter.evaluate((el) => el.clientHeight)).toBeLessThanOrEqual(20);
+    expect(await badges.nth(1).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     expect(await first.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   }
   await first.getByRole('link', { name: studio.name }).click();
   await expect(page.locator('app-distributor-releases > header')).toHaveText('Premiery ' + studio.name);
   await expect(first.getByRole('link')).toHaveText([distributor.name, festival.name]);
+  await expect(badges.getByRole('meter')).toHaveText('40%');
 });
 
 test('a distributor with no past releases shows no percentage and can be opened on mobile', async ({ api, page }) => {
@@ -144,22 +156,26 @@ test('the two meters explain their different sample sizes on hover and focus', a
   await expect(tooltip).toContainText('4 z 10');
 });
 
-test('upcoming releases omit missing data from the average and explain each result', async ({ api, page }) => {
+test('upcoming releases show individual results beside each distributor with history', async ({ api, page }) => {
   const small = { ...distributor, _id: '8'.repeat(24), name: 'Studio', pastReleasesCount: 3, flyerProbability: 66 };
   const unknown = { ...distributor, _id: '9'.repeat(24), name: 'Nowy', pastReleasesCount: 0, flyerProbability: 0 };
   const data = [
     { ...releases[0], date: '2099-12-01', flyers: [], distributors: [archived, small, unknown] },
-    { ...releases[1], date: '2099-12-02', flyers: [], distributors: [unknown] },
+    { ...releases[1], date: '2099-12-02', distributors: [small] },
   ];
   api.respond('GET /release', { json: { data, totalRecords: data.length } });
   await page.goto('/premiery?r=2026&m=12');
-  const badges = page.locator('app-release-flyers .empty');
-  await expect(badges.last()).toHaveText('na razie brak ulotki');
-  const meter = badges.getByRole('meter');
-  await expect(meter).toHaveText('53%');
-  await meter.hover();
+  const badges = page.locator('app-distributor-badge');
+  await expect(badges.first().getByRole('link')).toHaveText([archived.name, small.name, unknown.name]);
+  const meters = badges.getByRole('meter');
+  await expect(meters).toHaveText(['40%', '66%']);
+  await expect(meters.locator('.bar')).toHaveCount(0);
+  await meters.first().hover();
   const tooltip = page.getByRole('tooltip');
-  await expect(tooltip).toContainText(/Luna Cinema.*4 z 10.*Studio.*2 z 3.*Nowy.*Brak danych/s);
+  await expect(tooltip).toContainText(/Luna Cinema.*4 z 10/s);
+  await page.mouse.move(0, 0);
+  await meters.last().focus();
+  await expect(tooltip).toContainText(/Studio.*2 z 3/s);
 });
 
 test('logos use the CDN only for assigned files and fall back to initials when missing', async ({ api, page }) => {

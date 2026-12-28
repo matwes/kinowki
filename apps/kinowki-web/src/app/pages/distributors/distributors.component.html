@@ -97,8 +97,8 @@
                 </div>
               </div>
             </div>
-            <app-flyer-probability class="metric" [source]="{ overall: distributor }" [showEmpty]="true" />
-            <app-flyer-probability class="metric" [source]="{ recent: [distributor] }" [showEmpty]="true" />
+            <app-flyer-probability class="metric" [source]="{ overall: distributor }" />
+            <app-flyer-probability class="metric" [source]="{ recent: distributor }" />
             <div *appVisibleTo="'admin'" class="admin">
               <p-button
                 ariaLabel="Edytuj dystrybutora"

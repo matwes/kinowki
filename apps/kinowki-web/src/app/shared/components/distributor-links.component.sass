@@ -7,7 +7,14 @@
   line-height: 18px
   color: color-mix(in srgb, var(--p-text-color) 85%, transparent)
 
+.distributor
+  display: flex
+  align-items: flex-start
+  gap: 6px
+  min-width: 0
+
 a
+  min-width: 0
   display: inline-grid
   grid-template-columns: auto minmax(0, 1fr)
   gap: 6px
@@ -28,13 +35,16 @@ a
   line-height: 16px
   color: inherit
 
+  .distributor
+    display: inline
+
+    & + .distributor
+      margin-left: 6px
+
   a
     gap: 5px
     vertical-align: top
     text-align: left
-
-    & + a
-      margin-left: 6px
 
   app-distributor-logo
     margin-top: 1px

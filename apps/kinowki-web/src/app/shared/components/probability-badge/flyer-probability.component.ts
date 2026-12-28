@@ -6,6 +6,7 @@ import { flyerProbability, type ProbabilitySource } from '../../utils/flyer-prob
 
 @Component({
   selector: 'app-flyer-probability',
+  host: { '[class.inline-probability]': 'inline()' },
   template: `
     @if (result(); as result) {
       <span
@@ -13,7 +14,7 @@ import { flyerProbability, type ProbabilitySource } from '../../utils/flyer-prob
         [class.recent]="recent()"
         role="meter"
         tabindex="0"
-        [attr.aria-label]="recent() ? recentLabel : 'Ogółem'"
+        [attr.aria-label]="inline() ? result.name + ' · ' + recentLabel : recent() ? recentLabel : 'Ogółem'"
         [attr.aria-valuenow]="result.percent"
         aria-valuemin="0"
         aria-valuemax="100"
@@ -21,34 +22,23 @@ import { flyerProbability, type ProbabilitySource } from '../../utils/flyer-prob
         tooltipEvent="both"
         tooltipPosition="top">
         {{ result.percent }}%
-        <span class="bar"><span [style.width.%]="result.percent"></span></span>
+        @if (!inline()) {
+          <span class="bar"><span [style.width.%]="result.percent"></span></span>
+        }
       </span>
       <ng-template #details>
-        @let multiple = result.details.length > 1;
-        @if (multiple) {
-          <div class="detail">Średnia z dostępnych danych · {{ result.percent }}%</div>
-        }
-        @for (item of result.details; track $index) {
-          <div class="detail">
-            <strong>{{ item.name }}</strong>
-            @if (item.percent !== null) {
-              @if (multiple) {
-                · {{ item.percent }}%
-              }
-              @if (item.total === 1) {
-                <div>{{ item.count ? 'Jedyna premiera miała ulotkę.' : 'Jedyna premiera bez ulotki.' }}</div>
-              } @else {
-                <div>
-                  Ulotka przy {{ item.count }} z {{ item.total }} {{ recent() ? 'ostatnich' : 'minionych' }} premier.
-                </div>
-              }
-            } @else {
-              <div>Brak danych</div>
-            }
-          </div>
-        }
+        <div class="detail">
+          <strong>{{ result.name }}</strong>
+          @if (result.total === 1) {
+            <div>{{ result.count ? 'Jedyna premiera miała ulotkę.' : 'Jedyna premiera bez ulotki.' }}</div>
+          } @else {
+            <div>
+              Ulotka przy {{ result.count }} z {{ result.total }} {{ recent() ? 'ostatnich' : 'minionych' }} premier.
+            </div>
+          }
+        </div>
       </ng-template>
-    } @else if (showEmpty()) {
+    } @else if (!inline()) {
       <span title="Brak minionych premier">—</span>
     }
   `,
@@ -57,7 +47,7 @@ import { flyerProbability, type ProbabilitySource } from '../../utils/flyer-prob
 })
 export class FlyerProbabilityComponent {
   readonly source = input.required<ProbabilitySource>();
-  readonly showEmpty = input(false);
+  readonly inline = input(false);
 
   readonly recentLabel = `Ostatnie ${recentReleaseLimit}`;
   readonly recent = computed(() => 'recent' in this.source());

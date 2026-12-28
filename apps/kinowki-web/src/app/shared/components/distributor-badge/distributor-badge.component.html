@@ -8,11 +8,11 @@
   @if (partners.length) {
     <div class="co-distributors">
       <span>wraz z</span>
-      <app-distributor-links [distributors]="partners" />
+      <app-distributor-links [showProbability]="showProbability()" [distributors]="partners" />
     </div>
   }
 } @else if (item.distributors.length) {
-  <app-distributor-links class="badge-name" [distributors]="item.distributors" />
+  <app-distributor-links [showProbability]="showProbability()" class="badge-name" [distributors]="item.distributors" />
 }
 @if (note(); as description) {
   <span class="badge-note">{{ description }}</span>

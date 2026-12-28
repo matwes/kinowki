@@ -40,5 +40,12 @@
   line-height: 1.35
   overflow-wrap: anywhere
 
-  &:not(:first-child)
-    margin-top: .5rem
+:host(.inline-probability)
+  font-size: 11px
+  cursor: help
+  white-space: nowrap
+  flex-shrink: 0
+
+  .meter
+    font-weight: 600
+    color: var(--p-primary-300)

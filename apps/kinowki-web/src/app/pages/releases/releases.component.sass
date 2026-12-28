@@ -74,9 +74,6 @@ nav
 section
   scroll-margin-top: calc(-1 * var(--heading))
 
-  & + &
-    margin-top: .875rem
-
 h2
   position: sticky
   top: 0
@@ -118,6 +115,7 @@ h2
     outline-offset: -2px
 
 .day
+  @include layout.summary-visibility(time)
   display: grid
   grid-template-columns: 4rem minmax(0, 1fr)
 
@@ -141,11 +139,13 @@ time
     text-transform: uppercase
     letter-spacing: .5px
 
-  &.friday
-    color: var(--p-primary-color)
-
 .day-films
   grid-column: 2
+  contain: layout
+
+// Keep stacking contexts stable as rows under the pointer change opacity.
+app-film-summary, app-release-flyers, .admin
+  isolation: isolate
 
 .table-row
   padding: .5rem .625rem
@@ -160,6 +160,16 @@ time
   text-align: center
   color: var(--p-text-muted-color)
   padding-block: 2rem
+
+// Let the calendar receive wheel events in the gutters on wide screens.
+@media (min-width: 1440px)
+  .card
+    max-width: none
+
+  .releases-header, section
+    width: 100%
+    max-width: 1440px
+    margin-inline: auto
 
 @media (max-width: 1030px)
   .releases-header

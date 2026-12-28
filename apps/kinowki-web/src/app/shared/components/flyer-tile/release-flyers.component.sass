@@ -4,16 +4,6 @@
   max-width: 100%
   min-width: 0
 
-.empty
-  display: flex
-  align-items: center
-  flex-wrap: wrap
-  gap: .5rem .75rem
-  font-weight: normal
-  color: var(--p-text-muted-color)
-  font-size: 13px
-  min-width: 0
-
 .tiles
   @include grid.cells
   @include grid.small
@@ -35,8 +25,11 @@
     border-radius: 7px
 
   @container release-column (width >= 496px)
-    .tiles, .empty
+    .tiles
       grid-column: 2
+
+    &:not(.has-flyers) app-distributor-badge
+      grid-column: 1 / -1
 
   @container release-column (width < 496px)
     grid-template-columns: minmax(0, 1fr)
@@ -85,10 +78,6 @@
     --action-gap: 5px
     box-shadow: 0 -1px var(--grid-line)
 
-  .empty
-    font-size: 12px
-    padding: 4px 8px 7px
-
 :host(:not(.flat))
   display: flex
   align-items: center
@@ -108,8 +97,10 @@
     width: var(--badge-width)
     flex-shrink: 0
 
-  .empty
-    padding: 8px 12px
+  &:not(.has-flyers) app-distributor-badge
+    width: auto
+    min-width: min(100%, var(--badge-width, 0px))
+    max-width: min(100%, 320px)
 
   .tiles
     @include grid.lines
@@ -162,11 +153,6 @@
 
     &:not(.multiple) app-distributor-badge
       flex: 1
-      font-size: 12px
-
-    .empty
-      max-width: 57%
-      margin-inline-start: auto
       font-size: 12px
 
     .tiles

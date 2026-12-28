@@ -15,6 +15,7 @@ export type ReleaseLayout = 'film' | 'calendar' | { distributorId: string };
 export class DistributorBadgeComponent {
   readonly release = input.required<Pick<FilmReleaseDto, 'date' | 'releaseType' | 'distributors' | 'note'>>();
   readonly layout = input.required<ReleaseLayout>();
+  readonly showProbability = input(false);
   readonly releaseTypes = releaseTypeMap;
 
   readonly coDistributors = computed(() => {

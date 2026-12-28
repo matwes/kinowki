@@ -97,11 +97,15 @@ test('a series distinguishes missing flyers from missing scans on desktop and mo
   await expect(page.locator('app-film header')).toContainText('2000 – 2026');
   await expect(page.locator('app-film header')).toContainText('3 filmy · 3 premiery · 4 ulotki');
   await expect(page.getByRole('progressbar')).toHaveCount(0);
-  const empty = page.locator('app-release-flyers .empty');
-  await expect(empty.first()).toHaveText('brak ulotki');
-  await expect(empty.last()).toContainText('na razie brak ulotki');
-  await expect(empty.last()).toContainText('70%');
-  await expect(empty.locator('i, svg, app-flyer-tile')).toHaveCount(0);
+  const films = page.locator('section.film');
+  const empty = films.first().locator('app-release-flyers');
+  await expect(empty.first()).toHaveCSS('opacity', '0.5');
+  await expect(empty.last()).toHaveCSS('opacity', '0.75');
+  await expect(empty.getByRole('meter')).toHaveText('70%');
+  await expect(page.getByText(/brak ulotki/i)).toHaveCount(0);
+  await expect(films.first().locator('app-film-summary')).toHaveCSS('opacity', '0.75');
+  await expect(films.nth(1).locator('app-film-summary')).toHaveCSS('opacity', '1');
+  await expect(films.nth(1).locator('app-release-flyers')).toHaveCSS('opacity', '1');
   await expect(page.getByText('brak skanów')).toHaveCount(4);
   await expect(page.getByText('Brak premier')).toBeVisible();
   for (const width of [1440, 768, 375, 320]) {

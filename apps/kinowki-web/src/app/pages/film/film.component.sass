@@ -87,6 +87,7 @@ progress
     background: var(--p-primary-color)
 
 .film
+  @include layout.row-visibility
   display: grid
   grid-template-columns: 3.75rem clamp(9rem, 17cqi, 18rem) minmax(0, 1fr)
   align-items: center
