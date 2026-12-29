@@ -43,7 +43,11 @@ integration('Live exchange (MongoDB)', () => {
         isActive: true,
       }))
     );
-    await db.collection('flyers').insertMany(ids.map((_id) => ({ _id, tags: [], releases: [] })));
+    await db
+      .collection('flyers')
+      .insertMany(
+        ids.map((_id, index) => ({ _id, tags: [], releases: [], sortDate: '2026-01-01', sortName: 'Film ' + index }))
+      );
     await db
       .collection('useroffers')
       .insertOne({ userTrade: new Types.ObjectId(me), userWant: new Types.ObjectId(other), count: 999 });
@@ -123,6 +127,37 @@ integration('Live exchange (MongoDB)', () => {
     });
     expect((await offers.getOffers(other)).offers.want[me]).toBe(2);
     expect((await offers.getOffers(empty)).offers.trade).toEqual({ [other]: 0, [me]: 0 });
+  });
+
+  it('subtracts each marked flyer once and pages the selected collector’s unmarked flyers', async () => {
+    await statuses.deleteMany({ user: other, flyer: { $in: [ids[1], ids[3]] } });
+    const { data } = await directory.getCollectors({ first: 0, rows: 10 }, true);
+    const totals = (id: string) => data.find((row) => row._id === id)?.otherTotals;
+    expect(totals(me)).toEqual({ unwanted: 1, unmarked: 0 });
+    expect(totals(other)).toEqual({ unwanted: 0, unmarked: 2 });
+    expect(totals(empty)).toEqual({ unwanted: 0, unmarked: ids.length });
+    expect(await collector(me)).not.toHaveProperty('otherTotals');
+
+    const first = await page(UserFlyerFilter.UNMARKED);
+    expect(first.totalRecords).toBe(2);
+    expect(first.data).toHaveLength(1);
+    expect(first.data[0]._id.toString()).toBe(ids[3].toString());
+    expect(first.data[0].userFlyer?.status).toBe(HAVE);
+    const second = await page(UserFlyerFilter.UNMARKED, 1);
+    expect(second.data[0]._id.toString()).toBe(ids[1].toString());
+    await flyers.create({ user: other, flyer: ids[3].toString(), status: WANT });
+    expect((await page(UserFlyerFilter.UNMARKED)).totalRecords).toBe(1);
+  });
+
+  it('returns only the viewer’s personal status and note in the unwanted list', async () => {
+    await statuses.updateOne({ user: me, flyer: ids[4] }, { note: 'private' });
+    const query = { state: UserFlyerFilter.UNWANTED, user: me, first: 0, rows: 18 };
+    const result = await flyers.getPage(query, other);
+    expect(result.totalRecords).toBe(1);
+    expect(result.data[0]._id.toString()).toBe(ids[4].toString());
+    expect(result.data[0].userFlyer?.status).toBe(TRADE);
+    expect(JSON.stringify(result)).not.toContain('private');
+    expect((await flyers.getPage(query, me)).data[0].userFlyer?.note).toBe('private');
   });
 
   it('uses the selected collector’s direction and counts before pagination', async () => {

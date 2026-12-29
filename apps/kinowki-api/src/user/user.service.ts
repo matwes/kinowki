@@ -19,6 +19,7 @@ import {
 
 import { Session } from '../auth/session.schema';
 import { CatalogWrites } from '../catalog-write/catalog-writes';
+import { Flyer } from '../flyer/flyer.schema';
 import { UserFlyer } from '../user-flyer/user-flyer.schema';
 import { pageFacet } from '../utils/page-facet';
 import { hashResetToken } from './reset-token';
@@ -27,7 +28,7 @@ import { User, type UserDocument } from './user.schema';
 const publicFields = { name: 1, email: 1, city: 1 };
 const stringId = { $toString: '$_id' };
 
-type StatusGroup = 'have' | 'trade' | 'want';
+type StatusGroup = 'have' | 'trade' | 'want' | 'unwanted';
 
 // Separate equality counts use the existing { user, status, flyer } index.
 function countStatus(status: UserFlyerStatus, as: StatusGroup): PipelineStage.Lookup {
@@ -71,6 +72,7 @@ export class UserService {
     @InjectModel(User.name) private readonly model: Model<User>,
     @InjectModel(Session.name) private readonly sessions: Model<Session>,
     @InjectModel(UserFlyer.name) private readonly statuses: Model<UserFlyer>,
+    @InjectModel(Flyer.name) private readonly flyers: Model<Flyer>,
     private readonly writes: CatalogWrites
   ) {}
 
@@ -167,7 +169,11 @@ export class UserService {
     });
   }
 
-  getCollectors(params: PageParams) {
+  async getCollectors(params: PageParams, includeOther = false) {
+    const haveTotal = { $add: [total('have'), total('trade')] };
+    const marked = { $add: [haveTotal, total('want'), total('unwanted')] };
+    // Count the catalogue once per directory request, never once per collector.
+    const totalFlyers = includeOther ? await this.flyers.countDocuments().hint({ _id: 1 }).exec() : 0;
     return this.activePage<CollectorDto>(params, [
       {
         $lookup: {
@@ -181,6 +187,7 @@ export class UserService {
       countStatus(UserFlyerStatus.HAVE, 'have'),
       countStatus(UserFlyerStatus.TRADE, 'trade'),
       countStatus(UserFlyerStatus.WANT, 'want'),
+      ...(includeOther ? [countStatus(UserFlyerStatus.UNWANTED, 'unwanted')] : []),
       {
         $project: {
           _id: stringId,
@@ -191,9 +198,15 @@ export class UserService {
               { $dateSubtract: { startDate: '$$NOW', unit: 'month', amount: 3, timezone: 'Europe/Warsaw' } },
             ],
           },
-          haveTotal: { $add: [total('have'), total('trade')] },
+          haveTotal,
           tradeTotal: total('trade'),
           wantTotal: total('want'),
+          ...(includeOther && {
+            otherTotals: {
+              unwanted: total('unwanted'),
+              unmarked: { $max: [0, { $subtract: [totalFlyers, marked] }] },
+            },
+          }),
         },
       },
     ]);

@@ -11,7 +11,7 @@ import type {
   UserSettingsDto,
 } from '@kinowki/shared';
 
-import { CurrentUser } from '../auth/current-user';
+import { CurrentUser, OptionalUser } from '../auth/current-user';
 import { AdminGuard } from '../utils/admin.guard';
 import { BodySchema, QuerySchema } from '../validation/request-validation';
 import { pageQuery, userBodies, profileBody } from '../validation/schemas';
@@ -23,8 +23,11 @@ export class UserController {
 
   @Get()
   @QuerySchema(pageQuery)
-  async getAll(@Query() query: z.infer<typeof pageQuery>): Promise<PageResponseDto<CollectorDto>> {
-    return { message: 'All user data found successfully', ...(await this.userService.getCollectors(query)) };
+  async getAll(
+    @Query() query: z.infer<typeof pageQuery>,
+    @OptionalUser() user: UserDto | null
+  ): Promise<PageResponseDto<CollectorDto>> {
+    return { message: 'All user data found successfully', ...(await this.userService.getCollectors(query, !!user)) };
   }
 
   @Get('names')

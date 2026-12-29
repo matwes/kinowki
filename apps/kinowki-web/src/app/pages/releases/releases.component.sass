@@ -91,21 +91,12 @@ h2
     border-top: 1px solid var(--p-surface-600)
 
 time
-  display: grid
-  justify-items: center
+  @include layout.calendar-date
   gap: 3px
   align-self: start
   position: sticky
   top: var(--heading)
   padding-top: 1rem
-  font-weight: bold
-  font-size: 20px
-  color: var(--p-surface-300)
-
-  small
-    font-size: 11px
-    text-transform: uppercase
-    letter-spacing: .5px
 
 .day-films
   grid-column: 2
@@ -150,12 +141,6 @@ app-film-summary, app-release-flyers, .admin
 @media (max-width: 760px)
   .day
     grid-template-columns: 3rem minmax(0, 1fr)
-
-  time
-    font-size: 17px
-
-    small
-      font-size: 10px
 
   .table-row
     padding: .875rem .25rem

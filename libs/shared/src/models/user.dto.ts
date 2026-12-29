@@ -25,6 +25,7 @@ export interface CollectorDto extends PublicUserDto {
   haveTotal: number;
   tradeTotal: number;
   wantTotal: number;
+  otherTotals?: { unmarked: number; unwanted: number };
 }
 
 export type UserSettingsDto = Pick<UserDto, 'name' | 'email' | 'city' | 'colorFlyerTiles'>;

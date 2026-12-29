@@ -664,6 +664,21 @@ integration('Film catalogue (MongoDB)', () => {
     expect(JSON.stringify(exchange)).not.toContain('private');
   });
 
+  it('restricts the extra exchange lists to signed-in viewers and existing collectors', async () => {
+    const base = (await app.getUrl()) + '/user-flyer?state=';
+    for (const state of ['unmarked', 'unwanted']) {
+      const url = base + state + '&user=';
+      expect((await fetch(url + me)).status).toBe(401);
+      const headers = { 'x-test-user': '1' };
+      expect((await fetch(url + id(999), { headers })).status).toBe(404);
+      expect((await fetch(url + me, { headers })).status).toBe(200);
+    }
+    const result = await get('user?first=0&rows=1');
+    expect(result).toMatchObject({
+      data: [{ otherTotals: { unmarked: expect.any(Number), unwanted: expect.any(Number) } }],
+    });
+  });
+
   it('pages only active names without exposing contact or account fields', async () => {
     expect(await get('user/names', false)).toEqual({
       message: expect.any(String),

@@ -25,3 +25,7 @@ export function writeExchangePage({ selection, first, activity }: ReturnType<typ
 export function isMatch(state: UserFlyerFilter) {
   return state === UserFlyerFilter.TRADE_MATCH || state === UserFlyerFilter.WANT_MATCH;
 }
+
+export function requiresLogin(state: UserFlyerFilter) {
+  return isMatch(state) || state === UserFlyerFilter.UNMARKED || state === UserFlyerFilter.UNWANTED;
+}

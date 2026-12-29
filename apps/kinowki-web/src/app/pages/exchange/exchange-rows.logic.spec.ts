@@ -1,6 +1,6 @@
 import { UserFlyerFilter, type CollectorDto, type UserOfferDto } from '@kinowki/shared';
 
-import { exchangeRows } from './exchange-rows';
+import { exchangeRows, readExchangeSort, searchCollectors } from './exchange-rows';
 
 describe('Exchange rows', () => {
   const users: CollectorDto[] = ['Zero', 'Small', 'Large', 'Both', 'Better', 'Me', 'Equal'].map((name) => ({
@@ -31,23 +31,56 @@ describe('Exchange rows', () => {
 
   it('maps my incoming offers to their trade filter and outgoing offers to their wanted filter', () => {
     const row = exchangeRows(users, current).find((user) => user.name === 'Better');
-    expect(row?.trade).toEqual([
-      { label: '10', value: { user: 'Better', state: UserFlyerFilter.TRADE } },
-      { label: '3', value: { user: 'Better', state: UserFlyerFilter.TRADE_MATCH } },
+    expect(row?.tabs.map(({ state, count }) => [state, count])).toEqual([
+      [UserFlyerFilter.TRADE_MATCH, 3],
+      [UserFlyerFilter.WANT_MATCH, 4],
+      [UserFlyerFilter.HAVE, 20],
+      [UserFlyerFilter.TRADE, 10],
+      [UserFlyerFilter.WANT, 4],
     ]);
-    expect(row?.want).toEqual([
-      { label: '4', value: { user: 'Better', state: UserFlyerFilter.WANT } },
-      { label: '4', value: { user: 'Better', state: UserFlyerFilter.WANT_MATCH } },
-    ]);
+    const rows = exchangeRows(users, current);
+    expect(rows.find((u) => u.isCurrent)?.tabs).toHaveLength(3);
+    expect(rows.find((u) => u.name === 'Better')?.defaultState).toBe(UserFlyerFilter.TRADE_MATCH);
+    expect(rows.find((u) => u.name === 'Large')?.defaultState).toBe(UserFlyerFilter.WANT_MATCH);
+    expect(rows.find((u) => u.name === 'Zero')?.defaultState).toBe(UserFlyerFilter.TRADE);
   });
 
   it('keeps guest collections alphabetical and hides personal match buttons', () => {
     const rows = exchangeRows(users, null);
     expect(rows.map((row) => row.name)).toEqual(['Better', 'Both', 'Equal', 'Large', 'Me', 'Small', 'Zero']);
+    expect(rows.every((row) => !row.isCurrent && row.tabs.length === 3 && row.columns.length === 3)).toBe(true);
+    expect(readExchangeSort('outgoing', false)).toBe('name');
+    expect(readExchangeSort('invalid', true)).toBe('score');
+  });
+
+  it('sorts each metric descending, keeping the current user first and breaking ties by relevance', () => {
+    const data = users.map((u) => ({ ...u, haveTotal: u.name === 'Zero' ? 1234 : 20 }));
     expect(
-      rows.every(
-        (row) => !row.isCurrent && row.trade.length === 1 && row.want.length === 1 && row.collection.length === 1
-      )
-    ).toBe(true);
+      exchangeRows(data, current, 'have')
+        .slice(0, 3)
+        .map((u) => u.name)
+    ).toEqual(['Me', 'Zero', 'Better']);
+    expect(
+      exchangeRows(data, current, 'incoming')
+        .slice(0, 4)
+        .map((u) => u.name)
+    ).toEqual(['Me', 'Better', 'Both', 'Equal']);
+    expect(
+      exchangeRows(data, current, 'outgoing')
+        .slice(0, 4)
+        .map((u) => u.name)
+    ).toEqual(['Me', 'Both', 'Large', 'Better']);
+    expect(
+      exchangeRows(data, current, 'name')
+        .slice(0, 3)
+        .map((u) => u.name)
+    ).toEqual(['Me', 'Better', 'Both']);
+  });
+
+  it('matches Polish names and cities with or without diacritics', () => {
+    const rows = exchangeRows([{ ...users[0], name: 'Łukasz', city: 'Gdańsk' }, users[1]], current);
+    expect(searchCollectors(rows, ' lukasz ').map((u) => u.city)).toEqual(['Gdańsk']);
+    expect(searchCollectors(rows, 'GDANSK').map((u) => u.name)).toEqual(['Łukasz']);
+    expect(searchCollectors(rows, ' ')).toBe(rows);
   });
 });

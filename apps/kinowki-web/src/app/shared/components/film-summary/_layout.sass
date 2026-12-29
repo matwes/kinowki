@@ -94,6 +94,24 @@
       &:not(:hover):not(:focus-within)
         --p-button-outlined-danger-color: var(--p-text-muted-color)
 
+@mixin calendar-date
+  display: grid
+  justify-items: center
+  font-weight: bold
+  font-size: 18px
+  color: var(--p-surface-300)
+
+  small
+    font-size: 11px
+    text-transform: uppercase
+    letter-spacing: .5px
+
+  @media (max-width: 760px)
+    font-size: 16px
+
+    small
+      font-size: 10px
+
 @mixin period-heading
   display: flex
   align-items: center

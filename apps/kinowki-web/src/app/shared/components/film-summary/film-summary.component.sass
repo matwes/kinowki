@@ -42,10 +42,18 @@
   @include inline-year
 
   .movie
-    font-size: 17px
+    font-size: 16px
+    text-wrap: balance
 
   .original, .inline-year
     font-size: 13px
+
+  @media (max-width: 760px)
+    .movie
+      font-size: 15px
+
+    .inline-year
+      font-size: 12px
 
 @container release-list (max-width: 760px)
   :host(.filmography)

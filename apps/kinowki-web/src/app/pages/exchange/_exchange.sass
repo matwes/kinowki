@@ -1,0 +1,41 @@
+@mixin controls
+  button
+    cursor: pointer
+    background: transparent
+    font: inherit
+    border: 0
+    padding: 0
+    color: inherit
+
+  .mail
+    color: var(--p-text-muted-color)
+    display: grid
+    place-items: center
+    flex: none
+    width: 2rem
+    height: 2.5rem
+
+  a.mail:hover
+    color: var(--p-primary-color)
+
+  [data-state="trade-match"]
+    --direction: var(--p-primary-color)
+
+  [data-state="want-match"]
+    --direction: var(--p-blue-300)
+
+  [data-state]
+    display: flex
+    justify-content: center
+    align-items: center
+    gap: .375rem
+    font-variant-numeric: tabular-nums
+
+    i
+      font-size: .75rem
+      color: var(--direction)
+
+  @media (max-width: 760px)
+    .mail
+      height: 44px
+      width: 36px

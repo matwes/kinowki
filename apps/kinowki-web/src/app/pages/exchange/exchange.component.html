@@ -1,7 +1,10 @@
 <div class="card wide directory" [class.selected]="page().selection">
   <app-collectors
     class="directory-list"
-    [users]="visibleCollectors()"
+    [users]="collectors()"
+    [personal]="personal()"
+    [sort]="sort()"
+    (sortChange)="changeSort($event)"
     [activity]="route.query().activity"
     (activityChange)="route.change({ activity: $event })"
     [selected]="page().selection"
@@ -29,10 +32,71 @@
     (onLazyLoad)="changePage($event.first)">
     <ng-template #header>
       <header>
-        <button type="button" aria-label="Wróć do użytkowników" (click)="navigate(null, 0)">
-          <i class="pi pi-arrow-left" aria-hidden="true"></i>
-        </button>
-        <div class="w-full text-center font-bold">{{ flyersTitle() }}</div>
+        @let selection = page().selection;
+        @if (selection) {
+          <div class="person">
+            <button type="button" class="back" aria-label="Wróć do użytkowników" (click)="navigate(null, 0)">
+              <i class="pi pi-arrow-left" aria-hidden="true"></i>
+            </button>
+            @if (selected(); as user) {
+              <div>
+                <h2>{{ user.name }}</h2>
+                @if (user.city) {
+                  <span>{{ user.city }}</span>
+                }
+              </div>
+              @if (!user.isCurrent) {
+                <a
+                  class="mail"
+                  [href]="'mailto:' + user.email"
+                  [attr.aria-label]="'Napisz do ' + user.name"
+                  [attr.title]="user.email">
+                  <i class="pi pi-envelope" aria-hidden="true"></i>
+                </a>
+              }
+            } @else if (!directory.isLoading()) {
+              Nie znaleziono kolekcjonera
+            }
+          </div>
+          @if (selected(); as user) {
+            <div class="modes" role="group" aria-label="Ulotki kolekcjonera">
+              @for (tab of user.tabs; track tab.state) {
+                <button
+                  type="button"
+                  [attr.data-state]="tab.state"
+                  [attr.aria-pressed]="selection.state === tab.state"
+                  [attr.title]="tab.title"
+                  (click)="selection.state !== tab.state && navigate({ user: user._id, state: tab.state }, 0)">
+                  @if (tab.icon) {
+                    <i class="pi" [class]="tab.icon" aria-hidden="true"></i>
+                  }
+                  {{ tab.label }} <b>{{ tab.count }}</b>
+                </button>
+              }
+              @if (user.other.length) {
+                @let active = selectedOther();
+                <button
+                  type="button"
+                  class="more"
+                  [attr.data-state]="active?.state ?? 'other'"
+                  [attr.aria-pressed]="!!active"
+                  aria-haspopup="menu"
+                  [attr.aria-expanded]="!!otherMenu.visible"
+                  [attr.title]="active?.title ?? 'Pozostałe statusy'"
+                  (click)="otherMenu.toggle($event)">
+                  <span>{{ active?.label ?? 'Pozostałe' }}</span>
+                  @if (active) {
+                    <b>{{ active.count }}</b>
+                  }
+                  <i class="pi pi-angle-down" aria-hidden="true"></i>
+                </button>
+                <p-menu #otherMenu appendTo="body" [model]="otherItems()" [popup]="true" />
+              }
+            </div>
+          }
+        } @else {
+          <p>Wybierz kolekcjonera lub liczbę na liście, aby zobaczyć ulotki.</p>
+        }
       </header>
       @if (flyers.state().error; as error) {
         <app-list-error [message]="error" (retry)="flyers.reload()" />

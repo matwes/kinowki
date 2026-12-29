@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type Model, type PipelineStage, Types } from 'mongoose';
 
@@ -81,11 +81,15 @@ export class UserFlyerService {
     });
   }
 
+  private async unmarkedFilter(user: string | Types.ObjectId) {
+    const marked = await this.model.distinct('flyer', { user }).exec();
+    return { _id: { $nin: marked } };
+  }
+
   async markUnmarked(user: string) {
     return this.users.withActiveAccount(user, async () => {
-      const existing = await this.model.distinct('flyer', { user }).exec();
       const missing = await this.flyers
-        .find({ _id: { $nin: existing } }, { sortName: 1, sortDate: 1 })
+        .find(await this.unmarkedFilter(user), { sortName: 1, sortDate: 1 })
         .lean()
         .exec();
       if (!missing.length) return 0;
@@ -131,19 +135,32 @@ export class UserFlyerService {
     activeUser?: string
   ): Promise<PageDto<ExchangeFlyerDto>> {
     const user = new Types.ObjectId(userId);
+    if (state === UserFlyerFilter.UNMARKED || state === UserFlyerFilter.UNWANTED) {
+      if (!activeUser) throw new UnauthorizedException('Not logged in');
+      // A missing collector must not look like a completely unmarked catalogue.
+      await this.users.getPublicProfile(userId);
+    }
     let source: PipelineStage[];
     if (state === UserFlyerFilter.TRADE_MATCH || state === UserFlyerFilter.WANT_MATCH) {
       if (!activeUser || user.equals(activeUser)) return { data: [], totalRecords: 0 };
       source = matchedStatuses(state, new Types.ObjectId(activeUser), user);
+    } else if (state === UserFlyerFilter.UNMARKED) {
+      // Match the stored flyerName order. Only hydrate the requested page.
+      source = [
+        { $match: await this.unmarkedFilter(user) },
+        { $project: { flyer: '$_id', flyerName: { $concat: ['$sortDate', ' ', '$sortName'] } } },
+      ];
     } else {
       const statuses = {
         [UserFlyerFilter.HAVE]: { $in: [UserFlyerStatus.HAVE, UserFlyerStatus.TRADE] },
         [UserFlyerFilter.TRADE]: UserFlyerStatus.TRADE,
         [UserFlyerFilter.WANT]: UserFlyerStatus.WANT,
+        [UserFlyerFilter.UNWANTED]: UserFlyerStatus.UNWANTED,
       };
       source = [{ $match: { user, status: statuses[state] } }, { $project: { flyer: 1, flyerName: 1 } }];
     }
-    const [page] = await this.model
+    const collection = state === UserFlyerFilter.UNMARKED ? this.flyers : this.model;
+    const [page] = await collection
       .aggregate<PageDto<ExchangeFlyerRow>>([...source, ...flyerPage(first, rows, activeUser)])
       .collation({ locale: 'pl', strength: 1 })
       .exec();

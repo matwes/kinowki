@@ -1,8 +1,13 @@
 @use '../../shared/components/flyer-tile/grid'
 @use '../../shared/list/directory'
+@use 'exchange'
 
-@include directory.layout(40%)
-@include directory.header
+@include directory.layout(31%)
+@include exchange.controls
+
+.directory-detail
+  min-width: 0
+  container: offers / inline-size
 
 :host ::ng-deep
   .p-dataview-header
@@ -21,4 +26,105 @@
 
 .flyers-grid
   @include grid.tiles
+  --width: max(144px, 16.66%)
   margin: .75rem .5rem 1rem
+
+header, .person, .modes
+  display: flex
+  flex-wrap: wrap
+  gap: 0 clamp(16px, 2.4cqi, 32px)
+  max-width: 100%
+
+header
+  justify-content: space-between
+  border-bottom: 1px solid var(--p-surface-800)
+  color: var(--p-text-muted-color)
+  font-weight: normal
+
+  p
+    margin: 1rem auto
+
+.person
+  align-items: center
+  flex-wrap: nowrap
+  min-height: 60px
+  gap: .5rem
+  overflow-wrap: anywhere
+  font-size: 12px
+
+  h2
+    margin: 0
+    color: var(--p-text-color)
+    font-size: clamp(16px, 2.1cqi, 19px)
+
+  span
+    display: block
+    margin-top: .25rem
+
+.back
+  display: none
+
+.modes
+  column-gap: clamp(8px, 4cqi - 24px, 28px)
+
+  p-menu
+    position: absolute
+
+  button
+    border-bottom: 2px solid transparent
+    min-height: 42px
+    font-size: clamp(12px, 1.55cqi, 14px)
+    gap: clamp(4px, 2cqi - 10px, 6px)
+    white-space: nowrap
+
+    &:hover
+      color: var(--p-text-color)
+
+    &[aria-pressed=true]
+      color: var(--direction, var(--p-primary-color))
+      border-color: currentColor
+
+  b
+    font-size: .9em
+    background: var(--p-surface-800)
+    border-radius: .25rem
+    padding: 2px .3em
+
+@media (max-width: 760px)
+  .person
+    flex: 1
+
+    .mail
+      margin-left: auto
+
+  .back
+    display: block
+    width: 44px
+    height: 44px
+    flex: none
+
+@container offers (width < 720px)
+  .modes
+    width: 100%
+    gap: 0
+    display: grid
+    grid-template-columns: repeat(3, minmax(0, 1fr))
+
+    &:has(.more):not(:has([data-state="trade-match"]))
+      grid-template-columns: repeat(2, minmax(0, 1fr))
+
+    button
+      font-size: clamp(10px, 3cqi, 12px)
+      gap: .25rem
+      white-space: normal
+
+    .more
+      flex-wrap: wrap
+      align-content: center
+
+      span
+        white-space: nowrap
+
+    @container offers (width < 355px)
+      &:has(.more)
+        grid-template-columns: repeat(2, minmax(0, 1fr))

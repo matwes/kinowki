@@ -30,3 +30,29 @@ span
   font-weight: bold
   color: var(--p-text-muted-color)
   letter-spacing: -.03125rem
+
+:host-context(app-film-summary.list)
+  span
+    font-size: 10px
+    letter-spacing: -.25px
+
+    @media (max-width: 760px)
+      font-size: 9px
+
+  a
+    border-radius: .125rem
+
+    &:focus-visible
+      outline: 2px solid var(--p-primary-color)
+      outline-offset: 2px
+
+    @media (hover: hover)
+      &:hover img
+        filter: brightness(1.15) drop-shadow(0 1px 3px rgb(255 200 30 / 25%))
+
+      @media (prefers-reduced-motion: no-preference)
+        img
+          transition: transform 140ms ease-out, filter 140ms ease-out
+
+        &:hover img
+          transform: translateY(-1px)

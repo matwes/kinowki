@@ -120,13 +120,13 @@ The first startup initializes the statistics for all distributors. The API check
 
 Migration `004-exchange-activity` assigns the initial activity date to existing statuses without one and creates the index for the most recent status per collector. Collectors with no statuses start in the inactive tab. Deploy the API first and allow time for this one-time update of `userflyers`.
 
-MongoDB counts their statuses after pagination. The collection total includes both HAVE and TRADE. The other two totals count TRADE and WANT separately. Existing counter fields on user documents are ignored and require no migration. `GET /user/names` returns just IDs and names for flyer popovers. Deploy the API before the web client so this route is available.
+MongoDB counts their statuses after pagination. The collection total includes both HAVE and TRADE. The public offer and request totals count TRADE and WANT separately. Signed-in viewers also receive `otherTotals.unwanted` and `otherTotals.unmarked`. The latter subtracts the collection, requests and unwanted flyers from the catalogue count, counting TRADE only once. Existing counter fields on user documents are ignored and require no migration. `GET /user/names` returns just IDs and names for flyer popovers. Deploy the API before the web client so this route is available.
 
 Deleting a flyer also deletes its statuses. A replica set or sharded cluster supports rollback of both writes in a single transaction. Standalone MongoDB only serializes catalogue writes within one API process.
 
 `GET /user-offer` reads `userflyers` for the signed-in collector. The `trade` map counts flyers they offer that another collector wants. The `want` map counts the opposite direction. Both maps include zeros for other active collectors. The exchange never reads or refreshes the legacy `useroffers` collection.
 
-For `GET /user-flyer`, `trade-match` selects the other collector’s offers that I want, and `want-match` selects their requests that I can fulfil. Each page and its total come from the same aggregation. Personal matches require a signed-in collector.
+For `GET /user-flyer`, `trade-match` selects the other collector’s offers that I want, and `want-match` selects their requests that I can fulfil. Each page and its total come from the same aggregation. Personal matches require a signed-in collector. The “Pozostałe” menu loads `unmarked` (no status record) or `unwanted` (explicit UNWANTED status) on demand for the selected collector. Both require sign-in, and only the viewer’s own notes are returned.
 
 ## Verification and CI
 

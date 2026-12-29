@@ -1,8 +1,10 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import type { MenuItem } from '@openng/optimus-ui/api';
 import { DataViewModule } from '@openng/optimus-ui/dataview';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
-import { forkJoin, map, of } from 'rxjs';
+import { MenuModule } from '@openng/optimus-ui/menu';
+import { forkJoin, of } from 'rxjs';
 
 import type { ExchangeFlyerDto, SavedFlyerStatusDto } from '@kinowki/shared';
 
@@ -13,10 +15,11 @@ import { apiErrorMessage } from '../../core/errors/api-error';
 import { ListErrorComponent, pagedList, queryRoute, ScrollHeaderDirective } from '../../shared/list';
 import { FlyerTileComponent } from '../../shared/components/flyer-tile/flyer-tile.component';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
+import { readPreference, savePreference } from '../../shared/utils/preferences';
 import { FlyerDialogService } from '../flyers/flyer-dialog';
 import { CollectorsComponent } from './collectors.component';
-import { exchangePageSize, isMatch, readExchangePage, writeExchangePage } from './exchange-query';
-import { exchangeRows, exchangeTitle, type ExchangeSelection } from './exchange-rows';
+import { exchangePageSize, isMatch, readExchangePage, requiresLogin, writeExchangePage } from './exchange-query';
+import { exchangeRows, readExchangeSort, type ExchangeSort, type ExchangeSelection } from './exchange-rows';
 
 const emptyPage = { data: [] as ExchangeFlyerDto[], totalRecords: 0 };
 
@@ -25,7 +28,14 @@ const emptyPage = { data: [] as ExchangeFlyerDto[], totalRecords: 0 };
   selector: 'app-exchange',
   templateUrl: './exchange.component.html',
   styleUrl: './exchange.component.sass',
-  imports: [ScrollHeaderDirective, CollectorsComponent, DataViewModule, FlyerTileComponent, ListErrorComponent],
+  imports: [
+    ScrollHeaderDirective,
+    CollectorsComponent,
+    DataViewModule,
+    MenuModule,
+    FlyerTileComponent,
+    ListErrorComponent,
+  ],
 })
 export class ExchangeComponent {
   private readonly auth = inject(SessionService);
@@ -34,6 +44,9 @@ export class ExchangeComponent {
   private readonly offers = inject(UserOfferApiService);
   readonly route = queryRoute(readExchangePage, writeExchangePage);
 
+  readonly personal = this.auth.isLoggedIn;
+  private readonly sortKey = computed(() => 'exchange-sort:' + (this.auth.userId() ?? 'guest'));
+  readonly sort = linkedSignal(() => readExchangeSort(readPreference(this.sortKey()), this.personal()));
   readonly rows = exchangePageSize;
   // The directory filter does not change the open selection or reload its flyers.
   readonly page = computed(
@@ -53,29 +66,45 @@ export class ExchangeComponent {
       forkJoin({
         users: this.users.getCollectors(),
         offers: userId ? this.offers.getUserOffers() : of(null),
-      }).pipe(map(({ users, offers }) => exchangeRows(users, offers?.data ?? null))),
+      }),
   });
-  readonly collectors = computed(() => (this.directory.hasValue() ? this.directory.value() : []));
-  readonly visibleCollectors = computed(() => {
-    const { activity } = this.route.query();
-    const rows = this.collectors();
-    return activity === 'all' ? rows : rows.filter((row) => row.recentlyActive === (activity === 'active'));
+  readonly collectors = computed(() => {
+    if (!this.directory.hasValue()) return [];
+    const { users, offers } = this.directory.value();
+    return exchangeRows(users, offers?.data ?? null, this.sort());
   });
   readonly usersError = computed(() => {
     const error = this.directory.error();
     return error && apiErrorMessage(error, 'Nie udało się pobrać użytkowników.');
   });
 
-  readonly flyersTitle = computed(() => {
-    const selection = this.page().selection;
-    const selected = this.collectors().find((user) => user._id === selection?.user);
-    return exchangeTitle(selection, selected?.name);
+  readonly selected = computed(() => {
+    const id = this.page().selection?.user;
+    return this.collectors().find((user) => user._id === id);
+  });
+
+  readonly selectedOther = computed(() =>
+    this.selected()?.other.find((tab) => tab.state === this.page().selection?.state)
+  );
+  readonly otherItems = computed<MenuItem[]>(() => {
+    const user = this.selected();
+    if (!user) return [];
+    return user.other.map(({ label, state, count }) => ({
+      label,
+      labelClass: 'flex-auto',
+      badge: String(count),
+      badgeStyleClass: 'p-badge-secondary',
+      icon: this.selectedOther()?.state === state ? 'pi pi-check' : undefined,
+      command: () => {
+        if (this.page().selection?.state !== state) this.navigate({ user: user._id, state }, 0);
+      },
+    }));
   });
 
   readonly flyers = pagedList(
     this.page,
     ({ selection, first, rows }) => {
-      if (!selection || (!this.auth.userId() && isMatch(selection.state))) return of(emptyPage);
+      if (!selection || (!this.auth.userId() && requiresLogin(selection.state))) return of(emptyPage);
       return this.statuses.getFlyers({ ...selection, first, rows });
     },
     (first, replaceUrl) => this.changePage(first, replaceUrl),
@@ -86,8 +115,13 @@ export class ExchangeComponent {
     inject(FlyerDialogService).onSaved(this.flyers.reload);
     effect(() => {
       const selection = this.page().selection;
-      if (selection && isMatch(selection.state) && !this.auth.userId()) this.navigate(null, 0, true);
+      if (selection && requiresLogin(selection.state) && !this.auth.userId()) this.navigate(null, 0, true);
     });
+  }
+
+  changeSort(sort: ExchangeSort) {
+    this.sort.set(sort);
+    savePreference(this.sortKey(), sort);
   }
 
   changePage(first: number, replaceUrl = false) {

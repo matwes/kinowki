@@ -11,6 +11,8 @@ export enum UserFlyerFilter {
   TRADE_MATCH = 'trade-match',
   WANT = 'want',
   WANT_MATCH = 'want-match',
+  UNWANTED = 'unwanted',
+  UNMARKED = 'unmarked',
 }
 
 export interface CreateUserFlyerDto {

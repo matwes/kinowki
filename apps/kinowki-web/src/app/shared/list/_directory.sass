@@ -1,5 +1,10 @@
 @mixin layout($list-width)
   .card.directory
+    border-radius: 0
+    --p-paginator-padding: .5rem 0
+    --p-paginator-gap: 0
+    --p-paginator-nav-button-width: 2rem
+    --p-paginator-nav-button-height: var(--p-paginator-nav-button-width)
     display: grid
     grid-template-columns: max(23rem, $list-width) minmax(0, 1fr)
     grid-template-rows: 100%
@@ -15,25 +20,32 @@
       &.selected
         margin-inline: -.75rem
 
-@mixin header
-  header
+@mixin table
+  p-table
+    container-type: inline-size
+    --p-datatable-row-background: transparent
+    --p-datatable-header-cell-background: #121212
+    --p-datatable-header-cell-padding: 0 0 .5rem
+
+  .search
     display: flex
     align-items: center
-    padding: var(--p-dataview-header-padding, .75rem 1rem)
-    overflow-wrap: anywhere
+    gap: .875rem
 
-    button
-      display: none
-      border: 0
-      background: transparent
-      color: var(--p-text-color)
-      padding: .75rem
-      cursor: pointer
+    input
+      font-size: .875rem
+      width: 58%
+      margin-left: auto
+      max-width: 62%
 
-  @media (max-width: 760px)
-    header
-      padding-block: .25rem
-      padding-right: 3.5rem
+  h1
+    font-size: 1.2rem
+    margin: 0
 
-      button
-        display: block
+  app-activity-filter
+    border-radius: .5rem
+    border: 1px solid var(--p-surface-800)
+    padding: .25rem
+    background: var(--p-surface-950)
+    margin: 1rem 0 .625rem
+

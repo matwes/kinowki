@@ -1,20 +1,27 @@
 <p-table
   appScrollHeader
-  class="border-round-2xl overflow-hidden"
+  class="overflow-hidden"
   [tableStyle]="{ 'table-layout': 'fixed' }"
   dataKey="_id"
   [rowTrackBy]="trackById"
-  [value]="users()"
+  [value]="visible()"
+  [rows]="10"
+  [first]="first()"
+  [pageLinks]="3"
+  [paginator]="visible().length > 10"
+  [showCurrentPageReport]="true"
+  currentPageReportTemplate="{first}-{last} z {totalRecords}"
+  (onPage)="first.set($event.first)"
   scrollHeight="flex"
   [scrollable]="true"
   [rowHover]="true">
   <ng-template #emptymessage>
     <tr>
       <td>
-        @if (error(); as error) {
-          <app-list-error [message]="error" (retry)="retry.emit()" />
+        @if (error(); as message) {
+          <app-list-error [message]="message" (retry)="retry.emit()" />
         } @else if (!loading()) {
-          Brak użytkowników
+          Nie znaleziono kolekcjonerów
         }
       </td>
     </tr>
@@ -22,57 +29,116 @@
   <ng-template #header>
     <tr>
       <th>
+        <div class="search">
+          <h1>Wymiana</h1>
+          <button
+            type="button"
+            class="help"
+            aria-label="Jak działa lista?"
+            [attr.aria-expanded]="showHelp()"
+            (click)="showHelp.set(!showHelp())">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+          </button>
+          <input
+            pInputText
+            type="search"
+            class="flex-auto min-w-0"
+            aria-label="Szukaj po nicku lub mieście"
+            placeholder="Nick lub miasto"
+            maxlength="250"
+            #term
+            [value]="search()"
+            (input)="search.set(term.value)" />
+        </div>
+        @if (showHelp()) {
+          <p class="hint">
+            Dodanie lub zmiana statusu ulotki odnawia aktywność na 3 miesiące. Kolekcja obejmuje też ulotki na wymianę.
+            @if (personal()) {
+              Najlepsza trafność daje pierwszeństwo wymianom w obie strony. O kolejności decyduje mniejsza z dwóch liczb
+              dopasowań.
+            }
+          </p>
+        }
         <app-activity-filter
           aria-label="Aktywność użytkowników"
           [activity]="activity()"
+          [counts]="counts()"
           (activityChange)="activityChange.emit($event)" />
-        <div class="hint">Dodanie lub zmiana statusu ulotki odnawia aktywność na 3 miesiące.</div>
         <div class="columns labels">
-          <span>Użytkownik</span>
-          @for (column of columns; track column.key) {
-            <span>{{ column.label }}</span>
+          <label class="sorting">
+            <i
+              class="pi"
+              [class]="sort() === 'name' ? 'pi-sort-alpha-down' : 'pi-sort-amount-down'"
+              aria-hidden="true"></i>
+            <span>{{ sortLabel() }}</span>
+            <i class="pi pi-angle-down" aria-hidden="true"></i>
+            <select #order aria-label="Sortowanie kolekcjonerów" (change)="changeSort(order.value)">
+              @for (option of options(); track option.value) {
+                <option [value]="option.value" [selected]="sort() === option.value">{{ option.label }}</option>
+              }
+            </select>
+          </label>
+          <span>Kolekcja</span>
+          @if (personal()) {
+            <span>Mogę<br />zdobyć</span><span>Mogę<br />oddać</span>
+          } @else {
+            <span>Na<br />wymianę</span><span>Szuka</span>
           }
         </div>
       </th>
     </tr>
   </ng-template>
   <ng-template #body let-user>
-    @let current = selected()?.user === user._id ? selected()?.state : undefined;
-    <tr class="table-row">
+    @let active = selected()?.user === user._id;
+    @let state = active ? selected()?.state : null;
+    <tr class="table-row" [class.selected]="active" [class.archived]="!user.recentlyActive">
       <td>
         <div class="columns">
           <div class="identity">
-            @if (!user.isCurrent) {
+            @if (user.isCurrent) {
+              <i class="pi pi-user mail" aria-hidden="true"></i>
+            } @else {
               <a
-                href="mailto:{{ user.email }}"
-                class="mail-link"
+                class="mail"
+                [href]="'mailto:' + user.email"
                 [attr.aria-label]="'Napisz do ' + user.name"
                 [pTooltip]="user.email">
-                <i class="pi pi-envelope"></i>
+                <i class="pi pi-envelope" aria-hidden="true"></i>
               </a>
             }
-            <div [class.font-bold]="user.isCurrent">
-              <div class="user-name">{{ user.name }}</div>
-              @if (user.city) {
-                <div class="user-city">{{ user.city }}</div>
+            <button type="button" class="person" (click)="select(user._id, user.defaultState)">
+              <b class="user-name">{{ user.name }}</b>
+              @if (user.isCurrent) {
+                <small>Ty</small>
               }
-            </div>
+              @if (user.city) {
+                <span class="city">{{ user.city }}</span>
+              }
+            </button>
           </div>
-          @for (column of columns; track column.key) {
-            <div class="text-center">
-              <div class="mobile-label">{{ column.label }}</div>
-              <div class="counts">
-                @for (option of user[column.key]; track option.value.state) {
-                  <button
-                    type="button"
-                    [attr.aria-label]="title(option.value, user.name) + ': ' + option.label"
-                    [attr.aria-pressed]="current === option.value.state"
-                    (click)="current !== option.value.state && selectCollection.emit(option.value)">
-                    <span>{{ option.label }}</span>
-                  </button>
+          @for (option of user.columns; track option.state) {
+            @if (isMatch(option.state) && !option.count) {
+              <span class="zero">–</span>
+            } @else {
+              <button
+                type="button"
+                class="amount"
+                [attr.data-state]="option.state"
+                [attr.aria-label]="option.title + ': ' + option.count"
+                [attr.title]="option.title"
+                [attr.aria-pressed]="state === option.state"
+                (click)="select(user._id, option.state)">
+                @if (option.icon) {
+                  <i class="pi" [class]="option.icon" aria-hidden="true"></i>
                 }
-              </div>
-            </div>
+                {{ option.count }}
+              </button>
+            }
+          }
+          @if (user.isCurrent) {
+            <button type="button" class="mine" (click)="select(user._id, have)">
+              Moje ulotki <i class="pi pi-angle-right" aria-hidden="true"></i>
+            </button>
           }
         </div>
       </td>
