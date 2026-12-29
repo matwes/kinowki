@@ -1,0 +1,41 @@
+@use 'action'
+
+:host
+  grid-column: 2
+  justify-self: center
+
+app-flyer-users-popover
+  position: absolute
+
+button
+  @include action.trigger
+  gap: 0
+  font-size: 13px
+  color: inherit
+
+  .pi
+    font-size: inherit
+    color: var(--p-text-muted-color)
+
+span
+  display: flex
+  align-items: center
+  gap: 5px
+  padding-inline: 8px
+
+  + span
+    border-left: 1px solid var(--p-content-border-color)
+
+@container (max-width: 320px)
+  span
+    padding-inline: 4px
+
+@container (max-width: 220px)
+  button
+    font-size: 11px
+    flex-wrap: wrap
+
+  span
+    padding-inline: 2px
+    gap: 2px
+    border: none

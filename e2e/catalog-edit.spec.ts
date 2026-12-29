@@ -81,6 +81,7 @@ test('the pencil in a series opens the selected film', async ({ api, page }) => 
   });
   await page.goto(filmPath);
   api.respond('GET /film/' + second._id + '/edit', { json: { data: second } });
+  await page.getByRole('button', { name: /Kino 2/ }).click();
   await page.getByRole('button', { name: 'Edytuj Kino 2' }).click();
   await expect(page.locator('app-film-dialog #title')).toHaveValue(second.title);
 });

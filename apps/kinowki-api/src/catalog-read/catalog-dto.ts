@@ -4,6 +4,7 @@ import type {
   ExchangeFlyerDto,
   FlyerDto,
   FlyerPassportDto,
+  GalleryFlyerDto,
   LargeFlyerDto,
   PageDto,
   FlyerStatusesDto,
@@ -20,6 +21,7 @@ import type {
   CollectionPageRow,
   ExchangeFlyerRow,
   FlyerDetailsRow,
+  FlyerRow,
   FlyerEditRow,
   FlyerPassportRow,
   PublicStatusesRow,
@@ -131,6 +133,11 @@ export function toFlyerDetails(row: FlyerDetailsRow): LargeFlyerDto {
 
 export function toSmallFlyer(row: ScanRow & StatusesRow): SmallFlyerDto {
   return { _id: String(row._id), images: row.images ?? [], orientation: row.orientation, ...toStatuses(row) };
+}
+
+export function toGalleryFlyer(row: FlyerRow): GalleryFlyerDto {
+  const { type, size, note, kindNote } = row;
+  return { ...toSmallFlyer(row), type, size: size?.toString(), note, kindNote };
 }
 
 function byId<T extends { _id: StoredFlyerRow['_id'] }>(rows: T[]) {

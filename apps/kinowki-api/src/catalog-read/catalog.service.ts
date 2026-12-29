@@ -12,7 +12,6 @@ import { Release } from '../release/release.schema';
 import { flyerStatuses } from '../user-flyer/flyer-statuses';
 import { sortFlyers } from '../utils';
 import { withStringId } from '../utils/string-id';
-import { toSmallFlyer } from './catalog-dto';
 import type { FlyerRow, ReleaseRow } from './catalog.types';
 
 // $lookup returns a set. Preserve the reference order and skip missing documents as populate did.
@@ -67,11 +66,16 @@ export class CatalogService {
     }));
   }
 
-  async withReleases(films: ListedFilm[], userId?: string, onlyWithFlyers = false): Promise<FilmWithReleasesDto[]> {
+  async withReleases<T extends SmallFlyerDto>(
+    films: ListedFilm[],
+    userId: string | undefined,
+    project: (row: FlyerRow) => T,
+    onlyWithFlyers = false
+  ): Promise<FilmWithReleasesDto<T>[]> {
     if (!films.length) return [];
     const releases = await this.releasesForFilms(films.map((film) => film._id));
-    const byFilm = new Map<string, ReleaseWithFlyersDto<string>[]>();
-    for (const release of await this.withFlyers(releases, userId)) {
+    const byFilm = new Map<string, ReleaseWithFlyersDto<string, T>[]>();
+    for (const release of await this.withFlyers(releases, userId, project)) {
       if (onlyWithFlyers && !release.flyers.length) continue;
       const group = byFilm.get(release.film) ?? [];
       group.push(release);
@@ -80,9 +84,13 @@ export class CatalogService {
     return films.map((film) => ({ ...film, releases: byFilm.get(film._id) ?? [] }));
   }
 
-  async withFlyers<TFilm>(releases: ReleaseDto<TFilm>[], userId?: string): Promise<ReleaseWithFlyersDto<TFilm>[]> {
+  async withFlyers<TFilm, T extends SmallFlyerDto>(
+    releases: ReleaseDto<TFilm>[],
+    userId: string | undefined,
+    project: (row: FlyerRow) => T
+  ): Promise<ReleaseWithFlyersDto<TFilm, T>[]> {
     if (!releases.length) return [];
-    const byRelease = new Map<string, SmallFlyerDto[]>();
+    const byRelease = new Map<string, T[]>();
     for (const release of releases) byRelease.set(release._id, []);
 
     const rows = await this.flyers
@@ -97,7 +105,7 @@ export class CatalogService {
     // Enrich each flyer once, even when it belongs to multiple releases on the page.
     const ranks = await this.sizes.ranksFor(rows);
     for (const row of rows.sort(sortFlyers(ranks))) {
-      const flyer = toSmallFlyer(row);
+      const flyer = project(row);
       for (const id of new Set(row.releases.map(String))) byRelease.get(id)?.push(flyer);
     }
     return releases.map((release) => ({

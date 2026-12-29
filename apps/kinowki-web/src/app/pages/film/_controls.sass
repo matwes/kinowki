@@ -1,0 +1,24 @@
+@mixin buttons
+  button, select
+    color: var(--p-text-muted-color)
+    font: inherit
+    cursor: pointer
+    border-radius: 6px
+
+  button
+    display: flex
+    align-items: center
+    justify-content: center
+    background: transparent
+    border: none
+    min-width: 34px
+    min-height: 34px
+    gap: 7px
+
+    &:enabled:hover
+      color: var(--p-text-color)
+      background: #ffffff0d
+
+    &:disabled
+      opacity: .35
+      cursor: default

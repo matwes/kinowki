@@ -10,9 +10,9 @@ import { firstScan, flyerImage, type FlyerScan, type ScanSize, shouldStackScans 
   templateUrl: './flyer-scans.component.html',
   styleUrl: './flyer-scans.component.sass',
   host: {
-    '[class.large]': "size() === 'large'",
+    '[class.large]': 'large()',
     '[style.--ratio]': 'previewRatio()',
-    '[style.--scan-count]': "size() === 'large' && stacked() ? scans().length : null",
+    '[style.--scan-count]': 'large() && stacked() ? scans().length : null',
     '[class.single]': 'scans().length === 1',
     '[class.stacked]': 'stacked()',
   },
@@ -22,6 +22,7 @@ export class FlyerScansComponent {
   readonly images = input.required<ImageDto[]>();
   readonly size = input.required<ScanSize>();
   readonly orientation = input<FlyerOrientation | null>();
+  readonly large = computed(() => this.size() === 'large' || this.size() === 'gallery');
   readonly scans = linkedSignal(() => {
     const size = this.size();
     return this.images().map((image) => flyerImage(image, size));
@@ -35,7 +36,7 @@ export class FlyerScansComponent {
   );
   readonly previewRatio = computed(() => {
     if (this.size() === 'passport') return this.aspectRatio() ?? 105 / 148;
-    if (this.size() === 'large' && (this.scans().length === 1 || this.stacked())) return this.aspectRatio();
+    if (this.large() && (this.scans().length === 1 || this.stacked())) return this.aspectRatio();
     return null;
   });
 

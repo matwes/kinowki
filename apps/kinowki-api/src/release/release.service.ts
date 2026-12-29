@@ -13,7 +13,7 @@ import type {
   UpdateReleaseDto,
 } from '@kinowki/shared';
 
-import { toRelease } from '../catalog-read/catalog-dto';
+import { toRelease, toSmallFlyer } from '../catalog-read/catalog-dto';
 import type { ReleaseDetailsRow, ReleaseOptionRow } from '../catalog-read/catalog.types';
 import { CatalogService } from '../catalog-read/catalog.service';
 import { FilmEditorService } from '../catalog-write/film-editor.service';
@@ -140,7 +140,7 @@ export class ReleaseService {
       ],
       id && { id, year, withFlyers: !!withFlyers }
     );
-    return { data: await this.catalog.withFlyers(data.map(toRelease), userId), totalRecords, stats };
+    return { data: await this.catalog.withFlyers(data.map(toRelease), userId, toSmallFlyer), totalRecords, stats };
   }
 
   async getOptions({ film, ...params }: ReleaseOptionsQueryDto): Promise<PageDto<ReleaseOptionDto>> {

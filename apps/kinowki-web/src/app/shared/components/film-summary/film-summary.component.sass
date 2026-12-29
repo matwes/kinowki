@@ -55,29 +55,6 @@
     .inline-year
       font-size: 12px
 
-@container release-list (max-width: 760px)
-  :host(.filmography)
-    @include inline-year
-
-    .film-info
-      display: flex
-      gap: .5rem
-      align-items: center
-      justify-content: space-between
-
-    .attributes
-      justify-content: flex-end
-      margin-top: 0
-      max-width: 40%
-      flex-shrink: 0
-
-    .movie
-      font-size: clamp(14px, 4cqi, 15px)
-      text-wrap: balance
-
-    .original
-      font-size: 12px
-
 :host(.passport)
   grid-column: auto
   grid-template-columns: minmax(0, 1fr)
@@ -94,3 +71,13 @@
 
   .attributes
     margin-top: .375rem
+
+button.film-link
+  padding: 0
+  border: none
+  background: none
+  font: inherit
+  font-weight: bold
+  text-align: left
+  color: inherit
+  cursor: pointer

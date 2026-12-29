@@ -73,9 +73,6 @@ app-flyer-metadata
 app-user-flyer-status-button
   justify-self: start
 
-app-flyer-users-popover
-  position: absolute
-
 button
   display: flex
   align-items: center
@@ -100,21 +97,6 @@ button
     opacity: .5
     cursor: default
 
-.users
-  grid-column: 2
-
-  span
-    display: flex
-    align-items: center
-    gap: 5px
-    padding-inline: 8px
-
-    + span
-      border-left: 1px solid var(--p-content-border-color)
-
-  .pi
-    color: var(--p-text-muted-color)
-
 .tools
   display: flex
   justify-self: end
@@ -129,10 +111,6 @@ button
 @media (hover: hover) and (pointer: fine)
   :host:not(:hover):not(:focus-within) .admin
     opacity: 0
-
-@container (max-width: 320px)
-  .users span
-    padding-inline: 4px
 
 @container (max-width: 270px)
   .tools:has(.admin)

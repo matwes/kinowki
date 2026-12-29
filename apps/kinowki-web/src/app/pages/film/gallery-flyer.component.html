@@ -1,0 +1,31 @@
+@let item = flyer();
+@let visible = scans();
+@if (showRelease()) {
+  <div class="edition">
+    @for (release of edition().releases; track release._id) {
+      <app-distributor-badge [release]="release" layout="film" />
+    }
+  </div>
+}
+<div class="scans" [class.incomplete]="visible.missingBack">
+  @if (visible.images.length || !visible.missingBack) {
+    <app-flyer-scans [images]="visible.images" size="gallery" [orientation]="item.orientation" />
+  }
+  @if (visible.missingBack) {
+    <span>Brak skanu rewersu</span>
+  }
+</div>
+<div class="description">
+  <div class="label">
+    <small>{{ number() < 10 ? '0' : '' }}{{ number() }}</small
+    ><strong>{{ description().title }}</strong>
+  </div>
+  @if (description().details; as details) {
+    <div>{{ details }}</div>
+  }
+</div>
+<div class="actions">
+  <app-user-flyer-status-button *appVisibleTo="'member'" [flyer]="item" (statusChanged)="statusChanged.emit($event)" />
+  <app-flyer-counts [flyer]="item" />
+  <app-flyer-passport [flyer]="item" />
+</div>

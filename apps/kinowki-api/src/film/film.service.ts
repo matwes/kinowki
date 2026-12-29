@@ -4,6 +4,7 @@ import { type FilterQuery, type Model, type PipelineStage, Types } from 'mongoos
 
 import type { FilmEditDto, FilmQueryDto, PageDto, PageParams, SaveFilmDto, UpdateFilmDto } from '@kinowki/shared';
 
+import { toSmallFlyer } from '../catalog-read/catalog-dto';
 import { CatalogService } from '../catalog-read/catalog.service';
 import { FilmEditorService } from '../catalog-write/film-editor.service';
 import { pageFacet } from '../utils/page-facet';
@@ -73,7 +74,7 @@ export class FilmService {
       ...(genres ? { genres: { $all: genres } } : {}),
     };
     const { data, totalRecords } = await this.page(params, filters);
-    return { data: await this.catalog.withReleases(data, userId, !!withFlyers), totalRecords };
+    return { data: await this.catalog.withReleases(data, userId, toSmallFlyer, !!withFlyers), totalRecords };
   }
 
   private async page({ first, rows }: PageParams, filters: FilterQuery<Film>): Promise<PageDto<ListedFilm>> {

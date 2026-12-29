@@ -10,6 +10,7 @@ import type {
   UpdateFilmGroupDto,
 } from '@kinowki/shared';
 
+import { toGalleryFlyer } from '../catalog-read/catalog-dto';
 import { CatalogService } from '../catalog-read/catalog.service';
 import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { Film } from '../film/film.schema';
@@ -40,7 +41,7 @@ export class FilmGroupService {
     const { film, groupName } = await this.filmService.filmWithGroupName(id);
     const group = film.group;
     const members = group ? await this.filmService.forGroup(group) : [film];
-    const films = await this.catalog.withReleases(members, userId);
+    const films = await this.catalog.withReleases(members, userId, toGalleryFlyer);
     films.sort((a, b) => a.year - b.year || (a.releases[0]?.date ?? '').localeCompare(b.releases[0]?.date ?? ''));
     return { group: { id: group ?? film._id, name: groupName ?? film.title, virtual: !group }, films };
   }

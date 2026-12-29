@@ -1,0 +1,99 @@
+@use '../../shared/components/flyer-tile/status'
+
+:host
+  @include status.tile
+  display: grid
+  grid-template-columns: minmax(0, 1fr)
+  grid-row: span 3
+  grid-template-rows: subgrid
+  row-gap: 0
+  background: var(--p-surface-900)
+  border-radius: 7px
+  overflow: clip
+  overflow-wrap: anywhere
+  font-variant-numeric: tabular-nums
+
+  &:has(.edition)
+    grid-row: span 4
+
+.edition
+  background: color-mix(in srgb, var(--p-surface-800) 60%, var(--p-surface-900))
+  display: grid
+  gap: 8px
+  padding: 10px 12px
+
+.scans
+  width: 100%
+  aspect-ratio: var(--surface-ratio, 105 / 148)
+  max-height: clamp(340px, 65dvh, 690px)
+  display: flex
+  align-self: center
+  min-width: 0
+  background: var(--p-surface-950)
+  --scan-gap: 3px
+
+  app-flyer-scans
+    min-width: 0
+
+  &.incomplete > *
+    flex: 1 1 0
+
+  span
+    display: grid
+    place-items: center
+    font-size: 13px
+    text-align: center
+    color: var(--p-text-muted-color)
+
+.description
+  padding: 12px
+  color: var(--p-text-muted-color)
+  font-size: 12px
+  line-height: 1.4
+
+.label
+  display: flex
+  gap: 8px
+  align-items: baseline
+  margin-bottom: 4px
+  font-size: 14px
+
+  small
+    flex: none
+
+  strong
+    color: var(--p-text-color)
+
+    &::first-letter
+      text-transform: uppercase
+
+.actions
+  container-type: inline-size
+  display: grid
+  grid-template-columns: 1fr auto 1fr
+  align-items: center
+  margin-inline: 8px
+  padding-block: 4px
+  border-top: 1px solid var(--line)
+  --action-width: 32px
+  --action-height: 32px
+  --action-icon: 16px
+
+app-flyer-passport
+  justify-self: end
+
+@container (max-width: 220px)
+  app-user-flyer-status-button, app-flyer-passport
+    --action-width: 24px
+    --action-icon: 14px
+
+@container release-list (max-width: 680px)
+  .edition, .description
+    padding: 8px
+
+  .label
+    gap: 5px
+    font-size: 13px
+
+  .actions
+    margin-inline: 3px

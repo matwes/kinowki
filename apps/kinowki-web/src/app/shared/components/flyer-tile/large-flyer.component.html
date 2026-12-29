@@ -36,17 +36,7 @@
   (showMore)="passport.toggle($event)" />
 <div class="actions">
   <app-user-flyer-status-button *appVisibleTo="'member'" [flyer]="item" (statusChanged)="statusChanged.emit($event)" />
-  <button
-    type="button"
-    class="users"
-    aria-label="Pokaż użytkowników według statusu"
-    aria-haspopup="dialog"
-    [attr.aria-expanded]="users.popover.visible()"
-    (click)="users.toggle($event)">
-    <span><i class="pi pi-check"></i>{{ item.have.length }}</span>
-    <span><i class="pi pi-arrow-right-arrow-left"></i>{{ item.trade.length }}</span>
-    <span><i class="pi pi-search"></i>{{ item.want.length }}</span>
-  </button>
+  <app-flyer-counts [flyer]="item" />
   <div class="tools">
     <div class="admin" *appVisibleTo="'admin'">
       <button type="button" aria-label="Edytuj ulotkę" [disabled]="editDisabled()" (click)="edit.emit()">
@@ -66,5 +56,4 @@
     </div>
     <app-flyer-passport #passport [flyer]="item" />
   </div>
-  <app-flyer-users-popover #users [flyer]="item" />
 </div>

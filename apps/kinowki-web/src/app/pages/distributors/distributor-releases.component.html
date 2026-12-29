@@ -75,7 +75,7 @@
                   </div>
                 </div>
                 <div class="releases">
-                  <app-release-flyers layout="list" [release]="release" (statusChanged)="page.saved($event)" />
+                  <app-release-flyers [release]="release" (statusChanged)="page.saved($event)" />
                 </div>
                 @if (release.film; as film) {
                   <div class="admin" *appVisibleTo="'admin'">

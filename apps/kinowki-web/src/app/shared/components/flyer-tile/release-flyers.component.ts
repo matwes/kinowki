@@ -8,14 +8,10 @@ import { FlyerTileComponent } from './flyer-tile.component';
   selector: 'app-release-flyers',
   imports: [DistributorBadgeComponent, FlyerTileComponent],
   host: {
-    '[style.--count]': 'visibleFlyers().length',
     '[attr.role]': "release().flyers.length ? null : 'group'",
     '[attr.aria-label]': "release().flyers.length ? null : upcoming() ? 'Na razie brak ulotki' : 'Brak ulotki'",
-    '[class.flat]': "layout() === 'list'",
-    '[class.filmography]': "layout() === 'filmography'",
     '[class.has-flyers]': 'release().flyers.length > 0',
     '[class.upcoming]': 'upcoming()',
-    '[class.multiple]': 'release().flyers.length > 1',
   },
   template: `
     @let item = release();
@@ -43,13 +39,10 @@ import { FlyerTileComponent } from './flyer-tile.component';
 export class ReleaseFlyersComponent {
   readonly release = input.required<FilmReleaseDto | ReleaseWithFlyersDto>();
   readonly details = input<ReleaseLayout>();
-  readonly layout = input.required<'list' | 'filmography'>();
   private readonly previewLimit = 4;
   readonly statusChanged = output<SavedFlyerStatusDto>();
   readonly expanded = signal(false);
-  readonly remaining = computed(() =>
-    this.layout() === 'list' ? Math.max(0, this.release().flyers.length - this.previewLimit) : 0
-  );
+  readonly remaining = computed(() => Math.max(0, this.release().flyers.length - this.previewLimit));
   readonly visibleFlyers = computed(() => {
     const flyers = this.release().flyers;
     return !this.expanded() && this.remaining() ? flyers.slice(0, this.previewLimit) : flyers;

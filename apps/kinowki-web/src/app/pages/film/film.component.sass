@@ -1,10 +1,12 @@
-@use '../../shared/components/film-summary/layout'
+@use 'controls'
 
-@include layout.releases
+@include controls.buttons
 
 :host
   display: block
   height: 100%
+  max-width: 1480px
+  margin: auto
   overflow-y: auto
   container: release-list / inline-size
   --line: color-mix(in srgb, currentColor 12%, transparent)
@@ -14,12 +16,12 @@ header
   align-items: center
   flex-wrap: wrap
   gap: .75rem 1rem
-  padding: 1rem 1.25rem
-  background: var(--p-surface-900)
+  padding: .5rem 0 1.25rem
   border-bottom: 1px solid var(--line)
 
 .heading
-  margin-right: auto
+  flex: 1 1 320px
+  min-width: 0
   overflow-wrap: anywhere
 
 .years
@@ -38,11 +40,12 @@ header
 
 .title
   display: flex
+  flex-wrap: wrap
   align-items: center
   gap: .5rem
 
 h1
-  font-size: 1.4rem
+  font-size: clamp(22px, 2vw, 30px)
   margin: 0
 
 .stats, .progress, .empty
@@ -86,64 +89,157 @@ progress
   &::-moz-progress-bar
     background: var(--p-primary-color)
 
-.film
-  @include layout.row-visibility
+app-film-attributes
+  margin-top: 0
+
+.switch
+  display: flex
+  padding: 3px
+  border: 1px solid var(--line)
+  border-radius: 8px
+  background: var(--p-surface-900)
+
+  button
+    padding-inline: 12px
+    font-size: 13px
+    font-weight: 600
+
+    &[aria-pressed=true]
+      color: var(--p-primary-color)
+      background: color-mix(in srgb, currentColor 14%, transparent)
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent)
+
+.series
   display: grid
-  grid-template-columns: 3.75rem clamp(9rem, 17cqi, 18rem) minmax(0, 1fr)
+  grid-template-columns: clamp(210px, 17cqi, 255px) minmax(0, 1fr)
+  gap: clamp(18px, 2cqi, 35px)
+
+.toolbar
+  display: flex
+  flex-wrap: wrap
   align-items: center
-  gap: .75rem
-  padding-block: .5rem
+  justify-content: space-between
+  gap: 12px
+  padding-block: 18px
+  overflow-wrap: anywhere
 
-  > app-edit-film
-    grid-column: -1
+  > div:first-child
+    flex: 1 1 280px
+    min-width: 0
 
-  & + &
+  &.sticky
+    position: sticky
+    top: 0
+    z-index: 1
+    background: #121212
+
+  h2
+    font-size: 22px
+    margin: 0
+
+  .year
+    color: var(--p-text-muted-color)
+    font-weight: 600
+    font-size: 13px
+    letter-spacing: 1px
+
+  .all
+    font-size: 14px
+
+  .title ~ app-distributor-badge, .title ~ .all
+    margin-top: 6px
+
+.content
+  min-width: 0
+
+  app-distributor-badge
+    flex-flow: row wrap
+    align-items: center
+    gap: 5px 12px
+
+  > app-distributor-badge
+    opacity: .65
+    padding-block: 8px
     border-top: 1px solid var(--line)
 
-  &.single
+.wall
+  display: grid
+  grid-template-columns: repeat(min(var(--count), var(--columns, 4)), minmax(0, 1fr))
+  column-gap: 16px
+
+  &:has(> :only-child)
+    max-width: min(52dvh, 550px)
+
+  &.pairs
+    --columns: 2
+    --surface-ratio: 210 / 148
+
+    &:has(> :only-child)
+      max-width: min(98dvh, 980px)
+
+  app-gallery-flyer
+    margin-bottom: 20px
+
+@container release-list (max-width: 1100px)
+  .wall:not(.pairs)
+    --columns: 3
+
+@container release-list (max-width: 860px)
+  .series
     display: block
-    padding: 1rem .625rem
 
-@container (max-width: 760px)
+@container release-list (max-width: 680px)
   header
-    padding: .875rem
-    flex-wrap: nowrap
+    padding-block: 4px 14px
 
-  .years
-    font-size: 10px
-
-  h1
-    font-size: 19px
-
-  .original
-    font-size: 13px
-
-  .stats, .progress
-    font-size: 11px
+  .heading
+    flex-basis: 100%
 
   .progress
-    flex: 0 0 103px
+    order: 2
+    width: min(34%, 135px)
+    margin-left: auto
+    font-size: 11px
 
     strong
       font-size: 13px
 
-  .film
-    grid-template-columns: minmax(0, 1fr)
-    gap: .5rem
-    padding-block: .875rem
+  .stats
+    font-size: 12px
 
-    &:has(> app-edit-film)
-      grid-template-columns: minmax(0, 1fr) auto
-
-    > app-edit-film
-      grid-column: 2
-      grid-row: 1
-
-    &.single
-      padding-inline: 0
-
-@container (max-width: 340px)
   .years
-    width: 100%
-    padding-right: 0
-    border: none
+    font-size: 11px
+
+  .original
+    font-size: 13px
+
+  .switch button
+    padding-inline: 9px
+    font-size: 12px
+
+  .toolbar
+    padding-block: 12px
+
+    .switch
+      width: 100%
+
+      button
+        flex: 1
+
+    h2, .year
+      display: none
+
+    .title
+      justify-content: space-between
+
+  .wall
+    column-gap: 9px
+
+    &:not(.pairs)
+      --columns: 2
+
+    &.pairs
+      --columns: 1
+
+    app-gallery-flyer
+      margin-bottom: 12px

@@ -1,5 +1,5 @@
 import { I18nPluralPipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, ElementRef, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
@@ -10,14 +10,20 @@ import { flyerLabels, releaseLabels } from '../../shared/utils/catalog-labels';
 import { FilmGroupApiService } from '../../core/api';
 import { SessionService } from '../../core/auth/session.service';
 import { apiErrorMessage } from '../../core/errors/api-error';
+import { DistributorBadgeComponent } from '../../shared/components/distributor-badge';
 import { FilmAttributesComponent } from '../../shared/components/film-summary/film-attributes.component';
-import { FilmSummaryComponent } from '../../shared/components/film-summary/film-summary.component';
-import { ReleaseFlyersComponent } from '../../shared/components/flyer-tile/release-flyers.component';
+import { FilmGroupListComponent } from './film-group-list.component';
+import { FilmPickerComponent } from './film-picker.component';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
 import { ListErrorComponent } from '../../shared/list';
 import { applyFlyerUpdate, updateFilm } from '../../shared/utils/flyer-updates';
+import { readPreference, savePreference } from '../../shared/utils/preferences';
 import { FlyerDialogService } from '../flyers/flyer-dialog';
 import { EditFilmComponent, FilmDialogService } from '../films/film-dialog';
+import { filmEditions, type ScanSide } from './film-gallery';
+import { GalleryFlyerComponent } from './gallery-flyer.component';
+
+type FilmView = 'list' | 'gallery';
 
 @Component({
   providers: [DialogService, FlyerDialogService, FilmDialogService],
@@ -25,12 +31,14 @@ import { EditFilmComponent, FilmDialogService } from '../films/film-dialog';
   templateUrl: './film.component.html',
   styleUrl: './film.component.sass',
   imports: [
+    DistributorBadgeComponent,
     EditFilmComponent,
     FilmAttributesComponent,
-    FilmSummaryComponent,
+    FilmGroupListComponent,
+    FilmPickerComponent,
+    GalleryFlyerComponent,
     I18nPluralPipe,
     ListErrorComponent,
-    ReleaseFlyersComponent,
     VisibleToDirective,
   ],
 })
@@ -42,6 +50,17 @@ export class FilmComponent {
   readonly flyerLabels = flyerLabels;
 
   private readonly userId = inject(SessionService).userId;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly preference = computed(() => 'film-group-view:' + (this.userId() ?? 'guest'));
+  private readonly selectedId = linkedSignal(() => this.params().get('id'));
+  readonly view = linkedSignal<FilmView>(() => (readPreference(this.preference()) === 'list' ? 'list' : 'gallery'));
+  readonly side = signal<ScanSide>('front');
+  readonly sides = [
+    { value: 'front', label: 'Awers' },
+    { value: 'back', label: 'Rewers' },
+    { value: 'both', label: 'Obie strony' },
+  ] as const;
+
   readonly group = rxResource({
     params: () => ({ id: this.params().get('id') ?? '', user: this.userId() }),
     stream: ({ params }) => this.api.getGroupByFilm(params.id).pipe(map(({ data }) => data)),
@@ -50,6 +69,19 @@ export class FilmComponent {
 
   constructor() {
     inject(FlyerDialogService).onSaved(() => this.group.reload());
+  }
+
+  changeView(view: FilmView) {
+    if (this.view() !== view) {
+      this.view.set(view);
+      savePreference(this.preference(), view);
+    }
+    this.host.nativeElement.scrollTop = 0;
+  }
+
+  selectFilm(id: string) {
+    this.selectedId.set(id);
+    this.changeView('gallery');
   }
 
   saved(change: SavedFlyerStatusDto) {
@@ -84,4 +116,15 @@ export class FilmComponent {
     }
     return { films, single, years, title: single?.title ?? group.name, releases, flyers: seen.size, owned };
   });
+
+  readonly selectedIndex = computed(() => {
+    const films = this.filmography()?.films ?? [];
+    return Math.max(
+      0,
+      films.findIndex((movie) => movie._id === this.selectedId())
+    );
+  });
+  readonly selected = computed(() => this.filmography()?.films[this.selectedIndex()]);
+  readonly editions = computed(() => filmEditions(this.selected()?.releases ?? []));
+  readonly emptyReleases = computed(() => this.selected()?.releases.filter((release) => !release.flyers.length) ?? []);
 }

@@ -1,0 +1,23 @@
+@use '../../shared/components/film-summary/layout'
+
+@use 'controls'
+
+@include controls.buttons
+
+@include layout.rows
+
+.film-row
+  @include layout.summary-visibility('.intro')
+  padding-block: 8px
+  border-bottom: 1px solid var(--line)
+
+.intro
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: 6px
+  min-width: 0
+
+.empty
+  font-size: 13px
+  color: var(--p-text-muted-color)

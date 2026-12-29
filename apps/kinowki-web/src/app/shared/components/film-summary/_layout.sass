@@ -17,29 +17,14 @@
     app-release-flyers.upcoming
       opacity: .75
 
-@mixin releases
-  .releases
-    container: release-column / inline-size
-    display: flex
-    flex-wrap: wrap
-    gap: .625rem
-
-    &:empty
-      display: none
-
-  @container release-list (max-width: 760px)
-    .releases
-      grid-column: 1 / -1
-
-    app-release-flyers
-      flex: 1 1 310px
-
-      &.multiple
-        flex-basis: 100%
-
 @mixin rows
   .releases
     container: release-column / inline-size
+
+  app-release-flyers + app-release-flyers
+    margin-top: 8px
+    padding-top: 8px
+    border-top: 1px solid color-mix(in srgb, currentColor 7%, transparent)
 
   @container release-list (max-width: 760px)
     .releases

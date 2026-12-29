@@ -10,7 +10,7 @@
   --scan-limit: 112px
   min-width: 0
 
-:host(.flat)
+:host
   display: grid
   grid-template-columns: clamp(145px, 25cqi, 216px) minmax(0, 1fr)
   align-items: center
@@ -63,82 +63,3 @@
   &:hover, &:focus-visible
     background: color-mix(in srgb, currentColor 17%, transparent)
 
-@mixin stacked
-  flex-direction: column
-  align-items: stretch
-
-  app-distributor-badge
-    width: auto
-    padding: 7px 8px
-    flex-direction: row
-    flex-wrap: wrap
-    align-items: center
-    gap: 3px 8px
-
-  .tiles
-    width: 100%
-    box-shadow: 0 -1px var(--grid-line)
-
-:host(.filmography)
-  display: flex
-  align-items: center
-  width: fit-content
-  border-radius: .45rem
-  overflow: clip
-  background: color-mix(in srgb, var(--p-surface-800) 85%, transparent)
-
-  &:is(:hover, :focus-within)
-    background: color-mix(in srgb, currentColor 7%, transparent)
-
-  app-distributor-badge
-    padding: 8px 12px
-    width: var(--badge-width)
-    flex-shrink: 0
-
-  &:not(.has-flyers) app-distributor-badge
-    width: auto
-    min-width: min(100%, var(--badge-width, 0px))
-    max-width: min(100%, 320px)
-
-  .tiles
-    @include grid.lines
-    --width: var(--tile-width)
-    --action-gap: 5px
-    width: calc(var(--count) * var(--tile-width))
-
-    // The separator does not consume any of the scan width.
-    box-shadow: -1px 0 var(--grid-line)
-
-  @container release-list (width > 760px)
-    --badge-width: clamp(8.25rem, 16cqi, 9.5rem)
-    --tile-width: 156px
-
-    // Keep the first scan and its controls aligned across releases, even after wrapping.
-    &:has(.tiles)
-      --available: round(down, 100cqi - var(--badge-width), var(--tile-width))
-      width: calc(var(--badge-width) + min(var(--count) * var(--tile-width), var(--available)))
-
-  @container release-list (max-width: 760px)
-    --tile-width: min(166px, 50cqi)
-
-    &:not(.multiple) app-distributor-badge
-      flex: 1
-      font-size: 12px
-
-    .tiles
-      margin-inline-start: auto
-
-    &.multiple
-      @include stacked
-
-      .tiles
-        display: flex
-        flex-wrap: wrap
-        justify-content: flex-end
-
-      .slot
-        flex: 0 0 var(--tile-width)
-
-        &:last-child::after
-          left: auto
-          right: 100%

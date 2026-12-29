@@ -1,0 +1,75 @@
+@use 'controls'
+
+@include controls.buttons
+
+nav
+  border-right: 1px solid var(--line)
+  padding: 24px 18px 0 0
+
+  button
+    display: grid
+    grid-template-columns: 35px 1fr 22px
+    border-radius: 0
+    border-bottom: 1px solid #ffffff0f
+    width: 100%
+    padding: 13px 10px
+    text-align: left
+    font-size: 12px
+    font-variant-numeric: tabular-nums
+
+    strong
+      font-size: 14px
+      color: var(--p-text-color)
+      line-height: 1.35
+      overflow-wrap: anywhere
+
+    &[aria-current=true]
+      border-radius: 6px
+      background: linear-gradient(95deg, #1c3c33, #193029ad)
+      box-shadow: inset 3px 0 var(--p-primary-color)
+
+      .count
+        background: #42d7aa20
+        color: var(--p-primary-color)
+
+.count
+  padding: 2px
+  text-align: center
+  background: var(--p-surface-800)
+  border-radius: 5px
+
+.dim:not(:hover, :focus-within, [aria-current=true])
+  opacity: .55
+
+.caption
+  display: flex
+  justify-content: space-between
+  padding: 0 12px 12px
+  font-weight: bold
+  font-size: 11px
+  letter-spacing: 1px
+  text-transform: uppercase
+  color: var(--p-text-muted-color)
+
+.picker
+  display: none
+
+@container release-list (max-width: 860px)
+  nav
+    display: none
+
+  .picker
+    display: flex
+    align-items: center
+    gap: 6px
+    margin-top: 14px
+
+    select
+      flex: 1
+      min-width: 0
+      padding-inline: 8px
+      height: 36px
+      background: var(--p-surface-900)
+      color: var(--p-text-color)
+      border: 1px solid var(--p-surface-600)
+      font-size: 13px

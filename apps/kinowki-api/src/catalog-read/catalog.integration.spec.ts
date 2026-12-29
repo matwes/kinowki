@@ -481,7 +481,14 @@ integration('Film catalogue (MongoDB)', () => {
     expect(data.group).toEqual({ id: group.toString(), name: 'Cykl filmowy', virtual: false });
     expect(data.films[0].year).toBe(2001);
     const flyer = data.films[19].releases[0].flyers[0];
-    expect(flyer.trade).toEqual([me.toString()]);
+    expect(flyer).toMatchObject({
+      type: shared.type,
+      size: String(shared.size),
+      note: shared.note,
+      kindNote: shared.kindNote,
+      trade: [me.toString()],
+    });
+    expect(flyer).not.toHaveProperty('filterName');
     expect(flyer.userFlyer).toBeUndefined();
   });
 

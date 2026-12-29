@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import type { FilmSummaryDto } from '@kinowki/shared';
@@ -8,8 +8,7 @@ import { FilmAttributesComponent } from './film-attributes.component';
   selector: 'app-film-summary',
   styleUrl: './film-summary.component.sass',
   host: {
-    '[class.list]': "layout() === 'list'",
-    '[class.filmography]': "layout() === 'filmography'",
+    '[class.list]': "layout() !== 'passport'",
     '[class.passport]': "layout() === 'passport'",
   },
   template: `
@@ -24,7 +23,7 @@ import { FilmAttributesComponent } from './film-attributes.component';
         <div class="titles">
           <div class="movie">
             @if (layout() === 'filmography') {
-              <b>{{ movie.title }}</b>
+              <button type="button" class="film-link" (click)="showGallery.emit()">{{ movie.title }}</button>
             } @else {
               <a class="film-link" [routerLink]="['/film', movie._id]" [replaceUrl]="replaceUrl()">
                 <b>{{ movie.title }}</b>
@@ -49,5 +48,6 @@ import { FilmAttributesComponent } from './film-attributes.component';
 export class FilmSummaryComponent {
   readonly film = input.required<FilmSummaryDto | null>();
   readonly layout = input.required<'list' | 'passport' | 'filmography'>();
+  readonly showGallery = output<void>();
   readonly replaceUrl = input(false);
 }

@@ -20,15 +20,18 @@ export interface ReleaseDto<TFilm = FilmSummaryDto | null> extends Omit<StoredRe
   distributors: DistributorSummaryDto[];
 }
 
-export interface ReleaseWithFlyersDto<TFilm = FilmSummaryDto | null> extends ReleaseDto<TFilm> {
-  flyers: SmallFlyerDto[];
+export interface ReleaseWithFlyersDto<
+  TFilm = FilmSummaryDto | null,
+  TFlyer extends SmallFlyerDto = SmallFlyerDto,
+> extends ReleaseDto<TFilm> {
+  flyers: TFlyer[];
 }
 
 export interface ReleaseOptionDto extends Pick<StoredReleaseDto, '_id' | 'date' | 'releaseType' | 'note'> {
   film: Pick<FilmSummaryDto, 'title' | 'originalTitle'>;
 }
 
-export type FilmReleaseDto = ReleaseWithFlyersDto<string>;
+export type FilmReleaseDto<TFlyer extends SmallFlyerDto = SmallFlyerDto> = ReleaseWithFlyersDto<string, TFlyer>;
 export interface ReleaseLinkDto extends Pick<StoredReleaseDto, '_id' | 'date'> {
   film: Pick<FilmSummaryDto, '_id' | 'title'> | null;
 }

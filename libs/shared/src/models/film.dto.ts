@@ -1,4 +1,5 @@
 import type { CatalogRecord, CatalogRevision } from './catalog.dto';
+import type { GalleryFlyerDto, SmallFlyerDto } from './flyer.dto';
 import type { CreateReleaseDto, FilmReleaseDto, ReleaseDto } from './release.dto';
 
 export interface CreateFilmDto {
@@ -35,14 +36,14 @@ export interface FilmEditDto extends CatalogFilmDto {
   releases: ReleaseDto<string>[];
 }
 
-export interface FilmWithReleasesDto extends FilmEditDto {
-  releases: FilmReleaseDto[];
+export interface FilmWithReleasesDto<TFlyer extends SmallFlyerDto = SmallFlyerDto> extends FilmEditDto {
+  releases: FilmReleaseDto<TFlyer>[];
   flyerCount: number;
 }
 
 export interface FilmGroupDetailsDto {
   group: { id: string; name: string; virtual: boolean };
-  films: FilmWithReleasesDto[];
+  films: FilmWithReleasesDto<GalleryFlyerDto>[];
 }
 
 export interface DeleteFilmDto extends CatalogRevision {

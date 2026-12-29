@@ -6,7 +6,7 @@ import { ReleaseDatePipe } from '../../pipes/release-date';
 import { DistributorLinksComponent } from '../distributor-links.component';
 import { FlyerMetadataComponent, FlyerPassportComponent } from '../flyer-passport';
 import { FlyerScansComponent } from '../flyer-scans/flyer-scans.component';
-import { FlyerUsersPopoverComponent } from '../flyer-users-popover';
+import { FlyerCountsComponent } from './flyer-counts.component';
 import { UserFlyerStatusButtonComponent } from '../user-flyer-status-button';
 import { FlyerTitleComponent } from './flyer-title.component';
 
@@ -21,7 +21,7 @@ import { FlyerTitleComponent } from './flyer-title.component';
     FlyerPassportComponent,
     FlyerScansComponent,
     FlyerTitleComponent,
-    FlyerUsersPopoverComponent,
+    FlyerCountsComponent,
     ReleaseDatePipe,
     UserFlyerStatusButtonComponent,
     VisibleToDirective,

@@ -2,7 +2,7 @@ import { FlyerOrientation, type ImageDto } from '@kinowki/shared';
 
 import { environment } from '../../../environments/environment';
 
-export type ScanSize = 'small' | 'medium' | 'large' | 'passport';
+export type ScanSize = 'small' | 'medium' | 'large' | 'gallery' | 'passport';
 
 export interface FlyerScan {
   original: string;

@@ -90,7 +90,6 @@
                       <app-film-summary layout="list" [film]="release.film" />
                       <div class="releases">
                         <app-release-flyers
-                          layout="list"
                           details="calendar"
                           [release]="release"
                           (statusChanged)="releases.saved($event)" />
