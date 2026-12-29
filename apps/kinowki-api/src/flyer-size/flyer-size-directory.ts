@@ -43,9 +43,13 @@ export class FlyerSizeDirectory {
   }
 
   async ranksFor(rows: readonly { size?: Types.ObjectId | null }[]) {
-    const ids = new Set(rows.flatMap(({ size }) => (size ? [String(size)] : [])));
     // With at most one known size, only its position relative to missing sizes matters.
-    if (ids.size <= 1) return new Map([...ids].map((id) => [id, 0]));
-    return (await this.snapshot()).ranks;
+    const ranks = new Map<string, number>();
+    for (const { size } of rows) {
+      if (!size) continue;
+      ranks.set(String(size), 0);
+      if (ranks.size > 1) return (await this.snapshot()).ranks;
+    }
+    return ranks;
   }
 }

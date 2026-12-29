@@ -1,10 +1,10 @@
-import { stickerType, tattooType, type FilmReleaseDto, type GalleryFlyerDto } from '@kinowki/shared';
+import { optionalReverseTypes, type FilmReleaseDto, type GalleryFlyerDto } from '@kinowki/shared';
 
 export type ScanSide = 'front' | 'back' | 'both';
 
 export function galleryScans(flyer: Pick<GalleryFlyerDto, 'images' | 'type'>, side: ScanSide) {
   const { images, type } = flyer;
-  const single = images.length === 1 && (type === stickerType || type === tattooType);
+  const single = images.length === 1 && type != null && optionalReverseTypes.includes(type);
   const missingBack = !single && images.length === 1 && side !== 'front';
   const index = side === 'back' ? 1 : 0;
   const visible = single || side === 'both' ? images : images.slice(index, index + 1);

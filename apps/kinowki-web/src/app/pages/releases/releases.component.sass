@@ -49,22 +49,14 @@ nav
       color: var(--p-primary-color)
       border-color: currentColor
 
-.calendar
-  container: release-list / inline-size
-  --heading: 44px
-  overflow-y: auto
-  overflow-anchor: none
-  scroll-padding-top: var(--heading)
-  min-height: 0
-  flex: 1
+@include layout.calendar(44px, h2)
+
+@media (max-width: 480px)
+  .card
+    margin-inline: -.75rem
 
 section
   scroll-margin-top: calc(-1 * var(--heading))
-
-h2
-  position: sticky
-  top: 0
-  z-index: 2
 
 .week-heading
   @include layout.period-heading
@@ -95,12 +87,6 @@ app-film-summary, app-release-flyers, .admin
 
 .table-row
   padding: .5rem .625rem
-
-  &:hover
-    background: #ffffff06
-
-  & + &
-    border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent)
 
 .empty
   text-align: center

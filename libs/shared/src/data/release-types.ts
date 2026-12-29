@@ -7,7 +7,6 @@ export const releaseTypes = [
   { value: 6, label: 'wycofana' },
 ].sort((a, b) => a.label.localeCompare(b.label));
 
-export const releaseTypeMap = releaseTypes.reduce(
-  (map, genre) => ({ ...map, [genre.value]: genre.label }),
-  {} as Record<number, string>
+export const releaseTypeMap: Record<number, string> = Object.fromEntries(
+  releaseTypes.map(({ value, label }) => [value, label])
 );

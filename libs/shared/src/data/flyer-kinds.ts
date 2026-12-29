@@ -8,7 +8,6 @@ export const flyerKinds = [
   { value: 4, label: 'wideo' },
 ];
 
-export const flyerKindMap = flyerKinds.reduce(
-  (map, kind) => ({ ...map, [kind.value]: kind.label }),
-  {} as Record<number, string>
+export const flyerKindMap: Record<number, string> = Object.fromEntries(
+  flyerKinds.map(({ value, label }) => [value, label])
 );

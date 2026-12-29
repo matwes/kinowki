@@ -6,21 +6,21 @@ import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { map } from 'rxjs';
 
 import { type SavedFlyerStatusDto, UserFlyerStatus } from '@kinowki/shared';
-import { flyerLabels, releaseLabels } from '../../shared/utils/catalog-labels';
 import { FilmGroupApiService } from '../../core/api';
 import { SessionService } from '../../core/auth/session.service';
 import { apiErrorMessage } from '../../core/errors/api-error';
 import { DistributorBadgeComponent } from '../../shared/components/distributor-badge';
 import { FilmAttributesComponent } from '../../shared/components/film-summary/film-attributes.component';
-import { FilmGroupListComponent } from './film-group-list.component';
-import { FilmPickerComponent } from './film-picker.component';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
 import { ListErrorComponent } from '../../shared/list';
+import { flyerLabels, releaseLabels } from '../../shared/utils/catalog-labels';
 import { applyFlyerUpdate, updateFilm } from '../../shared/utils/flyer-updates';
 import { readPreference, savePreference } from '../../shared/utils/preferences';
-import { FlyerDialogService } from '../flyers/flyer-dialog';
 import { EditFilmComponent, FilmDialogService } from '../films/film-dialog';
+import { FlyerDialogService } from '../flyers/flyer-dialog';
 import { filmEditions, type ScanSide } from './film-gallery';
+import { FilmGroupListComponent } from './film-group-list.component';
+import { FilmPickerComponent } from './film-picker.component';
 import { GalleryFlyerComponent } from './gallery-flyer.component';
 
 type FilmView = 'list' | 'gallery';
@@ -54,7 +54,7 @@ export class FilmComponent {
   private readonly preference = computed(() => 'film-group-view:' + (this.userId() ?? 'guest'));
   private readonly selectedId = linkedSignal(() => this.params().get('id'));
   readonly view = linkedSignal<FilmView>(() => (readPreference(this.preference()) === 'list' ? 'list' : 'gallery'));
-  readonly side = signal<ScanSide>('front');
+  readonly side = signal<ScanSide>('both');
   readonly sides = [
     { value: 'front', label: 'Awers' },
     { value: 'back', label: 'Rewers' },
@@ -87,7 +87,8 @@ export class FilmComponent {
   saved(change: SavedFlyerStatusDto) {
     if (!this.group.hasValue()) return;
     const data = this.group.value();
-    this.group.set({ ...data, films: applyFlyerUpdate(data.films, change, updateFilm) });
+    const films = applyFlyerUpdate(data.films, change, updateFilm);
+    if (films !== data.films) this.group.set({ ...data, films });
   }
 
   readonly filmography = computed(() => {

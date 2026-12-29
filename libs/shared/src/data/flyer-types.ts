@@ -1,6 +1,9 @@
 export const tattooType = 9;
 export const stickerType = 10;
 
+// A second scan is optional for these types, even when the reverse is not marked blank.
+export const optionalReverseTypes = [stickerType, tattooType];
+
 export const flyerTypes = [
   { value: 1, label: 'miękka' },
   { value: 2, label: 'sztywna' },
@@ -20,7 +23,6 @@ export const flyerTypes = [
   { value: 14, label: 'inna' },
 ];
 
-export const flyerTypeMap = flyerTypes.reduce(
-  (map, type) => ({ ...map, [type.value]: type.label }),
-  {} as Record<number, string>
+export const flyerTypeMap: Record<number, string> = Object.fromEntries(
+  flyerTypes.map(({ value, label }) => [value, label])
 );

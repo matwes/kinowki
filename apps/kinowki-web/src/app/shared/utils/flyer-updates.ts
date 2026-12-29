@@ -26,7 +26,7 @@ export function updateRelease<T extends { flyers: SmallFlyerDto[] }>(release: T,
   return flyers === release.flyers ? release : { ...release, flyers };
 }
 
-export function updateFilm(film: FilmWithReleasesDto, saved: SavedFlyerStatusDto): FilmWithReleasesDto {
+export function updateFilm<T extends FilmWithReleasesDto>(film: T, saved: SavedFlyerStatusDto): T {
   const releases = applyFlyerUpdate(film.releases, saved, updateRelease);
   return releases === film.releases ? film : { ...film, releases };
 }

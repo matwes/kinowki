@@ -5,7 +5,8 @@
   flex-direction: column
   min-width: 0
 
-@include layout.rows
+@include layout.rows('.intro')
+@include layout.calendar(40px, h3)
 
 header, .heading, .filters
   display: flex
@@ -43,33 +44,12 @@ h2
 .empty
   text-align: center
 
-.calendar
-  container: release-list / inline-size
-  --heading: 40px
-  overflow-y: auto
-  overflow-anchor: none
-  scroll-padding-top: var(--heading)
-  min-height: 0
-  flex: 1
-
-h3
-  position: sticky
-  top: 0
-  z-index: 2
-
 .year-heading
   @include layout.period-heading
 
 .film-row
-  @include layout.summary-visibility('.intro')
   padding: .5rem
   grid-template-columns: minmax(0, min(41%, 400px)) minmax(0, 1fr)
-
-  & + &
-    border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent)
-
-  &:hover
-    background: #ffffff06
 
 .intro
   display: grid

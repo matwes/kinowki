@@ -45,7 +45,7 @@
       (edited)="group.reload()"
       (statusChanged)="saved($event)" />
   } @else if (selected(); as movie) {
-    <div class="gallery" [class.series]="!series.single">
+    <div [class.series]="!series.single">
       @if (!series.single) {
         <app-film-picker [films]="series.films" [index]="selectedIndex()" (selectFilm)="selectFilm($event)" />
       }
@@ -95,7 +95,7 @@
         }
         @if (movie.releases.length > 1) {
           @for (release of emptyReleases(); track release._id) {
-            <app-distributor-badge class="dim" [release]="release" layout="film" />
+            <app-distributor-badge [release]="release" layout="film" />
           }
         }
         @if (movie.releases.length && !editions().length) {

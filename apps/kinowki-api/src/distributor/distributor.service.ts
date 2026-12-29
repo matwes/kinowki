@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model, PipelineStage, Types } from 'mongoose';
 
@@ -10,6 +10,7 @@ import type {
   UpdateDistributorDto,
 } from '@kinowki/shared';
 
+import { findByIdOrFail } from '../catalog-read/find-by-id';
 import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { Release } from '../release/release.schema';
 import { toNamedDto, updateNamed } from '../utils/named-page';
@@ -42,12 +43,7 @@ export class DistributorService {
   ) {}
 
   async get(id: string): Promise<DistributorDto> {
-    const row = await this.model
-      .findById(id)
-      .lean()
-      .orFail(() => new NotFoundException())
-      .exec();
-    return toDistributorDto(row);
+    return toDistributorDto(await findByIdOrFail(this.model, id));
   }
 
   async getPage({ activity, name, first, rows }: DistributorQueryDto) {

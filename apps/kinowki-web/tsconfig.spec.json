@@ -5,5 +5,5 @@
     "types": ["jest", "node"],
     "isolatedModules": true
   },
-  "include": ["jest.logic.config.ts", "src/**/*.logic.spec.ts"]
+  "include": ["jest.config.ts", "src/**/*.logic.spec.ts"]
 }

@@ -3,8 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { Model, PipelineStage } from 'mongoose';
 
 import {
-  stickerType,
-  tattooType,
+  optionalReverseTypes,
   type CatalogAuditQueryDto,
   type CatalogIssueDto,
   type PageDto,
@@ -12,8 +11,8 @@ import {
 } from '@kinowki/shared';
 import { Distributor } from '../distributor/distributor.schema';
 import { Film } from '../film/film.schema';
-import { scan } from '../flyer/scan';
 import { Flyer } from '../flyer/flyer.schema';
+import { scan } from '../flyer/scan';
 import { pageFacet } from '../utils/page-facet';
 
 const flyerFields = { kind: { $literal: 'flyer' }, name: '$sortName', date: '$sortDate' };
@@ -30,7 +29,7 @@ const recordedSides = {
 
 const incompleteScans = {
   $expr: {
-    $lt: [{ $size: recordedSides }, { $cond: [{ $in: ['$type', [stickerType, tattooType]] }, 1, 2] }],
+    $lt: [{ $size: recordedSides }, { $cond: [{ $in: ['$type', optionalReverseTypes] }, 1, 2] }],
   },
 };
 

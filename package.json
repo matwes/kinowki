@@ -13,7 +13,7 @@
     "lint": "nx run-many -t lint --projects=kinowki-api,kinowki-api-e2e,kinowki-web,shared && eslint e2e playwright.config.ts",
     "test:api": "jest --config apps/kinowki-api/jest.config.ts --runInBand",
     "test:api:e2e": "jest --config apps/kinowki-api-e2e/jest.config.ts --runInBand",
-    "test:web": "jest --config apps/kinowki-web/jest.logic.config.ts --runInBand",
+    "test:web": "jest --config apps/kinowki-web/jest.config.ts --runInBand",
     "test:browser": "playwright test"
   },
   "private": true,

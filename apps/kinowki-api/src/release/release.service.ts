@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type FilterQuery, type Model, Types, type PipelineStage } from 'mongoose';
 
@@ -14,10 +14,11 @@ import type {
 } from '@kinowki/shared';
 
 import { toRelease, toSmallFlyer } from '../catalog-read/catalog-dto';
-import type { ReleaseDetailsRow, ReleaseOptionRow } from '../catalog-read/catalog.types';
 import { CatalogService } from '../catalog-read/catalog.service';
+import type { ReleaseDetailsRow, ReleaseOptionRow } from '../catalog-read/catalog.types';
+import { findByIdOrFail } from '../catalog-read/find-by-id';
 import { FilmEditorService } from '../catalog-write/film-editor.service';
-import { filmSummaryFields } from '../film/film-dto';
+import { filmSummaryFields, filmSummaryLookup } from '../film/film-dto';
 import { Film } from '../film/film.schema';
 import { pageFacet } from '../utils/page-facet';
 import { getRegex } from '../utils/regex';
@@ -41,11 +42,16 @@ function distributorPage(
         from: 'flyers',
         localField: '_id',
         foreignField: 'releases',
-        pipeline: [{ $project: { _id: 1 } }],
-        as: 'flyerIds',
+        pipeline: [{ $count: 'count' }],
+        as: 'flyerStats',
       },
     },
-    { $set: { year: { $toInt: { $substrBytes: ['$date', 0, 4] } }, flyerCount: { $size: '$flyerIds' } } },
+    {
+      $set: {
+        year: { $toInt: { $substrBytes: ['$date', 0, 4] } },
+        flyerCount: { $ifNull: [{ $first: '$flyerStats.count' }, 0] },
+      },
+    },
     {
       $facet: {
         data: [{ $match: match }, ...data],
@@ -85,12 +91,7 @@ export class ReleaseService {
   ) {}
 
   async get(id: string) {
-    const row = await this.model
-      .findById(id)
-      .lean()
-      .orFail(() => new NotFoundException())
-      .exec();
-    return toStoredRelease(row);
+    return toStoredRelease(await findByIdOrFail(this.model, id));
   }
 
   create(input: CreateReleaseDto) {
@@ -169,21 +170,7 @@ export class ReleaseService {
           { $replaceWith: { $mergeObjects: ['$release', { film: '$film' }] } },
           { $match: releaseFilters },
         ]
-      : [
-          { $match: releaseFilters },
-          { $lookup: { from: 'films', localField: 'film', foreignField: '_id', as: 'film' } },
-          { $set: { film: { $ifNull: [{ $first: '$film' }, null] } } },
-          {
-            $unset: [
-              'film.description',
-              'film.firstLetter',
-              'film.flyerCount',
-              'film.group',
-              'film.__v',
-              'film.revision',
-            ],
-          },
-        ];
+      : [{ $match: releaseFilters }, ...filmSummaryLookup];
     const data: PipelineStage.FacetPipelineStage[] = [
       { $sort: { date: distributor ? -1 : 1, 'film.title': 1, _id: 1 } },
       { $skip: params.first },

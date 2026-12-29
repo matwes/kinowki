@@ -13,11 +13,9 @@ import { FilmAttributesComponent } from './film-attributes.component';
   },
   template: `
     @let movie = film();
-    <div class="dates">
-      @if (movie) {
-        <span class="year" title="Rok produkcji">{{ movie.year }}</span>
-      }
-    </div>
+    @if (movie && layout() === 'passport') {
+      <span class="year" title="Rok produkcji">{{ movie.year }}</span>
+    }
     <div class="film-info">
       @if (movie) {
         <div class="titles">

@@ -10,11 +10,19 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
+import { OpenngIcons } from '@openng/optimus-ui/api';
 
-import { flyerKindMap, FlyerOrientation, type FlyerPassportDto } from '@kinowki/shared';
+import { flyerKindMap, flyerTypeMap, FlyerOrientation, type FlyerPassportDto } from '@kinowki/shared';
 import { FlyerSizeApiService } from '../../../core/api/flyer-size-api.service';
-import { FlyerKindIconPipe } from '../../pipes/flyer-kind-icon';
-import { FlyerTypeNamePipe } from '../../pipes/flyer-type-name';
+
+const kindIcons: Readonly<Partial<Record<number, string>>> = {
+  2: OpenngIcons.MAP_MARKER,
+  3: OpenngIcons.STAR,
+  4: OpenngIcons.PLAY_CIRCLE,
+  5: OpenngIcons.TICKET,
+  6: OpenngIcons.MEGAPHONE,
+  7: OpenngIcons.LOCK,
+};
 
 const orientations = {
   [FlyerOrientation.PORTRAIT]: { name: 'pionowa', icon: 'pi-arrows-v' },
@@ -27,7 +35,6 @@ const orientations = {
   templateUrl: './flyer-metadata.component.html',
   styleUrl: './flyer-metadata.component.sass',
   host: { '[class.summary]': 'summary()' },
-  imports: [FlyerKindIconPipe, FlyerTypeNamePipe],
 })
 export class FlyerMetadataComponent {
   readonly sizes = inject(FlyerSizeApiService);
@@ -35,6 +42,9 @@ export class FlyerMetadataComponent {
   readonly summary = input(false);
   readonly expanded = input(false);
   readonly showMore = output<MouseEvent>();
+
+  protected readonly types = flyerTypeMap;
+  protected readonly kindIcons = kindIcons;
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly chips = viewChildren<ElementRef<HTMLElement>>('chip');

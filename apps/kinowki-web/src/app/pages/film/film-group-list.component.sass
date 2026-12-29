@@ -1,13 +1,12 @@
 @use '../../shared/components/film-summary/layout'
-
 @use 'controls'
 
 @include controls.buttons
 
-@include layout.rows
+@include layout.rows('.intro')
+@include layout.film-releases
 
 .film-row
-  @include layout.summary-visibility('.intro')
   padding-block: 8px
   border-bottom: 1px solid var(--line)
 
@@ -17,7 +16,3 @@
   justify-content: space-between
   gap: 6px
   min-width: 0
-
-.empty
-  font-size: 13px
-  color: var(--p-text-muted-color)

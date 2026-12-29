@@ -12,13 +12,14 @@ import {
   toStoredFlyer,
 } from '../catalog-read/catalog-dto';
 import type { CollectionPageRow, FlyerDetailsRow, FlyerEditRow, FlyerPassportRow } from '../catalog-read/catalog.types';
+import { findByIdOrFail } from '../catalog-read/find-by-id';
 import { CatalogWrites, type WriteSession } from '../catalog-write/catalog-writes';
 import { refreshFilmFlyerCounts } from '../catalog-write/film-flyer-counts';
 import { FlyerMetadataService } from '../catalog-write/flyer-metadata.service';
-import { atRevision, missingOrChanged } from '../catalog-write/revision';
 import { requireReferences } from '../catalog-write/reference-ids';
+import { atRevision, missingOrChanged } from '../catalog-write/revision';
 import { DistributorStatsService, todayUtc } from '../distributor/distributor-stats.service';
-import { filmSummaryFields } from '../film/film-dto';
+import { filmSummaryLookup } from '../film/film-dto';
 import { FlyerSizeService } from '../flyer-size/flyer-size.service';
 import { Release } from '../release/release.schema';
 import { Tag } from '../tag/tag.schema';
@@ -54,16 +55,7 @@ function orderedLookup(
 }
 
 const releaseDetails = orderedLookup('releases', [
-  {
-    $lookup: {
-      from: 'films',
-      localField: 'film',
-      foreignField: '_id',
-      as: 'film',
-      pipeline: [{ $project: filmSummaryFields }],
-    },
-  },
-  { $set: { film: { $ifNull: [{ $first: '$film' }, null] } } },
+  ...filmSummaryLookup,
   ...orderedLookup('distributors', [{ $project: { name: 1, logo: 1 } }]),
   { $project: { date: 1, film: 1, distributors: 1, note: 1, releaseType: 1 } },
 ]);
@@ -101,12 +93,7 @@ export class FlyerService {
   }
 
   async get(id: string) {
-    const row = await this.model
-      .findById(id)
-      .lean()
-      .orFail(() => new NotFoundException())
-      .exec();
-    return toStoredFlyer(row);
+    return toStoredFlyer(await findByIdOrFail(this.model, id));
   }
 
   async getPassport(id: string) {

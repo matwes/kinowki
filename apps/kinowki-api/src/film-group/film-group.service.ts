@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model, Types } from 'mongoose';
 
@@ -12,6 +12,7 @@ import type {
 
 import { toGalleryFlyer } from '../catalog-read/catalog-dto';
 import { CatalogService } from '../catalog-read/catalog.service';
+import { findByIdOrFail } from '../catalog-read/find-by-id';
 import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { Film } from '../film/film.schema';
 import { FilmService } from '../film/film.service';
@@ -29,12 +30,7 @@ export class FilmGroupService {
   ) {}
 
   async get(id: string): Promise<FilmGroupDto> {
-    const row = await this.model
-      .findById(id)
-      .lean()
-      .orFail(() => new NotFoundException())
-      .exec();
-    return toNamedDto(row);
+    return toNamedDto(await findByIdOrFail(this.model, id));
   }
 
   async forFilm(id: string, userId?: string): Promise<FilmGroupDetailsDto> {
@@ -47,7 +43,7 @@ export class FilmGroupService {
   }
 
   getPage(page: NamedQueryDto) {
-    return namedPage(this.model, page, toNamedDto);
+    return namedPage(this.model, page);
   }
 
   async create(input: CreateFilmGroupDto): Promise<FilmGroupDto> {

@@ -61,7 +61,4 @@ export const genres = [
   { value: 60, label: 'Akcja' },
 ].sort((a, b) => a.label.localeCompare(b.label));
 
-export const genreMap = genres.reduce(
-  (map, genre) => ({ ...map, [genre.value]: genre.label }),
-  {} as Record<number, string>
-);
+export const genreMap: Record<number, string> = Object.fromEntries(genres.map(({ value, label }) => [value, label]));

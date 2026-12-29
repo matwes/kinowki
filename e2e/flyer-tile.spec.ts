@@ -529,7 +529,6 @@ test('catalogue rows show the production year separately from the release date a
     api.respond(films ? 'GET /film' : 'GET /release', { json: { data: [films ? movie : release], totalRecords: 1 } });
     await page.goto(path);
     const row = page.locator('.table-row').filter({ has: page.locator('app-film-summary') });
-    await expect(row.locator('.year')).toContainText('1984');
     await expect(row.locator('.film-link')).toHaveText(movie.title);
     await expect(row.getByRole('link', { name: 'IMDb' })).toHaveAttribute(
       'href',
@@ -546,6 +545,7 @@ test('catalogue rows show the production year separately from the release date a
     const badge = row.locator('app-distributor-badge');
     await expect(badge.locator('.badge-note')).toHaveText('wznowienie · ' + release.note);
     const yearLabel = row.locator('.inline-year');
+    await expect(yearLabel).toContainText('1984');
     await expect(yearLabel).toBeVisible();
     const title = await row.locator('.film-link').boundingBox();
     const year = await yearLabel.boundingBox();

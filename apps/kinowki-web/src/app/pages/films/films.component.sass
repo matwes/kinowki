@@ -1,14 +1,23 @@
 @use '../../shared/components/film-summary/layout'
 
 @include layout.rows
+@include layout.film-releases
+
+@media (max-width: 480px)
+  .card
+    margin-inline: -.75rem
+
+.table-row > td
+  padding-block: .4rem
+
+@container release-list (max-width: 760px)
+  .table-row > td
+    padding: .875rem .75rem
 
 p-table
+  container: release-list / inline-size
   --p-datatable-row-background: transparent
   --p-datatable-row-hover-background: #ffffff06
-
-.empty
-  font-size: 13px
-  color: var(--p-text-muted-color)
 
 .filters
   display: flex

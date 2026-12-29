@@ -1,14 +1,8 @@
 :host
-  display: grid
-  grid-column: span 2
-  grid-template-columns: subgrid
-  align-items: center
-
-.dates
-  text-align: center
-  font-variant-numeric: tabular-nums
+  display: block
 
 .year
+  font-variant-numeric: tabular-nums
   color: var(--p-text-muted-color)
   font-size: 1rem
   font-weight: 600
@@ -22,24 +16,10 @@
   font-size: .9rem
   margin-top: .15rem
 
-.inline-year
-  display: none
-
-@mixin inline-year
-  grid-column: auto
-  display: block
-
-  .dates
-    display: none
-
-  .inline-year
-    display: inline
-    color: var(--p-text-muted-color)
-    font-size: 11px
-    white-space: nowrap
-
 :host(.list)
-  @include inline-year
+  .inline-year
+    color: var(--p-text-muted-color)
+    white-space: nowrap
 
   .movie
     font-size: 16px
@@ -56,12 +36,9 @@
       font-size: 12px
 
 :host(.passport)
-  grid-column: auto
+  display: grid
   grid-template-columns: minmax(0, 1fr)
   gap: 2px
-
-  .dates
-    text-align: left
 
   .film-link
     font-size: 16px

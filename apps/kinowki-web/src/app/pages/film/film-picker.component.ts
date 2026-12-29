@@ -10,7 +10,7 @@ import type { FilmWithReleasesDto } from '@kinowki/shared';
       @for (entry of films(); track entry._id) {
         <button
           type="button"
-          [attr.aria-current]="entry._id === films()[index()]._id"
+          [attr.aria-current]="$index === index()"
           [class.dim]="!entry.flyerCount"
           (click)="selectFilm.emit(entry._id)">
           <span>{{ entry.year }}</span>
@@ -22,7 +22,7 @@ import type { FilmWithReleasesDto } from '@kinowki/shared';
     <div class="picker">
       <select #picker aria-label="Film w serii" (change)="selectFilm.emit(picker.value)">
         @for (entry of films(); track entry._id) {
-          <option [value]="entry._id" [selected]="entry._id === films()[index()]._id">
+          <option [value]="entry._id" [selected]="$index === index()">
             {{ entry.year }} · {{ entry.title }} ({{ entry.flyerCount }})
           </option>
         }

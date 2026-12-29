@@ -7,45 +7,23 @@
     &:has(app-release-flyers.upcoming) > #{$summary}
       opacity: .75
 
-@mixin row-visibility
-  @include summary-visibility(app-film-summary)
-
-  &:not(:hover, :focus-within)
-    app-release-flyers:not(.has-flyers), .releases > .empty
-      opacity: .5
-
-    app-release-flyers.upcoming
-      opacity: .75
-
-@mixin rows
+@mixin rows($summary: app-film-summary)
   .releases
     container: release-column / inline-size
 
-  app-release-flyers + app-release-flyers
-    margin-top: 8px
-    padding-top: 8px
-    border-top: 1px solid color-mix(in srgb, currentColor 7%, transparent)
-
-  @container release-list (max-width: 760px)
-    .releases
-      grid-column: 1 / -1
-
-  @media (max-width: 480px)
-    .card
-      margin-inline: -.75rem
-
-  p-table
-    container: release-list / inline-size
-
-  .table-row > td
-    padding-block: .4rem
-
   .film-row
-    @include row-visibility
+    @include summary-visibility($summary)
     display: grid
     grid-template-columns: 29% minmax(0, 1fr)
     gap: 1rem
     align-items: center
+
+    &:not(:hover, :focus-within)
+      app-release-flyers:not(.has-flyers), .releases > .empty
+        opacity: .5
+
+      app-release-flyers.upcoming
+        opacity: .75
 
   .admin
     grid-column: -1
@@ -61,8 +39,8 @@
       flex-direction: column
 
   @container release-list (max-width: 760px)
-    .table-row > td
-      padding: .875rem .75rem
+    .releases
+      grid-column: 1 / -1
 
     .film-row
       grid-template-columns: minmax(0, 1fr)
@@ -78,6 +56,38 @@
 
       &:not(:hover):not(:focus-within)
         --p-button-outlined-danger-color: var(--p-text-muted-color)
+
+@mixin film-releases
+  app-release-flyers + app-release-flyers
+    margin-top: 8px
+    padding-top: 8px
+    border-top: 1px solid color-mix(in srgb, currentColor 7%, transparent)
+
+  .empty
+    font-size: 13px
+    color: var(--p-text-muted-color)
+
+@mixin calendar($height, $heading)
+  .calendar
+    container: release-list / inline-size
+    --heading: #{$height}
+    overflow-y: auto
+    overflow-anchor: none
+    scroll-padding-top: var(--heading)
+    min-height: 0
+    flex: 1
+
+  #{$heading}
+    position: sticky
+    top: 0
+    z-index: 2
+
+  .table-row
+    &:hover
+      background: #ffffff06
+
+    & + &
+      border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent)
 
 @mixin calendar-date
   display: grid

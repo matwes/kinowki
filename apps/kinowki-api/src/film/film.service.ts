@@ -6,10 +6,10 @@ import type { FilmEditDto, FilmQueryDto, PageDto, PageParams, SaveFilmDto, Updat
 
 import { toSmallFlyer } from '../catalog-read/catalog-dto';
 import { CatalogService } from '../catalog-read/catalog.service';
+import { findByIdOrFail } from '../catalog-read/find-by-id';
 import { FilmEditorService } from '../catalog-write/film-editor.service';
 import { pageFacet } from '../utils/page-facet';
 import { getRegex } from '../utils/regex';
-import { Film } from './film.schema';
 import {
   type CatalogFilmRow,
   type ListedFilm,
@@ -18,6 +18,7 @@ import {
   toListedFilm,
   toFilmDto,
 } from './film-dto';
+import { Film } from './film.schema';
 
 const fields = {
   ...filmSummaryFields,
@@ -36,20 +37,12 @@ export class FilmService {
     private readonly editor: FilmEditorService
   ) {}
 
-  private find(id: string) {
-    return this.model
-      .findById(id)
-      .lean()
-      .orFail(() => new NotFoundException())
-      .exec();
-  }
-
   async get(id: string) {
-    return toFilmDto(await this.find(id));
+    return toFilmDto(await findByIdOrFail(this.model, id));
   }
 
   async getForEdit(id: string): Promise<FilmEditDto> {
-    const film = await this.find(id);
+    const film = await findByIdOrFail(this.model, id);
     return { ...toCatalogFilm(film), releases: await this.catalog.releasesForFilms([id]) };
   }
 

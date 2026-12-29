@@ -28,11 +28,7 @@ export async function updateNamed<T extends { name: string }>(
 }
 
 // Tags and groups share Polish sorting and a stable tie breaker.
-export async function namedPage<T extends { name: string }, Dto>(
-  model: Model<T>,
-  { name, first, rows }: NamedQueryDto,
-  toDto: (row: T & { _id: Types.ObjectId }) => Dto
-) {
+export async function namedPage<T extends { name: string }>(model: Model<T>, { name, first, rows }: NamedQueryDto) {
   const filters = name ? { name: getRegex(name) } : {};
   const [data, totalRecords] = await Promise.all([
     model
@@ -45,5 +41,5 @@ export async function namedPage<T extends { name: string }, Dto>(
       .exec(),
     model.countDocuments(filters).exec(),
   ]);
-  return { data: data.map(toDto), totalRecords };
+  return { data: data.map(toNamedDto), totalRecords };
 }

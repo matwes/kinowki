@@ -181,8 +181,8 @@ test('gallery selects linked film, stacks wide scans and remembers the chosen vi
   const cards = page.locator('app-gallery-flyer');
   await expect(cards).toHaveCount(2);
   await expect(cards.first()).toContainText('Wersja A');
-  await expect(cards.first().locator('img')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Obie strony' }).click();
+  await expect(page.getByRole('button', { name: 'Obie strony' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(cards.first().locator('img')).toHaveCount(2);
   const pair = cards.first().locator('app-flyer-scans');
   await expect(pair).toHaveClass(/stacked/);
   await expect(cards.last().locator('img')).toHaveCount(1);
@@ -194,6 +194,9 @@ test('gallery selects linked film, stacks wide scans and remembers the chosen vi
     expect(boxes[0].width).toBeGreaterThan(250);
     expect(await page.locator('app-film').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   }
+  await page.getByRole('button', { name: 'Awers' }).click();
+  await expect(cards.first().locator('img')).toHaveCount(1);
+  await expect(cards.first().locator('img')).toHaveAttribute('src', /wide\.jpg$/);
   await page.getByRole('button', { name: 'Rewers' }).click();
   await expect(cards.first().locator('img')).toHaveCount(1);
   await expect(cards.first().locator('img')).toHaveAttribute('src', /wide-back.jpg$/);

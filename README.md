@@ -25,11 +25,13 @@ The web client lives in `apps/kinowki-web/src/app`.
 
 ## Flyer views
 
-Films, film groups, releases and distributors use small tiles. Exchange uses medium tiles. The annual collection switches between both sizes locally and remembers the selection per account in this browser. The full flyer list uses large tiles with visible metadata and editing controls for admins.
+Films, releases and distributors use small tiles. Exchange uses medium tiles. The annual collection switches between both sizes locally and remembers the selection per account in this browser. The full flyer list uses large tiles with visible metadata and editing controls for admins.
 
-Film groups display each flyer under every linked release. The header counts each flyer once across the group. For signed-in users, the progress bar includes both owned and trade statuses.
+Film groups open in the gallery by default. The gallery shows both sides of each flyer for the selected film and combines its release dates. Stickers and tattoos can have just one scan. The list shows small tiles under each linked release. The browser remembers the gallery or list selection separately for each account and for guests.
 
-Small and medium tiles request public details from `GET /flyer/:id/passport` only when opened. Duplicate tiles share the request. Large tiles already have the passport data. Successful responses are cached for five minutes and cleared after a successful local edit to a flyer, film, release, distributor or tag. Private notes stay with the viewer's status.
+The header counts each flyer once across the group. For signed-in users, the progress bar includes both owned and trade statuses.
+
+Gallery cards and small and medium tiles request public details from `GET /flyer/:id/passport` only when opened. Duplicate tiles share the request. Large tiles already have the passport data. Successful responses are cached for five minutes and cleared after a successful local edit to a flyer, film, release, distributor or tag. Private notes stay with the viewer's status.
 
 ## Distributor logos
 

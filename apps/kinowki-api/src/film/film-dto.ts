@@ -1,4 +1,4 @@
-import type { Types } from 'mongoose';
+import type { PipelineStage, Types } from 'mongoose';
 
 import type { CatalogFilmDto, FilmDto, FilmSummaryDto } from '@kinowki/shared';
 import type { Film } from './film.schema';
@@ -12,6 +12,20 @@ export const filmSummaryFields = {
   filmweb: 1,
   genres: 1,
 } as const satisfies Record<keyof FilmSummaryDto, 1>;
+
+// Keep releases whose film no longer exists, with an explicit null in the API.
+export const filmSummaryLookup = [
+  {
+    $lookup: {
+      from: 'films',
+      localField: 'film',
+      foreignField: '_id',
+      as: 'film',
+      pipeline: [{ $project: filmSummaryFields }],
+    },
+  },
+  { $set: { film: { $ifNull: [{ $first: '$film' }, null] } } },
+] satisfies PipelineStage.FacetPipelineStage[];
 
 export type CatalogFilmRow = Omit<Film, 'description'> & { _id: Types.ObjectId };
 

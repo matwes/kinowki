@@ -3,20 +3,16 @@
 :host
   max-width: 100%
   min-width: 0
-
-.tiles
-  @include grid.cells
-  @include grid.small
-  --scan-limit: 112px
-  min-width: 0
-
-:host
   display: grid
   grid-template-columns: clamp(145px, 25cqi, 216px) minmax(0, 1fr)
   align-items: center
   gap: 12px
 
   .tiles
+    @include grid.cells
+    @include grid.small
+    min-width: 0
+    --scan-limit: 112px
     --action-gap: 4px
     gap: 6px
     grid-template-columns: repeat(auto-fill, min(170px, (100% - 6px) / 2))
@@ -62,4 +58,3 @@
 
   &:hover, &:focus-visible
     background: color-mix(in srgb, currentColor 17%, transparent)
-

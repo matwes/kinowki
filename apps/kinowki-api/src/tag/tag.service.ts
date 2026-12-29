@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model, Types } from 'mongoose';
 
 import type { NamedQueryDto, CreateTagDto, TagDto, UpdateTagDto } from '@kinowki/shared';
 
+import { findByIdOrFail } from '../catalog-read/find-by-id';
 import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { Flyer } from '../flyer/flyer.schema';
 import { namedPage, toNamedDto, updateNamed } from '../utils/named-page';
@@ -18,16 +19,11 @@ export class TagService {
   ) {}
 
   async get(id: string): Promise<TagDto> {
-    const row = await this.model
-      .findById(id)
-      .lean()
-      .orFail(() => new NotFoundException())
-      .exec();
-    return toNamedDto(row);
+    return toNamedDto(await findByIdOrFail(this.model, id));
   }
 
   getPage(page: NamedQueryDto) {
-    return namedPage(this.model, page, toNamedDto);
+    return namedPage(this.model, page);
   }
 
   async create(input: CreateTagDto): Promise<TagDto> {

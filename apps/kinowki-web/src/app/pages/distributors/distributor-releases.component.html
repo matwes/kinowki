@@ -41,23 +41,22 @@
       <app-list-error [message]="error" (retry)="page.reload()" />
     } @else {
       @for (group of groups(); track group.year) {
+        @let open = !collapsed().has(group.year);
         <section #section>
           <h3>
             <button
               type="button"
               class="year-heading"
-              [attr.aria-expanded]="!collapsed().has(group.year)"
+              [attr.aria-expanded]="open"
               (click)="toggleYear(group.year, section)">
               {{ group.year }}
               <span class="stats"
                 >{{ group.releases | i18nPlural: releaseLabels }} · {{ group.flyers | i18nPlural: flyerLabels }}</span
               >
-              <i
-                aria-hidden="true"
-                [class]="collapsed().has(group.year) ? 'pi pi-angle-right' : 'pi pi-angle-down'"></i>
+              <i aria-hidden="true" [class]="open ? 'pi pi-angle-down' : 'pi pi-angle-right'"></i>
             </button>
           </h3>
-          @if (!collapsed().has(group.year)) {
+          @if (open) {
             @for (release of group.rows; track release._id) {
               <article class="film-row table-row">
                 <div class="intro">
