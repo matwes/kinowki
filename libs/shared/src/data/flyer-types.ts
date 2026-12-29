@@ -1,3 +1,4 @@
+export const tattooType = 9;
 export const stickerType = 10;
 
 export const flyerTypes = [
@@ -9,7 +10,7 @@ export const flyerTypes = [
   { value: 6, label: 'rozkładana' },
   { value: 7, label: 'zszywana' },
   { value: 8, label: 'plan lekcji' },
-  { value: 9, label: 'tatuaż' },
+  { value: tattooType, label: 'tatuaż' },
   { value: stickerType, label: 'naklejka' },
   { value: 11, label: 'wizytówka' },
   { value: 12, label: 'zawieszka' },

@@ -1,11 +1,10 @@
-import { Component, computed, inject, linkedSignal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { disabled, form } from '@angular/forms/signals';
 import { ConfirmationService } from '@openng/optimus-ui/api';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { ConfirmDialogModule } from '@openng/optimus-ui/confirmdialog';
 import { DataViewModule } from '@openng/optimus-ui/dataview';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
-import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
 
 import { type FlyerDto, type FlyerQueryDto, flyerKinds, flyerTypes } from '@kinowki/shared';
@@ -14,7 +13,15 @@ import { LargeFlyerComponent } from '../../shared/components/flyer-tile/large-fl
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
 import { OptimusFieldDirective } from '../../shared/directives/optimus-field.directive';
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
-import { ListErrorComponent, listRoute, listState, pagedList, ScrollHeaderDirective } from '../../shared/list';
+import {
+  EmptyFlyersComponent,
+  FlyerSearchComponent,
+  ListErrorComponent,
+  listRoute,
+  listState,
+  pagedList,
+  ScrollHeaderDirective,
+} from '../../shared/list';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
 import { FlyerDialogService } from './flyer-dialog';
 import { flyerSorts, readFlyerQuery, writeFlyerQuery } from './flyer-query';
@@ -35,7 +42,8 @@ const sizeGroups = [
     ButtonModule,
     ConfirmDialogModule,
     DataViewModule,
-    InputTextModule,
+    EmptyFlyersComponent,
+    FlyerSearchComponent,
     LargeFlyerComponent,
     ListErrorComponent,
     OptimusFieldDirective,
@@ -71,6 +79,12 @@ export class FlyersComponent {
   });
   readonly sorts = flyerSorts;
   readonly route = listRoute(readFlyerQuery, writeFlyerQuery);
+  readonly expanded = signal(false);
+  readonly filterCount = computed(() => {
+    const { flyerSize, flyerType, flyerKind, flyerTags } = this.route.query();
+    return [flyerSize, flyerType, flyerKind, flyerTags].filter((value) => value != null).length;
+  });
+  readonly filtered = computed(() => !!this.route.query().filterName || this.filterCount() > 0);
   readonly tagOptions = this.dialog.tags.items;
   readonly tags = listState(() => this.dialog.tags.load$);
   readonly tagsUnavailable = computed(() => this.tags.state().loading || !!this.tags.state().error);
@@ -101,6 +115,16 @@ export class FlyersComponent {
   constructor() {
     this.dialog.onSaved(this.flyersPage.reload);
     this.sizes.load();
+  }
+
+  reset() {
+    this.route.filter({
+      filterName: undefined,
+      flyerSize: undefined,
+      flyerType: undefined,
+      flyerKind: undefined,
+      flyerTags: undefined,
+    });
   }
 
   openFlyerDialog(item?: FlyerDto, duplicate = false) {

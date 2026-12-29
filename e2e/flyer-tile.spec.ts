@@ -18,13 +18,52 @@ const passportUrl = 'GET /flyer/' + flyer._id + '/passport';
 
 for (const collection of [true, false]) {
   const view = collection ? 'collection' : 'exchange';
+  test(view + ' opens all films from the compact title on mobile', async ({ api, page }) => {
+    await page.setViewportSize({ width: 375, height: 780 });
+    const first = { ...film, title: 'Niesamowite przygody skarpetek. Do roboty! Jeszcze dłuższy tytuł' };
+    const second = { ...film, _id: '8'.repeat(24), title: 'Drugi film' };
+    const rows = [
+      { ...passport.releases[0], film: first },
+      { ...passport.releases[1], film: second },
+    ];
+    const { releases, ...item } = offer;
+    const entry = collection
+      ? { ...item, film: first, filmCount: 2, filterName: first.title, sortName: first.title }
+      : {
+          ...item,
+          releases: [
+            { ...releases[1], film: second },
+            { ...releases[0], film: first },
+          ],
+        };
+    api.respond(collection ? 'GET /flyer/collection' : 'GET /user-flyer', { json: { data: [entry], totalRecords: 1 } });
+    api.respond(passportUrl, { json: { data: { ...passport, releases: rows } } });
+    await page.goto(collection ? '/kolekcja?r=2026' : exchangeUrl);
+    const tile = page.locator('app-flyer-tile');
+    const link = tile.locator('.film-link');
+    await expect(link).toHaveText(first.title);
+    expect(
+      await link.evaluate((el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))
+    ).toBeLessThanOrEqual(2);
+    await expect(tile.locator('time')).toHaveText(rows[0].date);
+    const more = tile.getByRole('button', { name: /Pokaż wszystkie filmy/ });
+    await expect(more).toHaveText('+1');
+    expect(api.calls(passportUrl)).toHaveLength(0);
+    await more.click();
+    const panel = page.getByRole('dialog', { name: 'Paszport ulotki' });
+    await expect(panel.locator('.film-link')).toHaveText([first.title, second.title]);
+    await panel.getByRole('button', { name: 'Zamknij paszport' }).click();
+    await expect(more).toBeFocused();
+    expect(api.calls(passportUrl)).toHaveLength(1);
+  });
+
   test(view + ' opens the passport on demand without moving the grid', async ({ api, page }) => {
     await page.setViewportSize({ width: 1100, height: 920 });
     const data = Array.from({ length: 9 }, (_, i): CollectionFlyerDto | ExchangeFlyerDto => {
       const row = { ...offer, _id: i ? String(i).repeat(24) : flyer._id };
       if (!collection) return row;
       const { releases, ...item } = row;
-      return { ...item, film: releases[0].film, filterName: film.title, sortName: film.title + i };
+      return { ...item, film: releases[0].film, filmCount: 1, filterName: film.title, sortName: film.title + i };
     });
     api.respond(passportUrl, { json: { data: details } });
     const endpoint = collection ? 'GET /flyer/collection' : 'GET /user-flyer';
@@ -112,7 +151,7 @@ test('medium flyers align dates below titles and keep the owner count between st
       const center = bounds.left + bounds.width / 2;
       return {
         top: date.top,
-        betweenTitleAndScans: box('.title').bottom <= date.top && date.bottom <= scans.top,
+        betweenTitleAndScans: box('app-flyer-title').bottom <= date.top && date.bottom <= scans.top,
         dateOffset: date.left + date.width / 2 - center,
         ownersOffset: owners.left + owners.width / 2 - center,
         ordered: status.right <= owners.left && owners.right <= info.left && info.right <= bounds.right,
@@ -172,7 +211,7 @@ test('missing mini scans retry once per side with the thumbnail or the only imag
   }
 });
 
-test('exchange keeps all film links, saves a status and updates the member count', async ({ page, api }) => {
+test('exchange counts a repeated film once, saves a status and updates the member count', async ({ page, api }) => {
   const payload = { flyer: flyer._id, status: UserFlyerStatus.TRADE };
   api.respond('POST /user-flyer', {
     status: 201,
@@ -183,7 +222,8 @@ test('exchange keeps all film links, saves a status and updates the member count
   });
   await page.goto(exchangeUrl);
   const tile = page.locator('app-flyer-tile');
-  await expect(tile.locator('.film-link')).toHaveCount(2);
+  await expect(tile.locator('.film-link')).toHaveCount(1);
+  await expect(tile.getByRole('button', { name: /Pokaż wszystkie filmy/ })).toHaveCount(0);
   await tile.getByRole('button', { name: 'Zmień status ulotki' }).click();
   const draft = page.locator('.p-popover form');
   await draft.locator('.p-togglebutton').nth(UserFlyerStatus.TRADE).click();

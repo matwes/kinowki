@@ -1,0 +1,27 @@
+:host
+  display: flex
+  gap: .375rem
+  min-width: 0
+
+input
+  min-width: 0
+  flex: 1
+
+button
+  display: flex
+  align-items: center
+  justify-content: center
+  gap: .4rem
+  min-width: 2.5rem
+  padding: 0 .625rem
+  font: inherit
+  font-size: .875rem
+  font-variant-numeric: tabular-nums
+  border: none
+  border-radius: var(--p-border-radius-md)
+  background: color-mix(in srgb, currentColor 10%, transparent)
+  color: var(--p-primary-color)
+  cursor: pointer
+
+  &:hover, &:focus-visible
+    background: color-mix(in srgb, currentColor 18%, transparent)

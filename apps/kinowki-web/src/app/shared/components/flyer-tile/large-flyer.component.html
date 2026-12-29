@@ -1,31 +1,29 @@
 @let item = flyer();
+@let release = summary().primary;
 <header>
-  @for (release of item.releases; track release._id) {
-    <div>
-      @if (release.film) {
-        <a class="film-link" [routerLink]="['/film', release.film._id]">{{ release.film.title }}</a>
-      } @else {
-        Brak filmu
+  <app-flyer-title
+    [film]="release?.film ?? null"
+    [filmCount]="summary().filmCount"
+    [fallback]="release ? undefined : item.filterName"
+    [expanded]="passport.popover.visible()"
+    (showMore)="passport.toggle($event)" />
+  @if (release) {
+    <div class="release">
+      @if (release.date) {
+        <time>
+          <i class="pi pi-calendar" aria-hidden="true"></i>
+          {{ release.date | releaseDate: 'short' }}
+        </time>
       }
-      <div class="release">
-        @if (release.date) {
-          <time>
-            <i class="pi pi-calendar" aria-hidden="true"></i>
-            {{ release.date | releaseDate: 'short' }}
-          </time>
-        }
-        @if (release.distributors.length) {
-          <app-distributor-links [compact]="true" [distributors]="release.distributors" />
-        }
-        @if (release.note) {
-          <i> ({{ release.note }})</i>
-        } @else if (release.releaseType === 6) {
-          <i> (wycofana)</i>
-        }
-      </div>
+      @if (release.distributors.length) {
+        <app-distributor-links [compact]="true" [distributors]="release.distributors" />
+      }
+      @if (release.note) {
+        <i> ({{ release.note }})</i>
+      } @else if (release.releaseType === 6) {
+        <i> (wycofana)</i>
+      }
     </div>
-  } @empty {
-    {{ item.filterName || 'Brak filmu' }}
   }
 </header>
 <div class="scans">

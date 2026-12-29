@@ -1,3 +1,4 @@
+@use '../../shared/list/date-picker'
 @use '../../shared/components/film-summary/layout'
 
 @include layout.rows
@@ -19,21 +20,7 @@ h1
   font-size: 1.5rem
 
 :host ::ng-deep .month-picker
-  .p-select
-    border: none
-    box-shadow: none
-    background: transparent
-
-    &:hover
-      background: var(--p-surface-800)
-
-  .p-select-label
-    padding: .325rem 0 .325rem .5rem
-    font-size: inherit
-    font-weight: 700
-
-  .p-select-dropdown
-    width: 1.75rem
+  @include date-picker.controls
 
 .stats
   color: var(--p-text-muted-color)

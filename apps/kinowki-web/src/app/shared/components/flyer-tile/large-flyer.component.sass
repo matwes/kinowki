@@ -2,7 +2,7 @@
 
 :host
   @include status.tile
-  // Align scans and controls within each row even with multiple releases or long notes.
+  // Align scans and controls within each row even with long titles or notes.
   display: grid
   grid-row: span 4
   grid-template-rows: subgrid
@@ -15,12 +15,10 @@
 header
   display: grid
   align-content: center
-  gap: 6px
+  grid-template-columns: minmax(0, 1fr)
   padding: 12px 6px 10px
-  font-weight: 600
   font-size: 14px
   line-height: 18px
-  text-wrap: balance
 
 .release
   display: flex

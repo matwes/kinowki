@@ -17,7 +17,7 @@
       @if (flyersPage.state().error; as error) {
         <app-list-error [message]="error" (retry)="flyersPage.reload()" />
       } @else if (!flyersPage.state().loading) {
-        Nie znaleziono pasujących ulotek
+        <app-empty-flyers [filtered]="filtered()" (resetFilters)="reset()" />
       }
     </ng-template>
     <ng-template #header>
@@ -27,22 +27,31 @@
       @if (sizes.error()) {
         <app-list-error message="Nie udało się pobrać rozmiarów ulotek." (retry)="sizes.load()" />
       }
+      @let state = flyersPage.state();
       <div class="filter-bar">
-        <div class="filter-item">
-          <input
-            pInputText
-            class="w-11rem"
-            type="text"
-            placeholder="Tytuł filmu"
-            maxlength="250"
-            #search
-            [value]="route.query().filterName ?? ''"
-            (input)="route.search({ filterName: search.value })" />
-        </div>
-        <div class="filter-item">
+        <h1>Ulotki</h1>
+        <app-flyer-search
+          [value]="route.query().filterName ?? ''"
+          [filtered]="filtered()"
+          [count]="state.loading || state.error ? null : state.totalRecords"
+          (valueChange)="route.search({ filterName: $event })"
+          (resetFilters)="reset()" />
+        <button
+          type="button"
+          class="toggle"
+          [class.active]="filterCount()"
+          [attr.aria-expanded]="expanded()"
+          aria-controls="flyer-filters"
+          (click)="expanded.set(!expanded())">
+          <i class="pi pi-filter" aria-hidden="true"></i>
+          Filtry
+          @if (filterCount()) {
+            <b>{{ filterCount() }}</b>
+          }
+          <i class="pi" [class]="expanded() ? 'pi-angle-up' : 'pi-angle-down'" aria-hidden="true"></i>
+        </button>
+        <div id="flyer-filters" [class.expanded]="expanded()">
           <p-select
-            styleClass="w-11rem"
-            class="size-filter"
             [appOptimusField]="filters.flyerSize"
             [options]="flyerSizes()"
             [group]="true"
@@ -50,71 +59,58 @@
             filterBy="label"
             optionLabel="label"
             optionValue="value"
+            ariaLabel="Rozmiar"
             placeholder="Rozmiar"
+            dropdownIcon="pi pi-arrow-up-right-and-arrow-down-left-from-center"
             [showClear]="true"
+            appendTo="body"
             scrollHeight="30rem"
             (onChange)="route.filter({ flyerSize: $event.value })">
             <ng-template #selectedItem let-item>
               <span class="text-sm" [title]="item.label">{{ item.label }}</span>
             </ng-template>
-            <ng-template #dropdownicon>
-              <i class="pi pi-arrow-up-right-and-arrow-down-left-from-center"></i>
-            </ng-template>
           </p-select>
-        </div>
-        <div class="filter-item">
           <p-select
-            styleClass="w-11rem"
             [appOptimusField]="filters.flyerType"
             [options]="flyerTypes"
+            ariaLabel="Typ"
             placeholder="Typ"
+            dropdownIcon="pi pi-objects-column"
             [showClear]="true"
+            appendTo="body"
             scrollHeight="30rem"
-            (onChange)="route.filter({ flyerType: $event.value })">
-            <ng-template #dropdownicon><i class="pi pi-objects-column"></i></ng-template
-          ></p-select>
-        </div>
-        <div class="filter-item">
+            (onChange)="route.filter({ flyerType: $event.value })" />
           <p-select
-            styleClass="w-11rem"
             [appOptimusField]="filters.flyerKind"
             [options]="flyerKinds"
+            ariaLabel="Obieg"
             placeholder="Obieg"
+            dropdownIcon="pi pi-map-marker"
             [showClear]="true"
+            appendTo="body"
             scrollHeight="30rem"
-            (onChange)="route.filter({ flyerKind: $event.value })">
-            <ng-template #dropdownicon>
-              <i class="pi pi-map-marker"></i>
-            </ng-template>
-          </p-select>
-        </div>
-        <div class="filter-item">
+            (onChange)="route.filter({ flyerKind: $event.value })" />
           <p-select
-            styleClass="w-11rem"
             [appOptimusField]="filters.flyerTags"
             [options]="tagOptions()"
             optionValue="_id"
             optionLabel="name"
+            ariaLabel="Tag"
             placeholder="Tag"
+            dropdownIcon="pi pi-tag"
             [showClear]="true"
+            appendTo="body"
             scrollHeight="30rem"
-            (onChange)="route.filter({ flyerTags: $event.value })">
-            <ng-template #dropdownicon>
-              <i class="pi pi-tag"></i>
-            </ng-template>
-          </p-select>
+            (onChange)="route.filter({ flyerTags: $event.value })" />
         </div>
-        <div class="filter-item">
-          <p-select
-            styleClass="w-11rem"
-            [appOptimusField]="filters.sort"
-            [options]="sorts"
-            (onChange)="route.filter({ sort: $event.value })">
-            <ng-template #dropdownicon>
-              <i class="pi pi-sort-alt"></i>
-            </ng-template>
-          </p-select>
-        </div>
+        <p-select
+          class="sort"
+          ariaLabel="Sortowanie"
+          dropdownIcon="pi pi-sort-alt"
+          [appOptimusField]="filters.sort"
+          [options]="sorts"
+          appendTo="body"
+          (onChange)="route.filter({ sort: $event.value })" />
         <p-button
           *appVisibleTo="'admin'"
           class="add-flyer"

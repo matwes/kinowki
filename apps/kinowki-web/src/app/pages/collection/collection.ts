@@ -17,7 +17,7 @@ export const categories = [
   { key: 'have', label: 'Posiadam', icon: 'pi-check' },
   { key: 'trade', label: 'Na wymianę', icon: 'pi-arrow-right-arrow-left' },
   { key: 'want', label: 'Szukam', icon: 'pi-search' },
-  { key: 'unwanted', label: 'Nie interesują mnie', icon: 'pi-ban' },
+  { key: 'unwanted', label: 'Nie interesuje mnie', icon: 'pi-ban' },
   { key: 'unmarked', label: 'Nieoznaczone', icon: 'pi-question' },
 ] as const;
 

@@ -1,7 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
 import {
+  summarizeFlyerReleases,
   type CollectionFlyerDto,
   type ExchangeFlyerDto,
   type MediumFlyerDto,
@@ -11,10 +11,11 @@ import {
 
 import { VisibleToDirective } from '../../directives/visible-to.directive';
 import { ReleaseDatePipe } from '../../pipes/release-date';
+import { FlyerPassportComponent } from '../flyer-passport';
 import { FlyerScansComponent } from '../flyer-scans/flyer-scans.component';
 import { FlyerUsersPopoverComponent } from '../flyer-users-popover';
 import { type FlyerStatusSubmission, UserFlyerStatusButtonComponent } from '../user-flyer-status-button';
-import { FlyerPassportComponent } from '../flyer-passport';
+import { FlyerTitleComponent } from './flyer-title.component';
 
 export type TileSize = 'small' | 'medium';
 
@@ -30,9 +31,9 @@ export type TileSize = 'small' | 'medium';
   imports: [
     FlyerPassportComponent,
     FlyerScansComponent,
+    FlyerTitleComponent,
     FlyerUsersPopoverComponent,
     ReleaseDatePipe,
-    RouterLink,
     UserFlyerStatusButtonComponent,
     VisibleToDirective,
   ],
@@ -43,23 +44,23 @@ export class FlyerTileComponent {
   readonly submission = input<FlyerStatusSubmission>();
   readonly statusChanged = output<SavedFlyerStatusDto>();
 
-  readonly films = computed(() => {
+  readonly summary = computed(() => {
     const item = this.flyer();
-    if ('film' in item) return [item.film];
-    return 'releases' in item ? item.releases.map((release) => release.film) : [];
+    if ('film' in item) {
+      return {
+        film: item.film,
+        filmCount: item.filmCount,
+        date: item.sortDate,
+        fallback: 'sortName' in item ? item.sortName : undefined,
+      };
+    }
+    if ('releases' in item) {
+      const { primary, filmCount } = summarizeFlyerReleases(item.releases);
+      return { film: primary?.film ?? null, filmCount, date: primary?.date ?? item.sortDate };
+    }
+    return { film: null, filmCount: 0, date: null };
   });
-  readonly fallback = computed(() => {
-    const item = this.flyer();
-    return 'sortName' in item ? item.sortName : 'Brak filmu';
-  });
-  readonly title = computed(() => {
-    if (this.size() === 'small') return 'Ulotka';
-    const titles = this.films().map((film) => film?.title ?? this.fallback());
-    return titles.join(' • ') || this.fallback();
-  });
-  readonly date = computed(() => {
-    const item = this.flyer();
-    if (!('sortDate' in item)) return null;
-    return 'releases' in item ? (item.releases[0]?.date ?? item.sortDate) : item.sortDate;
-  });
+  readonly title = computed(() =>
+    this.size() === 'small' ? 'Ulotka' : (this.summary().film?.title ?? this.summary().fallback ?? 'Brak filmu')
+  );
 }

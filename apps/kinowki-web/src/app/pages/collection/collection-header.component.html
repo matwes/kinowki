@@ -2,31 +2,30 @@
 @let year = query().year;
 <div class="summary">
   <div class="year">
-    <button
-      type="button"
-      aria-label="Poprzedni rok"
+    <p-button
+      icon="pi pi-angle-left"
+      ariaLabel="Poprzedni rok"
+      [text]="true"
+      severity="secondary"
       [disabled]="year === years.at(-1)"
-      (click)="changeQuery.emit({ year: year - 1 })">
-      <i class="pi pi-angle-left"></i>
-    </button>
+      (onClick)="changeQuery.emit({ year: year - 1 })" />
     <h1 class="m-0">
       <p-select
         id="collection-year"
         ariaLabel="Rok kolekcji"
-        class="border-none shadow-none"
         [options]="years"
         [appOptimusField]="controls.year"
         (onChange)="changeQuery.emit({ year: $event.value })"
         scrollHeight="30rem"
         appendTo="body" />
     </h1>
-    <button
-      type="button"
-      aria-label="Następny rok"
+    <p-button
+      icon="pi pi-angle-right"
+      ariaLabel="Następny rok"
+      [text]="true"
+      severity="secondary"
       [disabled]="year === years[0]"
-      (click)="changeQuery.emit({ year: year + 1 })">
-      <i class="pi pi-angle-right"></i>
-    </button>
+      (onClick)="changeQuery.emit({ year: year + 1 })" />
   </div>
   <div class="categories">
     @for (category of categories; track category.key) {
@@ -54,22 +53,12 @@
   </div>
 </div>
 <div class="toolbar">
-  <div class="search">
-    <input
-      pInputText
-      type="search"
-      #searchBox
-      aria-label="Szukaj po tytule"
-      placeholder="Szukaj po tytule"
-      maxlength="250"
-      [value]="query().title"
-      (input)="titleChanged.emit(searchBox.value)" />
-    @if (filtered()) {
-      <button type="button" title="Wyczyść filtry" aria-label="Wyczyść filtry" (click)="resetFilters.emit()">
-        {{ count() }} <i class="pi pi-filter-slash"></i>
-      </button>
-    }
-  </div>
+  <app-flyer-search
+    [value]="query().title"
+    [filtered]="filtered()"
+    [count]="busy() ? null : count()"
+    (valueChange)="titleChanged.emit($event)"
+    (resetFilters)="resetFilters.emit()" />
   <p-select
     id="collection-month"
     ariaLabel="Miesiąc premiery"
@@ -80,6 +69,7 @@
     appendTo="body" />
   <p-select
     id="collection-sort"
+    dropdownIcon="pi pi-sort-alt"
     ariaLabel="Sortowanie"
     [options]="sorts"
     [appOptimusField]="controls.sort"
@@ -94,7 +84,7 @@
     (click)="filter('available')">
     Mogę zdobyć <b>{{ busy() ? '–' : totals.available }}</b>
   </button>
-  <div class="view">
+  <div class="view" role="group" aria-label="Rozmiar kafelków">
     <button
       type="button"
       title="Średnie ulotki"

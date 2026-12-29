@@ -1,4 +1,4 @@
-import { Component, computed, debounced, input, signal } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
 
 import type { ImageDto } from '@kinowki/shared';
 import { flyerImage } from '../../../shared/utils/flyer-image';
@@ -20,10 +20,15 @@ function file(name: string, url: string) {
           (load)="scan.status.set('OK')"
           (error)="scan.status.set('Niedostępny')" />
       } @empty {
-        <span>{{ image().original === 'blank' ? 'Pusta strona' : 'Brak ścieżki' }}</span>
+        @if (image(); as item) {
+          <span>{{ item.original === 'blank' ? 'Pusta strona' : 'Brak ścieżki' }}</span>
+        } @else {
+          <i class="pi pi-image" aria-hidden="true"></i>
+        }
       }
     </div>
     <div class="checks" aria-live="polite">
+      <ng-content />
       @for (scan of files(); track scan) {
         <span [class.missing]="scan.status() === 'Niedostępny'" [title]="scan.status()">
           <i class="pi" aria-hidden="true" [class]="icons[scan.status()]"></i>
@@ -35,12 +40,10 @@ function file(name: string, url: string) {
 })
 export class ScanPreviewComponent {
   readonly icons = { OK: 'pi-check', Niedostępny: 'pi-exclamation-triangle', Sprawdzanie: 'pi-clock' };
-  readonly image = input.required<ImageDto>();
-  private readonly draft = debounced(this.image, 350);
+  readonly image = input.required<ImageDto | null>();
   readonly files = computed(() => {
-    const image = this.draft.value();
-    if (!image) return [];
-    const scan = flyerImage(image, 'small');
+    const image = this.image();
+    const scan = image && flyerImage(image, 'small');
     if (!scan) return [];
     const files = [file('Oryginał', scan.original)];
     if (scan.hasThumbnail) files.push(file('Thumbnail', scan.fallback ?? scan.src));

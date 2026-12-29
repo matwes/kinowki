@@ -13,6 +13,7 @@ function flyer(title: string, date: string, status?: UserFlyerStatus): Collectio
     _id: title,
     sortDate: date,
     film: { _id: title, title },
+    filmCount: 2,
     sortName: title,
     filterName: title + ';Drugi tytuł',
     images: [],

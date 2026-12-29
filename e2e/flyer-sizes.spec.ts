@@ -24,6 +24,7 @@ test('ObjectId size links and grouped filters round-trip through the URL and the
   api.role = null;
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/ulotki?rozmiar=' + sizeIds.a5);
+  await page.getByRole('button', { name: /Filtry 1/ }).click();
   const filter = page.locator(sizeFilter);
   const requestedSize = () => {
     const request = api.calls('GET /flyer').at(-1);

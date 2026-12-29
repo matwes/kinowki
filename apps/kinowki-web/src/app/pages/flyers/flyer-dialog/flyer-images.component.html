@@ -1,4 +1,4 @@
-<div class="field col-12 flex align-items-center gap-2">
+<div class="field col-12 flex flex-wrap align-items-center gap-2">
   <h4>Skany</h4>
   <p-button
     type="button"
@@ -9,11 +9,47 @@
     rounded
     variant="outlined"
     (onClick)="addImage()" />
+  @if (scanName(); as name) {
+    <div class="scan-name">
+      <p-iftalabel class="flex-1 min-w-0">
+        <input
+          pInputText
+          fluid
+          readonly
+          #filename
+          id="scan-name"
+          [value]="name"
+          [title]="name"
+          (click)="filename.select()" />
+        <label for="scan-name">Nazwa skanu</label>
+      </p-iftalabel>
+      <p-button
+        type="button"
+        ariaLabel="Kopiuj nazwę skanu"
+        title="Kopiuj nazwę skanu"
+        icon="pi pi-copy"
+        severity="secondary"
+        [text]="true"
+        (onClick)="copyName(filename)" />
+    </div>
+  }
 </div>
 @for (image of images; track image) {
   <div class="field col-12">
     <div class="scan">
-      <app-scan-preview [image]="image().value()" />
+      @let draft = image().value();
+      @let preview = canPreview(draft) ? draft : null;
+      <app-scan-preview [image]="preview">
+        @if (!preview) {
+          <p-button
+            type="button"
+            label="Sprawdź"
+            size="small"
+            severity="secondary"
+            [ariaLabel]="'Sprawdź skan ' + ($index + 1)"
+            (onClick)="check(draft)" />
+        }
+      </app-scan-preview>
       <div class="paths">
         <p-iftalabel>
           <input pInputText fluid id="image-original-{{ $index }}" [formField]="image.original" />

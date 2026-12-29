@@ -11,16 +11,20 @@ function normalizeTitle(title: string): string {
     .join('-');
 }
 
+export function flyerScanName(releases: ReleaseOptionDto[], side = 1) {
+  const titles = releases.map((release) => normalizeTitle(release.film.title)).join('-');
+  return `${titles}-Ulotka-${side}`;
+}
+
 export function flyerImages(releases: ReleaseOptionDto[]) {
-  let link = '';
+  let directory = '';
   if (releases.length) {
     const oldest = releases.reduce((a, b) => (a.date < b.date ? a : b));
     const [year, month] = oldest.date.split('-');
-    const titles = releases.map((release) => normalizeTitle(release.film.title)).join('-');
-    link = `/${year}/${month}/${titles}`;
+    directory = `/${year}/${month}/`;
   }
-  return [1, 2].map((side) => ({
-    original: `${link}-Ulotka-${side}.jpg`,
-    thumbnail: `${link}-Ulotka-${side}th.jpg`,
-  }));
+  return [1, 2].map((side) => {
+    const path = directory + flyerScanName(releases, side);
+    return { original: path + '.jpg', thumbnail: path + 'th.jpg' };
+  });
 }

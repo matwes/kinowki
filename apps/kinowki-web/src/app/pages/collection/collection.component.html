@@ -28,10 +28,7 @@
       }
     </div>
   } @else if (stats().all) {
-    <div class="empty" role="status">
-      Brak ulotek spełniających kryteria.
-      <button type="button" (click)="reset()">Wyczyść filtry</button>
-    </div>
+    <app-empty-flyers [filtered]="true" (resetFilters)="reset()" />
   } @else {
     <div class="empty" role="status">Brak ulotek z roku {{ route.query().year }}.</div>
   }

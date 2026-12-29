@@ -21,7 +21,7 @@ export const statusOptions = [
     icon: OpenngIcons.BAN,
     value: UserFlyerStatus.UNWANTED,
     key: 'status-unwanted',
-    tooltip: 'Nie jestem zainteresowany',
+    tooltip: 'Nie interesuje mnie',
   },
 ];
 

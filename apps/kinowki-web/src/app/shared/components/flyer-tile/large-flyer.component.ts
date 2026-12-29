@@ -1,7 +1,6 @@
-import { Component, input, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, input, output } from '@angular/core';
 
-import type { LargeFlyerDto, SavedFlyerStatusDto } from '@kinowki/shared';
+import { summarizeFlyerReleases, type LargeFlyerDto, type SavedFlyerStatusDto } from '@kinowki/shared';
 import { VisibleToDirective } from '../../directives/visible-to.directive';
 import { ReleaseDatePipe } from '../../pipes/release-date';
 import { DistributorLinksComponent } from '../distributor-links.component';
@@ -9,6 +8,7 @@ import { FlyerMetadataComponent, FlyerPassportComponent } from '../flyer-passpor
 import { FlyerScansComponent } from '../flyer-scans/flyer-scans.component';
 import { FlyerUsersPopoverComponent } from '../flyer-users-popover';
 import { UserFlyerStatusButtonComponent } from '../user-flyer-status-button';
+import { FlyerTitleComponent } from './flyer-title.component';
 
 @Component({
   selector: 'app-large-flyer',
@@ -20,15 +20,16 @@ import { UserFlyerStatusButtonComponent } from '../user-flyer-status-button';
     FlyerMetadataComponent,
     FlyerPassportComponent,
     FlyerScansComponent,
+    FlyerTitleComponent,
     FlyerUsersPopoverComponent,
     ReleaseDatePipe,
-    RouterLink,
     UserFlyerStatusButtonComponent,
     VisibleToDirective,
   ],
 })
 export class LargeFlyerComponent {
   readonly flyer = input.required<LargeFlyerDto>();
+  readonly summary = computed(() => summarizeFlyerReleases(this.flyer().releases));
   readonly editDisabled = input(false);
 
   readonly duplicate = output<void>();

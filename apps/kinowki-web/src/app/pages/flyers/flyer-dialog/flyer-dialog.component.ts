@@ -65,6 +65,10 @@ export class FlyerDialogComponent {
   private readonly source = this.dialog.data.item;
   private readonly item = this.dialog.data.duplicate ? undefined : this.source;
   readonly initial = this.source?.releases ?? [];
+  readonly initialImages = (this.item?.images ?? []).map(({ original, thumbnail }) => ({
+    original,
+    thumbnail: thumbnail ?? '',
+  }));
   readonly options = {
     flyerKinds,
     flyerSizes: this.sizes.options,
@@ -86,7 +90,7 @@ export class FlyerDialogComponent {
     orientation: this.source ? (this.source.orientation ?? null) : FlyerOrientation.PORTRAIT,
     tags: this.source?.tags.map((tag) => tag._id) ?? [],
     note: this.item?.note ?? '',
-    images: (this.item?.images ?? []).map(({ original, thumbnail }) => ({ original, thumbnail: thumbnail ?? '' })),
+    images: this.initialImages,
   });
   readonly form = form(
     this.value,

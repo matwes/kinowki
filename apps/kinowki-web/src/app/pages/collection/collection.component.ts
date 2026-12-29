@@ -5,7 +5,13 @@ import { FlyerApiService } from '../../core/api';
 import { SessionService } from '../../core/auth/session.service';
 import { FlyerTileComponent, type TileSize } from '../../shared/components/flyer-tile/flyer-tile.component';
 import { flyerStatusSubmissions } from '../../shared/components/user-flyer-status-button';
-import { ListErrorComponent, listState, queryRoute, ScrollHeaderDirective } from '../../shared/list';
+import {
+  EmptyFlyersComponent,
+  ListErrorComponent,
+  listState,
+  queryRoute,
+  ScrollHeaderDirective,
+} from '../../shared/list';
 import { readPreference, savePreference } from '../../shared/utils/preferences';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
 import { FlyerDialogService } from '../flyers/flyer-dialog';
@@ -24,7 +30,13 @@ import { CollectionHeaderComponent } from './collection-header.component';
   selector: 'app-collection',
   templateUrl: './collection.component.html',
   styleUrl: './collection.component.sass',
-  imports: [ScrollHeaderDirective, FlyerTileComponent, CollectionHeaderComponent, ListErrorComponent],
+  imports: [
+    ScrollHeaderDirective,
+    FlyerTileComponent,
+    CollectionHeaderComponent,
+    EmptyFlyersComponent,
+    ListErrorComponent,
+  ],
 })
 export class CollectionComponent {
   private readonly api = inject(FlyerApiService);

@@ -196,7 +196,7 @@ integration('Film catalogue (MongoDB)', () => {
       }
     });
 
-    it('counts blank sides as recorded and requires only one side for stickers', async () => {
+    it('counts blank sides as recorded and requires only one side for stickers and tattoos', async () => {
       const rows = db.collection('flyers');
       const front = { original: 'front.jpg', thumbnail: 'frontth.jpg' };
       const blank = { original: 'blank' };
@@ -209,12 +209,15 @@ integration('Film catalogue (MongoDB)', () => {
         { ...base, _id: id(914), type: 1, images: [front, { original: 'back.jpg' }] },
         { ...base, _id: id(915), type: 1, images: [front, blank] },
         { ...base, _id: id(916), type: 1, images: [blank, front] },
+        { ...base, _id: id(917), type: 9, images: [] },
+        { ...base, _id: id(918), type: 9, images: [front] },
+        { ...base, _id: id(919), type: 8, images: [front] }, // Lesson plans still require both sides.
       ];
       try {
         await rows.insertMany(samples);
-        const page = await audit('scans&rows=3');
-        expect(page.totalRecords).toBe(flyers.length + 3);
-        expect(page.data.map((item) => item._id)).toEqual([910, 911, 913].map((n) => String(id(n))));
+        const page = await audit('scans&rows=5');
+        expect(page.totalRecords).toBe(flyers.length + 5);
+        expect(page.data.map((item) => item._id)).toEqual([910, 911, 913, 917, 919].map((n) => String(id(n))));
       } finally {
         await rows.deleteMany({ _id: { $in: samples.map((sample) => sample._id) } });
       }
@@ -815,6 +818,7 @@ integration('Film catalogue (MongoDB)', () => {
         orientation: shared.orientation,
         images: shared.images,
         film: { _id: String(id(801)), title: 'Łódź' },
+        filmCount: 3,
         have: [],
         trade: [String(me)],
         want: [String(other)],
@@ -848,6 +852,6 @@ integration('Film catalogue (MongoDB)', () => {
     const end = await page(collectionPageSize);
     expect(reads).toBe(1);
     expect(end.totalRecords).toBe(batch.length);
-    expect(end.data).toMatchObject([{ _id: String(batch[collectionPageSize]._id), film: null }]);
+    expect(end.data).toMatchObject([{ _id: String(batch[collectionPageSize]._id), film: null, filmCount: 0 }]);
   });
 });

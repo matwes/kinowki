@@ -22,6 +22,7 @@ function album(count: number): CollectionFlyerDto[] {
     return {
       _id: id,
       film: { _id: id, title },
+      filmCount: 1,
       filterName: title,
       sortName: title,
       sortDate: '2025-0' + ((i % 5) + 1) + '-01',
@@ -146,7 +147,7 @@ test('the collection restores local filters and fetches new data only when the y
   await expect(stat(page, 'have')).toContainText('2');
   await expect(stat(page, 'trade')).toContainText('1');
   await expect(page.locator('.completion')).toContainText('40%');
-  const search = page.getByPlaceholder('Szukaj po tytule');
+  const search = page.getByPlaceholder('Szukaj wg tytułu...');
   await expect(search).toHaveValue('Kino');
   await stat(page, 'all').click();
   await expect(page).not.toHaveURL(/status=/);
@@ -428,3 +429,17 @@ for (const count of [350, 500]) {
     });
   }
 }
+
+test('clearing an empty collection search preserves year, density and sort', async ({ api, page }) => {
+  const data = album(5);
+  api.respond(endpoint, { json: { data, totalRecords: data.length } });
+  await page.goto('/kolekcja?r=2025&status=want&m=4&tytul=Brak&sort=newest');
+  await page.getByRole('button', { name: 'Małe ulotki' }).click();
+  const empty = page.locator('app-empty-flyers');
+  await expect(empty).toContainText('Nie znaleziono pasujących ulotek');
+  await empty.getByRole('button', { name: 'Wyczyść filtry' }).click();
+  await expect(page.locator('.collection-grid.small .slot')).toHaveCount(5);
+  await expect(page.getByRole('searchbox')).toHaveValue('');
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ r: '2025', sort: 'newest' });
+  expect(api.calls(endpoint)).toHaveLength(1);
+});

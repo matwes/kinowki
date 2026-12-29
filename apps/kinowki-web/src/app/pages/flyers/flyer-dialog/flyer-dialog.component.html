@@ -116,7 +116,7 @@
         variant="outlined"
         (onClick)="addSeparator()" />
     </div>
-    <app-flyer-images [formField]="form.images" [releases]="releases.selected()" />
+    <app-flyer-images [formField]="form.images" [initial]="initialImages" [releases]="releases.selected()" />
   </div>
   <app-catalog-dialog-actions [dialog]="dialog" />
 </form>

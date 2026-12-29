@@ -1,3 +1,4 @@
+import { summarizeFlyerReleases } from '@kinowki/shared';
 import type {
   CollectionFlyerDto,
   ExchangeFlyerDto,
@@ -141,21 +142,20 @@ export function toCollectionPage(page: CollectionPageRow): PageDto<CollectionFly
   const films = byId(page.films);
   const statuses = byId(page.statuses);
   const data = page.data.map((row) => {
-    // Break ties here so MongoDB can use the existing binary sortDate index.
     const candidates = (row.releases ?? []).flatMap((id) => {
       const release = releases.get(String(id));
-      return release?.date === row.sortDate ? (films.get(String(release.film)) ?? []) : [];
+      const film = release && films.get(String(release.film));
+      return release && film ? [{ date: release.date, film: withStringId(film) }] : [];
     });
-    const [film] = candidates.sort(
-      (a, b) => a.title.localeCompare(b.title, 'pl') || String(a._id).localeCompare(String(b._id))
-    );
+    const { primary, filmCount } = summarizeFlyerReleases(candidates);
     const owners = statuses.get(String(row._id)) ?? { have: [], trade: [], want: [] };
     return {
       ...toSmallFlyer({ ...row, ...owners }),
       sortDate: row.sortDate,
       sortName: row.sortName,
       filterName: row.filterName,
-      film: film ? withStringId(film) : null,
+      film: primary?.film ?? null,
+      filmCount,
     };
   });
   return { data, totalRecords: page.totalRecords };

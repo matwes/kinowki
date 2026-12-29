@@ -225,7 +225,7 @@ async function editFlyer(page: Page) {
 
 async function searchReleases(page: Page, title: string) {
   // Let the overlay finish opening before the dialog can redirect focus to the combobox.
-  const search = page.getByRole('searchbox');
+  const search = page.locator('.p-multiselect-header').getByRole('searchbox');
   await search.click();
   await expect(search).toBeFocused();
   await search.fill(title);
@@ -263,10 +263,14 @@ test('adding a flyer keeps selected releases and tags fully visible', async ({ p
   const search = await searchReleases(page, 'Nowy');
   await page.getByRole('option', { name: data[0].film.title }).click();
   await expect(chips).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByLabel('Nazwa skanu')).toHaveValue('Nowy-1-Ulotka-1');
   await page.getByRole('option', { name: data[1].film.title }).click();
   await search.press('Escape');
   await expect(search).toBeHidden();
 
+  await expect(dialog.getByLabel('Nazwa skanu')).toHaveValue(
+    'Nowy-1-Nowy-Film-Z-Bardzo-Dlugim-Tytulem-Ktory-Zawija-Sie-Na-Mniejszych-Ekranach-Ulotka-1'
+  );
   await dialog.locator('#tags').click();
   for (const tag of tagsList) await page.getByRole('option', { name: tag.name, exact: true }).click();
   await search.press('Escape');
@@ -282,7 +286,7 @@ test('adding a flyer keeps selected releases and tags fully visible', async ({ p
   api.respond('POST /flyer', { json: { data: { ...flyer, size: defaultId } } });
   await dialog.getByRole('button', { name: 'Zapisz' }).click();
   await expect(dialog).toBeHidden();
-  expect(api.calls('POST /flyer')[0].postDataJSON()).toMatchObject({ size: defaultId });
+  expect(api.calls('POST /flyer')[0].postDataJSON()).toMatchObject({ size: defaultId, images: [] });
 });
 
 test('large release searches keep previous selections and block oversized select-all', async ({ page, api }) => {
@@ -326,7 +330,8 @@ test('select all fills the remaining 98 places with two bounded requests', async
   await expect(chips.last()).toBeInViewport({ ratio: 1 });
   const label = await dialog.locator('label[for=releases]').boundingBox();
   const list = await dialog.locator('#releases .p-multiselect-label').boundingBox();
-  expect(list!.y).toBeGreaterThanOrEqual(label!.y + label!.height - 1);
+  if (!list || !label) throw new Error('Missing release selection or label');
+  expect(list.y).toBeGreaterThanOrEqual(label.y + label.height - 1);
   const key = 'PUT /flyer/' + flyer._id;
   api.respond(key, { json: { data: flyer } });
   await dialog.getByRole('button', { name: 'Zapisz' }).click();

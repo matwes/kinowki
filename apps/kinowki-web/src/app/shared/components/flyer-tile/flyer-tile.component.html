@@ -1,21 +1,14 @@
 @let item = flyer();
 @if (size() === 'medium') {
   <div class="details">
-    <div class="title" [title]="title()">
-      @for (film of films(); track $index) {
-        @if (film) {
-          <a class="film-link" [routerLink]="['/film', film._id]">{{ film.title }}</a>
-        } @else {
-          <span>{{ fallback() }}</span>
-        }
-        @if (!$last) {
-          <span> • </span>
-        }
-      } @empty {
-        {{ fallback() }}
-      }
-    </div>
-    @if (date() | releaseDate: 'short'; as releaseDate) {
+    @let details = summary();
+    <app-flyer-title
+      [film]="details.film"
+      [filmCount]="details.filmCount"
+      [fallback]="details.fallback"
+      [expanded]="passport.popover.visible()"
+      (showMore)="passport.toggle($event)" />
+    @if (details.date | releaseDate: 'short'; as releaseDate) {
       <time [attr.datetime]="releaseDate">{{ releaseDate }}</time>
     }
   </div>
@@ -43,6 +36,6 @@
     (click)="users.toggle($event)">
     <i class="pi pi-users" aria-hidden="true"></i><span>{{ item.have.length + item.trade.length }}</span>
   </button>
-  <app-flyer-passport [flyer]="item" />
+  <app-flyer-passport #passport [flyer]="item" />
 </div>
 <app-flyer-users-popover #users [flyer]="item" />

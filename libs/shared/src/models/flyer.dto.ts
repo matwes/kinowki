@@ -40,6 +40,7 @@ export interface StoredFlyerDto extends CreateFlyerDto, FlyerMetadata, CatalogRe
 export interface SmallFlyerDto extends Pick<StoredFlyerDto, '_id' | 'images' | 'orientation'>, FlyerStatusesDto {}
 
 export interface MediumFlyerDto extends SmallFlyerDto {
+  filmCount: number;
   film: Pick<FilmSummaryDto, '_id' | 'title'> | null;
   sortDate: string;
 }

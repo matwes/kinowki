@@ -1,11 +1,12 @@
 import { Component, computed, input, linkedSignal, model, output } from '@angular/core';
 import { form } from '@angular/forms/signals';
-import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { ButtonModule } from '@openng/optimus-ui/button';
 import { SelectModule } from '@openng/optimus-ui/select';
 
 import { months } from '@kinowki/shared';
 import type { TileSize } from '../../shared/components/flyer-tile/flyer-tile.component';
 import { OptimusFieldDirective } from '../../shared/directives/optimus-field.directive';
+import { FlyerSearchComponent } from '../../shared/list';
 import { years } from '../../shared/utils/calendar-years';
 import { categories, type CollectionQuery, type collectionStats, sorts } from './collection';
 
@@ -13,7 +14,7 @@ import { categories, type CollectionQuery, type collectionStats, sorts } from '.
   selector: 'app-collection-header',
   templateUrl: './collection-header.component.html',
   styleUrl: './collection-header.component.sass',
-  imports: [InputTextModule, OptimusFieldDirective, SelectModule],
+  imports: [ButtonModule, FlyerSearchComponent, OptimusFieldDirective, SelectModule],
 })
 export class CollectionHeaderComponent {
   readonly query = input.required<CollectionQuery>();

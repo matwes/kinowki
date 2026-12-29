@@ -106,8 +106,9 @@ form
   padding: 0 6px 0 15px
   border: 1px solid #ffffff47
 
-  &:focus-within
-    border-color: var(--accent)
+  &:has(input:focus)
+    outline: 2px solid var(--accent)
+    outline-offset: -1px
 
   button
     flex: none
@@ -127,7 +128,9 @@ input
   background: none
   padding: 0
   border: 0
-  outline: 0
+
+  &:focus-visible
+    outline: none
 
   &::placeholder
     color: #babac2

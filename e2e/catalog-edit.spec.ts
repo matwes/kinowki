@@ -162,7 +162,37 @@ test('duplicate creates a new flyer without scans, notes or revision', async ({ 
   expect(api.calls('PUT ' + flyerPath)).toHaveLength(0);
 });
 
-test('scan checks follow edited paths and reordering keeps the thumbnail paired', async ({ api, page }) => {
+test('preparing and copying a scan name does not request files until scans are added', async ({ api, page }) => {
+  const title = 'Żółć i Łódź';
+  const name = 'Zolc-I-Lodz-Ulotka-1';
+  const item = { ...flyer, images: [], releases: [{ ...flyer.releases[0], film: { ...film, title } }] };
+  api.respond('GET /flyer', { json: { data: [item], totalRecords: 1 } });
+  await page.context().grantPermissions(['clipboard-write']);
+  const paths: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.hostname === 'cdn.kinowki.pl' && url.pathname.includes('Ulotka-')) paths.push(url.pathname);
+  });
+  await page.goto('/ulotki');
+  await page.locator('app-large-flyer').hover();
+  await page.getByRole('button', { name: 'Edytuj ulotkę' }).click();
+  const dialog = page.locator('app-flyer-dialog');
+  await expect(dialog.getByLabel('Nazwa skanu')).toHaveValue(name);
+  await dialog.getByRole('button', { name: 'Kopiuj nazwę skanu' }).click();
+  await expect(page.getByText('Skopiowano nazwę skanu')).toBeVisible();
+  await expect(dialog.locator('app-scan-preview')).toHaveCount(0);
+  expect(paths).toEqual([]);
+
+  await dialog.getByRole('button', { name: 'Dodaj skany' }).click();
+  await expect(dialog.locator('#image-original-0')).toHaveValue('/2026/12/' + name + '.jpg');
+  await expect(dialog.locator('app-scan-preview .pi-check')).toHaveCount(6);
+  expect(paths).toContain('/2026/12/' + name + '.jpg');
+});
+
+test('scan checks wait for confirmation after editing and reordering keeps the thumbnail paired', async ({
+  api,
+  page,
+}) => {
   api.respond('GET /flyer', { json: { data: [source], totalRecords: 1 } });
   await page.route('https://cdn.kinowki.pl/first.mini.webp', (route) => route.fulfill({ status: 404 }));
   await page.goto('/ulotki');
@@ -172,14 +202,25 @@ test('scan checks follow edited paths and reordering keeps the thumbnail paired'
   const previews = dialog.locator('app-scan-preview');
   await expect(previews.first().locator('.missing')).toContainText('Mini');
   await expect(previews.last().locator('.checks > span')).toHaveCount(2);
-  await page.route('https://cdn.kinowki.pl/missing*.jpg', (route) => route.fulfill({ status: 404 }));
+  const requested: string[] = [];
+  await page.route('https://cdn.kinowki.pl/missing*', (route) => {
+    requested.push(new URL(route.request().url()).pathname);
+    return route.request().url().endsWith('.jpg') ? route.fulfill({ status: 404 }) : route.fallback();
+  });
   await dialog.locator('#image-original-1').fill('/missing.jpg');
   await dialog.locator('#image-thumbnail-1').fill('/missingth.jpg');
+  const check = dialog.getByRole('button', { name: 'Sprawdź skan 2' });
+  await expect(check).toBeVisible();
+  await expect(previews.last().locator('img')).toHaveCount(0);
+  expect(requested).toEqual([]);
+  await check.click();
   await expect(previews.last().locator('.missing')).toHaveCount(2);
+  expect(requested).toContain('/missing.jpg');
   await dialog.locator('#image-thumbnail-1').clear();
   await dialog.locator('#image-original-1').fill('blank');
   await expect(previews.last()).toContainText('Pusta strona');
   await dialog.locator('#image-original-1').fill('/new.png');
+  await check.click();
   await expect(previews.last().locator('img[src$="new.mini.webp"]')).toBeVisible();
   await dialog.getByRole('button', { name: 'Przesuń skan 2 w górę' }).click();
   await expect(dialog.locator('#image-original-0')).toHaveValue('/new.png');

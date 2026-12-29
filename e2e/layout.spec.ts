@@ -37,7 +37,7 @@ for (const width of [1920, 1024, 375]) {
     );
     await page.goto('/ulotki');
     const cards = page.locator('app-large-flyer');
-    const search = page.getByPlaceholder('Tytuł filmu');
+    const search = page.getByPlaceholder('Szukaj wg tytułu...');
     const positions = () =>
       page.locator('.filter-bar > *').evaluateAll((controls) =>
         controls.map((control) => {
@@ -66,7 +66,10 @@ test('calendar groups the month selector, weekly shortcuts and flyer filter', as
   await expect(page.locator('.releases-header')).toHaveScreenshot('calendar.png', { maxDiffPixelRatio: 0.005 });
 });
 
-test('mobile flyer list fits the viewport', async ({ page }) => {
+test('mobile flyer list fits the viewport', async ({ api, page }) => {
+  const second = { ...flyer.releases[1], film: { ...film, _id: '8'.repeat(24), title: 'Drugi film' } };
+  const item = { ...flyer, releases: [flyer.releases[0], second] };
+  api.respond('GET /flyer', { json: { data: [item], totalRecords: 1 } });
   await page.setViewportSize({ width: 375, height: 720 });
   await page.goto('/ulotki');
   const scans = page.locator('app-large-flyer app-flyer-scans');
@@ -154,8 +157,8 @@ test('large flyers align scans and actions across different releases and overflo
   await page.goto('/ulotki');
   const tiles = page.locator('app-large-flyer');
   await expect(tiles).toHaveCount(data.length);
-  await expect(tiles.first().getByRole('link', { name: 'Kino' })).toHaveCount(flyer.releases.length);
-  await expect(tiles.first().getByRole('link', { name: 'Dystrybucja' })).toHaveCount(flyer.releases.length);
+  await expect(tiles.first().getByRole('link', { name: 'Kino' })).toHaveCount(1);
+  await expect(tiles.first().getByRole('link', { name: 'Dystrybucja' })).toHaveCount(1);
   const more = tiles.nth(1).getByRole('button', { name: /Pokaż paszport/ });
   await expect(more).toHaveText('+2');
   await expect(tiles.nth(1).getByText(note)).toBeHidden();
@@ -184,6 +187,44 @@ test('large flyers align scans and actions across different releases and overflo
   await users.first().click();
   await expect(page.locator('.flyer-users')).toContainText('Olek');
   expect(api.calls('GET /flyer')).toHaveLength(1);
+});
+
+test('four films share one heading without shrinking either row of scans', async ({ api, page }) => {
+  await page.setViewportSize({ width: 1920, height: 900 });
+  const titles = ['Zakochany Paryż', 'Życie jest muzyką', 'Śniadanie na Plutonie', 'Uśpione dziecko'];
+  const premieres = titles.map((title, index) => ({
+    ...flyer.releases[0],
+    _id: String(index + 1).repeat(24),
+    date: '2006-0' + (9 - index) + '-01',
+    film: { ...film, _id: String(index + 1).repeat(24), title },
+  }));
+  const data = Array.from({ length: 10 }, (_, index) => ({
+    ...flyer,
+    _id: String(index).repeat(24),
+    releases: premieres.slice(-1),
+  }));
+  const multiple = data.map((item, index) => (index === 6 ? { ...item, releases: premieres } : item));
+  api.respond('GET /flyer', { json: { data, totalRecords: 10 } }, { json: { data: multiple, totalRecords: 10 } });
+  await page.goto('/ulotki');
+  const cards = page.locator('app-large-flyer');
+  const scans = cards.locator('app-flyer-scans');
+  const heights = () => scans.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().height));
+  await expect(scans).toHaveCount(10);
+  const original = await heights();
+  await page.reload();
+  const tile = cards.nth(6);
+  const more = tile.getByRole('button', { name: /Pokaż wszystkie filmy/ });
+  await expect(more).toHaveText('+3');
+  await expect(tile.locator('.film-link')).toHaveText(titles[3]);
+  await expect(tile.locator('.film-link')).toHaveAttribute('href', '/film/' + premieres[3].film._id);
+  await expect(tile.locator('time')).toHaveText('2006-06-01');
+  expect(await heights()).toEqual(original);
+  await more.click();
+  const panel = page.getByRole('dialog', { name: 'Paszport ulotki' });
+  await expect(panel.locator('.film-link')).toHaveText(titles);
+  await panel.getByRole('button', { name: 'Zamknij paszport' }).click();
+  await expect(more).toBeFocused();
+  expect(api.calls('GET /flyer/' + data[6]._id + '/passport')).toHaveLength(0);
 });
 
 test('ten large flyers fit below the filters at Full HD and scroll when space runs out', async ({ api, page }) => {
@@ -378,10 +419,39 @@ test('focusing a hidden flyer filter at the end of the list restores it without 
   await page.goto('/ulotki');
   await expect(page.locator('app-large-flyer')).toHaveCount(data.length);
   const viewport = page.locator('.p-dataview-content');
-  const search = page.getByPlaceholder('Tytuł filmu');
+  const search = page.getByPlaceholder('Szukaj wg tytułu...');
   await viewport.evaluate((el) => (el.scrollTop = el.scrollHeight));
   await expect(page.locator('.p-dataview-header')).not.toBeInViewport();
   await search.focus();
   await expect(search).toBeInViewport({ ratio: 0.99 });
   await expect(search).toBeFocused();
+});
+
+test('mobile flyer filters count only refinements and clear them without changing sort', async ({ api, page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const result = { json: { data: [flyer], totalRecords: 32 } };
+  api.respond('GET /flyer', result, result, result);
+  await page.goto('/ulotki?p=10&sort=3&nazwa=Kino&rozmiar=a6&typ=5&obieg=3&tag=' + namedItem._id);
+  const bar = page.locator('.filter-bar');
+  const toggle = bar.getByRole('button', { name: /Filtry 4/ });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(bar.locator('#flyer-filters')).toBeHidden();
+  await expect(bar.getByRole('combobox', { name: 'Sortowanie' })).toContainText('Alfabetycznie');
+  await toggle.click();
+  await expect(bar.locator('#flyer-filters')).toBeVisible();
+  expect(await bar.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await toggle.click();
+  await bar.getByRole('button', { name: 'Wyczyść filtry' }).click();
+  await expect(page).toHaveURL((url) => url.searchParams.get('p') === '0' && !url.searchParams.has('nazwa'));
+  await expect(bar.getByRole('searchbox')).toHaveValue('');
+  await expect(bar.getByRole('button', { name: 'Filtry', exact: true })).toBeVisible();
+  await expect
+    .poll(() => {
+      const request = api.calls('GET /flyer').at(-1);
+      return request && Object.fromEntries(new URL(request.url()).searchParams);
+    })
+    .toEqual({ first: '0', rows: '10', sort: '3' });
+  await page.goBack();
+  await expect(toggle).toBeVisible();
+  await expect(bar.getByRole('searchbox')).toHaveValue('Kino');
 });

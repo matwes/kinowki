@@ -4,6 +4,7 @@ import type { Model, PipelineStage } from 'mongoose';
 
 import {
   stickerType,
+  tattooType,
   type CatalogAuditQueryDto,
   type CatalogIssueDto,
   type PageDto,
@@ -29,7 +30,7 @@ const recordedSides = {
 
 const incompleteScans = {
   $expr: {
-    $lt: [{ $size: recordedSides }, { $cond: [{ $eq: ['$type', stickerType] }, 1, 2] }],
+    $lt: [{ $size: recordedSides }, { $cond: [{ $in: ['$type', [stickerType, tattooType]] }, 1, 2] }],
   },
 };
 

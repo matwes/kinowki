@@ -8,12 +8,31 @@ test('a guest can register or search the catalogue from the home page', async ({
   const dialog = page.locator('app-register-dialog');
   await expect(dialog.getByLabel('Nazwa użytkownika')).toBeVisible();
   await dialog.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(dialog).toBeHidden();
 
   const search = page.getByLabel('Tytuł filmu');
   await search.fill('  Król & Król  ');
   await search.press('Enter');
-  await expect(page.getByPlaceholder('Tytuł filmu')).toHaveValue('Król & Król');
+  await expect(page.getByPlaceholder('Szukaj wg tytułu...')).toHaveValue('Król & Król');
   expect(new URL(page.url()).searchParams.get('nazwa')).toBe('Król & Król');
+});
+
+test('home search shows one focus ring and keeps the submit button distinct', async ({ page }) => {
+  await page.goto('/');
+  const form = page.getByRole('search');
+  const input = form.getByRole('searchbox');
+  const submit = form.getByRole('button', { name: 'Szukaj w katalogu' });
+  await input.click();
+  await expect(form).toHaveCSS('outline-style', 'solid');
+  await expect(input).toHaveCSS('outline-style', 'none');
+  await input.press('Tab');
+  await expect(submit).toBeFocused();
+  await expect(submit).toHaveCSS('outline-style', 'solid');
+  await expect(form).toHaveCSS('outline-style', 'none');
+  await submit.press('Shift+Tab');
+  await expect(input).toBeFocused();
+  await expect(form).toHaveCSS('outline-style', 'solid');
+  await expect(input).toHaveCSS('outline-style', 'none');
 });
 
 test('one home response supports switching feeds and opening separate editions of the same film', async ({

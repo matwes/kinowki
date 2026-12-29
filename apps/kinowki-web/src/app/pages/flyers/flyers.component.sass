@@ -2,7 +2,8 @@
 
 :host ::ng-deep
   .p-dataview-header
-    padding: 0 0.5rem 0.75rem
+    padding: 0 0 .75rem
+    container: tools / inline-size
 
   .p-dataview-content
     container-type: inline-size
@@ -11,19 +12,19 @@
   .p-dataview-empty-message
     text-align: center
 
-  p-select .p-select-label
-    text-overflow: clip
-
-  p-select.size-filter:has(.p-select-clear-icon)
+  #flyer-filters p-select:has(.p-select-clear-icon)
     .p-select-dropdown
       display: none
 
     .p-select-clear-icon
-      inset-inline-end: .75rem
+      box-sizing: border-box
+      width: 2rem
+      height: 2rem
+      padding: .55rem
+      cursor: pointer
 
     .p-select-label
-      padding-inline-end: 2rem
-      text-overflow: ellipsis
+      padding-inline-end: .125rem
 
 .flyer-grid
   @include grid.lines
@@ -43,22 +44,130 @@
       min-height: min-content
 
 .filter-bar
-  container-type: inline-size
   display: flex
-  flex-wrap: wrap
+  gap: .75rem
+  max-width: 1800px
+  margin-inline: auto
+  align-items: stretch
+  padding: .5rem .75rem
+  background: var(--p-surface-900)
+  border-radius: .75rem
+
+  h1
+    margin: auto auto auto .25rem
+    font-size: 1.5rem
+
+  app-flyer-search
+    flex: 1.6 1 0
+    max-width: 24rem
+
+  p-select
+    min-width: 0
+
+#flyer-filters
+  display: grid
+  flex: 4 1 0
+  grid-template-columns: repeat(4, minmax(0, 1fr))
+  min-width: 0
+  max-width: 46rem
+  gap: inherit
+
+.sort
+  width: 11rem
+
+.toggle
+  display: none
   align-items: center
   justify-content: center
-  position: relative
-  column-gap: 1rem
-  row-gap: 0.5rem
+  font: inherit
+  font-weight: normal
+  gap: .5rem
+  border-radius: var(--p-border-radius-md)
+  color: var(--p-text-color)
+  background: var(--p-surface-950)
+  border: 1px solid var(--p-form-field-border-color)
+  cursor: pointer
 
-.filter-item
-  display: flex
-  gap: 1rem
-  align-items: center
-  justify-content: center
+  i
+    color: var(--p-text-muted-color)
 
-@container (min-width: 80rem)
+  &:hover, &:focus-visible, &.active, &[aria-expanded=true]
+    border-color: var(--p-primary-color)
+    color: var(--p-primary-color)
+
+    i
+      color: inherit
+
+@container tools (width < 1150px)
+  .filter-bar
+    gap: .5rem
+
+    h1
+      display: none
+
+    app-flyer-search
+      max-width: none
+
+  .sort
+    --p-select-dropdown-width: 2rem
+
+@container tools (960px <= width < 1280px)
+  #flyer-filters
+    grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr))
+
+  :host ::ng-deep #flyer-filters .p-select-label
+    font-size: .875rem
+    padding-inline-start: .5rem
+
+@container tools (width < 960px)
+  .filter-bar
+    display: grid
+    grid-template-columns: minmax(0, 1fr) 10rem 12rem
+
+    &:has(.add-flyer)
+      grid-template-columns: minmax(0, 1fr) 10rem 12rem auto
+
+  .toggle
+    display: flex
+
+  .sort
+    width: 100%
+
+  #flyer-filters
+    display: none
+    max-width: none
+    grid-column: 1 / -1
+    grid-row: 2
+
+    &.expanded
+      display: grid
+
+@container tools (width < 600px)
+  .filter-bar
+    padding: .625rem
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr)
+
+    app-flyer-search
+      grid-column: 1 / -1
+      min-height: 34px
+
+    &:has(.add-flyer)
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto
+
+      app-flyer-search
+        grid-column: 1 / 3
+
+  .sort
+    grid-column: 2 / -1
+
   .add-flyer
-    position: absolute
-    right: 0
+    grid-area: 1 / 3
+    justify-self: end
+    align-self: center
+
+  .toggle, .sort
+    min-height: 34px
+
+  #flyer-filters
+    grid-row: 3
+    grid-template-columns: repeat(2, minmax(0, 1fr))
