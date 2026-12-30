@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import { expect, test as base, type Request } from '@playwright/test';
 
-import type { UserRole } from '@kinowki/shared';
+import type { ExchangeCollectorDto, UserRole } from '@kinowki/shared';
 import {
   collectors,
   distributor,
@@ -23,6 +23,22 @@ const browser = resolve('dist/apps/kinowki-web/browser');
 
 function list(data: unknown[], totalRecords = data.length) {
   return { data, totalRecords };
+}
+
+export const exchangeList = 'GET /exchange/collectors';
+export function collectorPage(
+  data: ExchangeCollectorDto[],
+  totalRecords = data.length,
+  active = totalRecords,
+  all = totalRecords
+) {
+  return {
+    json: {
+      data: data.map((item) => ({ ...item, otherTotals: undefined })),
+      totalRecords,
+      counts: { active, all, archive: all - active },
+    },
+  };
 }
 
 interface Response {
@@ -66,18 +82,19 @@ class Api {
         return { json: { data: user } };
       case 'GET /unmarked-flyers':
         return { json: { data: 3 } };
-      case 'GET /user':
       case 'GET /user/names':
-        return { json: list(collectors) };
-      case 'GET /user-offer':
+        return { json: list(collectors.map(({ _id, name }) => ({ _id, name }))) };
+      case exchangeList:
+        return collectorPage(
+          [collectors[1], collectors[0]].map((item) => (this.role ? item : { ...item, incoming: 0, outgoing: 0 }))
+        );
+      case exchangeList + '/' + user._id:
+      case exchangeList + '/' + partner._id: {
+        const profile = pathname.endsWith(user._id) ? collectors[1] : collectors[0];
         return {
-          json: {
-            data: {
-              activeUser: user._id,
-              offers: { trade: { [partner._id]: 1 }, want: { [partner._id]: 2 } },
-            },
-          },
+          json: { data: this.role ? profile : { ...profile, otherTotals: undefined, incoming: 0, outgoing: 0 } },
         };
+      }
       case 'GET /film-group/film/' + film._id:
         return { json: { data: { group: { id: film._id, name: film.title, virtual: true }, films: [film] } } };
       case 'GET /flyer/' + flyer._id + '/passport':

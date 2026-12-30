@@ -1,5 +1,16 @@
 import { DatePipe, I18nPluralPipe } from '@angular/common';
-import { Component, computed, inject, input, output, effect, viewChild, ElementRef, linkedSignal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  effect,
+  viewChild,
+  ElementRef,
+  linkedSignal,
+  untracked,
+} from '@angular/core';
 import { form } from '@angular/forms/signals';
 import { PaginatorModule } from '@openng/optimus-ui/paginator';
 import { SelectModule } from '@openng/optimus-ui/select';
@@ -74,10 +85,16 @@ export class DistributorReleasesComponent {
   });
   readonly page = pagedList(
     this.query,
-    (query) =>
-      query.distributor
-        ? this.releases.getPage(query).pipe(tap(({ stats }) => this.stats.set(stats)))
-        : of({ data: [], totalRecords: 0 }),
+    (query) => {
+      if (!query.distributor) return of({ data: [], totalRecords: 0 });
+      // Year totals cover the entire distributor, independent of filters or pagination.
+      const params: ReleaseQueryDto = untracked(this.stats) ? { ...query, omitStats: '1' } : query;
+      return this.releases.getPage(params).pipe(
+        tap(({ stats }) => {
+          if (stats) this.stats.set(stats);
+        })
+      );
+    },
     (first, replaceUrl) => this.changePage.emit({ first, replaceUrl }),
     updateRelease
   );
@@ -144,6 +161,7 @@ export class DistributorReleasesComponent {
   }
 
   refresh() {
+    this.stats.set(undefined);
     this.page.reload();
     this.catalogChanged.emit();
   }

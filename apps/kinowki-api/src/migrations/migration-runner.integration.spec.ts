@@ -12,6 +12,7 @@ import { seedFlyerSizes } from './versions/003-flyer-sizes';
 import { seedExchangeActivity } from './versions/004-exchange-activity';
 import { seedFirstScan } from './versions/006-first-scan';
 import { seedFilmFlyerCounts } from './versions/007-film-flyer-counts';
+import { seedReleaseFlyerCounts } from './versions/008-release-flyer-counts';
 
 integration('Versioned migrations (MongoDB)', () => {
   const db = createConnection();
@@ -58,7 +59,13 @@ integration('Versioned migrations (MongoDB)', () => {
     );
     const before = await history().find().sort({ _id: 1 }).toArray();
     expect(before.map((entry) => entry._id)).toEqual(
-      expect.arrayContaining([seedFlyerSizes.id, seedExchangeActivity.id, seedFirstScan.id, seedFilmFlyerCounts.id])
+      expect.arrayContaining([
+        seedFlyerSizes.id,
+        seedExchangeActivity.id,
+        seedFirstScan.id,
+        seedFilmFlyerCounts.id,
+        seedReleaseFlyerCounts.id,
+      ])
     );
     expect(await db.collection('userflyers').indexes()).toContainEqual(
       expect.objectContaining({ key: { user: 1, activityAt: -1 } })
@@ -95,6 +102,22 @@ integration('Versioned migrations (MongoDB)', () => {
         partialFilterExpression: { flyerCount: { $gt: 0 } },
       })
     );
+  });
+
+  it('rebuilds release counts across batches without changing revisions and deduplicates links on retry', async () => {
+    const database = mongoDatabase(db);
+    const releases = database.collection('releases');
+    const { insertedIds: ids } = await releases.insertMany(
+      Array.from({ length: 501 }, () => ({ revision: 3, flyerCount: 99 }))
+    );
+    await database
+      .collection('flyers')
+      .insertMany([{ releases: [ids[0], ids[0], ids[500]], images: [] }, { releases: [ids[0]] }]);
+    await seedReleaseFlyerCounts.run(db);
+    await seedReleaseFlyerCounts.run(db);
+    expect(await releases.findOne({ _id: ids[0] })).toMatchObject({ flyerCount: 2, revision: 3 });
+    expect(await releases.findOne({ _id: ids[500] })).toMatchObject({ flyerCount: 1, revision: 3 });
+    expect(await releases.countDocuments({ revision: 3, flyerCount: 0 })).toBe(499);
   });
 
   it('dates only scanned flyers, preserves previously recorded dates and retires the highlight index on retry', async () => {

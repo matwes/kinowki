@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { type FilterQuery, Model, type PipelineStage, Types } from 'mongoose';
+import { type FilterQuery, type Model, type PipelineStage, Types } from 'mongoose';
 
 import type { CollectionQueryDto, CreateFlyerDto, FlyerQueryDto, PageParams, UpdateFlyerDto } from '@kinowki/shared';
 
@@ -21,8 +21,7 @@ import { atRevision, missingOrChanged } from '../catalog-write/revision';
 import { DistributorStatsService, todayUtc } from '../distributor/distributor-stats.service';
 import { filmSummaryLookup } from '../film/film-dto';
 import { FlyerSizeService } from '../flyer-size/flyer-size.service';
-import { releaseFlyerCount } from '../release/release-flyer-count';
-import { Release } from '../release/release.schema';
+import { refreshReleaseFlyerCounts } from '../release/release-flyer-count';
 import { Tag } from '../tag/tag.schema';
 import { flyerStatuses } from '../user-flyer/flyer-statuses';
 import { UserFlyer } from '../user-flyer/user-flyer.schema';
@@ -55,21 +54,25 @@ function orderedLookup(
   ];
 }
 
-const releaseDetails: PipelineStage.FacetPipelineStage[] = [
-  ...filmSummaryLookup,
-  ...orderedLookup('distributors', [{ $project: { name: 1, logo: 1 } }]),
-  { $project: { date: 1, film: 1, distributors: 1, note: 1, releaseType: 1 } },
-];
+function releaseDetails(includeCount: boolean): PipelineStage.FacetPipelineStage[] {
+  return [
+    ...filmSummaryLookup,
+    ...orderedLookup('distributors', [{ $project: { name: 1, logo: 1 } }]),
+    {
+      $project: { date: 1, film: 1, distributors: 1, note: 1, releaseType: 1, ...(includeCount && { flyerCount: 1 }) },
+    },
+  ];
+}
+
 const tagDetails = orderedLookup('tags', [{ $project: { name: 1 } }]);
-const flyerDetails = [...tagDetails, ...orderedLookup('releases', releaseDetails)];
-const listDetails = [...tagDetails, ...orderedLookup('releases', [...releaseDetails, ...releaseFlyerCount])];
+const flyerDetails = [...tagDetails, ...orderedLookup('releases', releaseDetails(false))];
+const listDetails = [...tagDetails, ...orderedLookup('releases', releaseDetails(true))];
 
 @Injectable()
 export class FlyerService {
   constructor(
     @InjectModel(Flyer.name) private readonly model: Model<Flyer>,
     @InjectModel(UserFlyer.name) private readonly statuses: Model<UserFlyer>,
-    @InjectModel(Release.name) private readonly releases: Model<Release>,
     @InjectModel(Tag.name) private readonly tags: Model<Tag>,
     private readonly sizes: FlyerSizeService,
     private readonly stats: DistributorStatsService,
@@ -79,11 +82,8 @@ export class FlyerService {
 
   private async refreshStats(releaseIds: readonly (string | Types.ObjectId)[], session: WriteSession) {
     if (!releaseIds.length) return;
-    const releases = await this.releases
-      .find({ _id: { $in: releaseIds } }, { film: 1, distributors: 1, date: 1 })
-      .setOptions({ session })
-      .lean()
-      .exec();
+    const ids = releaseIds.map((id) => new Types.ObjectId(id));
+    const releases = await refreshReleaseFlyerCounts(this.model.db, ids, session);
     await refreshFilmFlyerCounts(
       this.model.db,
       releases.map((row) => row.film),

@@ -16,6 +16,16 @@ describe('Session authentication', () => {
     expect(response.headers.has('set-cookie')).toBe(false);
   });
 
+  it('serves a single page of the public collector directory without personal totals', async () => {
+    const response = await fetch(api + '/exchange/collectors?rows=1&activity=active&sort=name');
+    expect(response.status).toBe(200);
+    const page = await response.json();
+    expect(page.data.length).toBeLessThanOrEqual(1);
+    expect(page.counts.active).toBe(page.totalRecords);
+    expect(page.counts.all).toBe(page.counts.active + page.counts.archive);
+    for (const row of page.data) expect(row).not.toHaveProperty('otherTotals');
+  });
+
   it('keeps the public catalogue available without a session', async () => {
     const response = await fetch(api + '/flyer?rows=1');
     expect(response.status).toBe(200);
@@ -29,6 +39,9 @@ describe('Catalogue request validation', () => {
     '/tag?rows=101',
     '/tag?rows=1&rows=2',
     '/user?first=-1',
+    '/exchange/collectors?sort=unknown',
+    '/exchange/collectors/invalid',
+    '/release?omitStats=1',
     '/film?genres=unknown',
     '/flyer?sort=4',
     '/film-group/film/invalid',

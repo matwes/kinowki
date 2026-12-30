@@ -10,7 +10,7 @@ import { TableModule } from '@openng/optimus-ui/table';
 import { tap } from 'rxjs';
 
 import {
-  type DistributorActivityCounts,
+  type ActivityCounts,
   type DistributorDto,
   type DistributorQueryDto,
   recentReleaseLimit,
@@ -79,7 +79,7 @@ export class DistributorsComponent {
     },
     { equal: (a, b) => a.first === b.first && a.name === b.name && a.activity === b.activity }
   );
-  readonly counts = signal<DistributorActivityCounts | undefined>(undefined);
+  readonly counts = signal<ActivityCounts | undefined>(undefined);
   readonly distributorPage = pagedList(
     this.distributorQuery,
     (query) => this.distributors.getPage(query).pipe(tap(({ counts }) => this.counts.set(counts))),

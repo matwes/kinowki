@@ -3,7 +3,7 @@ import type { z } from 'zod';
 
 import type {
   CreateDistributorDto,
-  DistributorActivityCounts,
+  ActivityCounts,
   DistributorDto,
   PageResponseDto,
   UpdateDistributorDto,
@@ -22,7 +22,7 @@ export class DistributorController {
   @QuerySchema(distributorQuery)
   async getAll(
     @Query() query: z.infer<typeof distributorQuery>
-  ): Promise<PageResponseDto<DistributorDto> & { counts: DistributorActivityCounts }> {
+  ): Promise<PageResponseDto<DistributorDto> & { counts: ActivityCounts }> {
     return { message: 'All distributor data found successfully', ...(await this.distributorService.getPage(query)) };
   }
 

@@ -70,21 +70,11 @@ export class DistributorStatsService {
           $project: {
             date: 1,
             past: { $lt: ['$date', today] },
+            hasFlyer: { $cond: [{ $gt: ['$flyerCount', 0] }, 1, 0] },
             distributors: { $setIntersection: ['$distributors', ids] },
           },
         },
         { $sort: { date: -1, _id: -1 } },
-        // Check each release once, even when it has several distributors or flyers.
-        {
-          $lookup: {
-            from: 'flyers',
-            localField: '_id',
-            foreignField: 'releases',
-            pipeline: [{ $limit: 1 }, { $project: { _id: 1 } }],
-            as: 'flyers',
-          },
-        },
-        { $set: { hasFlyer: { $size: '$flyers' } } },
         { $unwind: '$distributors' },
         {
           $group: {

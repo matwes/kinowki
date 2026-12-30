@@ -2,6 +2,7 @@ import { UserFlyerFilter } from '@kinowki/shared';
 
 import { objectId, offset, readActivity, writeActivity, type QueryParams } from '../../shared/list/list-query';
 
+export const collectorPageSize = 15;
 export const exchangePageSize = 18;
 
 export function readExchangePage(params: QueryParams) {

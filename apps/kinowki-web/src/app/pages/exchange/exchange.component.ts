@@ -1,25 +1,29 @@
-import { Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { Component, computed, effect, inject, linkedSignal } from '@angular/core';
 import type { MenuItem } from '@openng/optimus-ui/api';
 import { DataViewModule } from '@openng/optimus-ui/dataview';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { MenuModule } from '@openng/optimus-ui/menu';
-import { forkJoin, of } from 'rxjs';
+import { of } from 'rxjs';
 
-import { type ExchangeFlyerDto, type SavedFlyerStatusDto, UserFlyerFilter } from '@kinowki/shared';
+import {
+  type ExchangeFlyerDto,
+  type ExchangeSort,
+  type SavedFlyerStatusDto,
+  UserFlyerFilter,
+  UserFlyerStatus,
+} from '@kinowki/shared';
 
-import { UserFlyerApiService, UserOfferApiService } from '../../core/api';
+import { UserFlyerApiService } from '../../core/api';
 import { SessionService } from '../../core/auth/session.service';
-import { UserDirectoryService } from '../../core/user-directory.service';
-import { apiErrorMessage } from '../../core/errors/api-error';
 import { ListErrorComponent, pagedList, queryRoute, ScrollHeaderDirective } from '../../shared/list';
 import { FlyerTileComponent } from '../../shared/components/flyer-tile/flyer-tile.component';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
 import { readPreference, savePreference } from '../../shared/utils/preferences';
 import { FlyerDialogService } from '../flyers/flyer-dialog';
+import { exchangeDirectory } from './exchange-directory';
 import { CollectorsComponent } from './collectors.component';
 import { exchangePageSize, isMatch, readExchangePage, requiresLogin, writeExchangePage } from './exchange-query';
-import { exchangeRows, readExchangeSort, type ExchangeSort, type ExchangeSelection } from './exchange-rows';
+import { readExchangeSort, type ExchangeSelection } from './exchange-rows';
 
 const emptyPage = { data: [] as ExchangeFlyerDto[], totalRecords: 0 };
 
@@ -39,9 +43,7 @@ const emptyPage = { data: [] as ExchangeFlyerDto[], totalRecords: 0 };
 })
 export class ExchangeComponent {
   private readonly auth = inject(SessionService);
-  private readonly users = inject(UserDirectoryService);
   private readonly statuses = inject(UserFlyerApiService);
-  private readonly offers = inject(UserOfferApiService);
   readonly route = queryRoute(readExchangePage, writeExchangePage);
 
   readonly personal = this.auth.isLoggedIn;
@@ -59,29 +61,12 @@ export class ExchangeComponent {
         a.first === b.first && a.selection?.user === b.selection?.user && a.selection?.state === b.selection?.state,
     }
   );
-  private readonly revision = signal(0);
-  readonly directory = rxResource({
-    params: () => ({ userId: this.auth.userId(), revision: this.revision() }),
-    stream: ({ params: { userId } }) =>
-      forkJoin({
-        users: this.users.getCollectors(),
-        offers: userId ? this.offers.getUserOffers() : of(null),
-      }),
-  });
-  readonly collectors = computed(() => {
-    if (!this.directory.hasValue()) return [];
-    const { users, offers } = this.directory.value();
-    return exchangeRows(users, offers?.data ?? null, this.sort());
-  });
-  readonly usersError = computed(() => {
-    const error = this.directory.error();
-    return error && apiErrorMessage(error, 'Nie udało się pobrać użytkowników.');
-  });
-
-  readonly selected = computed(() => {
-    const id = this.page().selection?.user;
-    return this.collectors().find((user) => user._id === id);
-  });
+  readonly directory = exchangeDirectory(
+    computed(() => this.route.query().activity),
+    this.sort,
+    computed(() => this.page().selection?.user)
+  );
+  readonly selected = this.directory.selected;
 
   readonly selectedOther = computed(() =>
     this.selected()?.other.find((tab) => tab.state === this.page().selection?.state)
@@ -131,7 +116,12 @@ export class ExchangeComponent {
   saved(flyer: ExchangeFlyerDto, saved: SavedFlyerStatusDto) {
     const changed = flyer.userFlyer?.status !== saved.data.status;
     const collectionChanged = flyer.userFlyer?.inCollection !== saved.data.inCollection;
-    if ((changed || collectionChanged) && !this.directory.reload()) this.revision.update((value) => value + 1);
+    if (changed || collectionChanged) {
+      const canMatch = (status?: UserFlyerStatus) =>
+        status === UserFlyerStatus.TRADE || status === UserFlyerStatus.WANT;
+      const matchesChanged = changed && (canMatch(flyer.userFlyer?.status) || canMatch(saved.data.status));
+      this.directory.refresh(changed, matchesChanged);
+    }
     const selection = this.page().selection;
     // Membership and pagination may change in a personal collection or a match list.
     const ownList = selection?.user === saved.data.user;

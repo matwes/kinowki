@@ -5,6 +5,7 @@ export * from './catalog-audit.dto';
 export * from './collection.dto';
 export * from './contact.dto';
 export * from './distributor.dto';
+export * from './exchange.dto';
 export * from './film-group.dto';
 export * from './film.dto';
 export * from './flyer.dto';

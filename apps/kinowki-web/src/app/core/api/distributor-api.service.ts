@@ -1,7 +1,7 @@
 import { Service } from '@angular/core';
 
 import type {
-  DistributorActivityCounts,
+  ActivityCounts,
   PageResponseDto,
   CreateDistributorDto,
   DistributorDto,
@@ -15,7 +15,7 @@ export class DistributorApiService extends NamedCatalogApi<
   DistributorDto,
   CreateDistributorDto,
   DistributorQueryDto,
-  PageResponseDto<DistributorDto> & { counts: DistributorActivityCounts }
+  PageResponseDto<DistributorDto> & { counts: ActivityCounts }
 > {
   protected readonly url = apiUrl('distributor');
 }

@@ -36,6 +36,7 @@ export type RequestContracts = [
   Check<Matches<typeof schemas.pageQuery, Dto.PageParams>>,
   Check<Matches<typeof schemas.namedQuery, Dto.NamedQueryDto>>,
   Check<Matches<typeof schemas.distributorQuery, Dto.DistributorQueryDto>>,
+  Check<Matches<typeof schemas.exchangeQuery, Dto.ExchangeQueryDto>>,
   Check<Matches<typeof schemas.filmQuery, Dto.FilmQueryDto>>,
   Check<Matches<typeof schemas.releaseOptionsQuery, Dto.ReleaseOptionsQueryDto>>,
   Check<Matches<typeof schemas.releaseQuery, Dto.ReleaseQueryDto>>,

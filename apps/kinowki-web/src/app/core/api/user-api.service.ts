@@ -1,14 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 
-import type {
-  ApiResponseDto,
-  CollectorDto,
-  PageResponseDto,
-  UpdateProfileDto,
-  UserNameDto,
-  UserSettingsDto,
-} from '@kinowki/shared';
+import type { ApiResponseDto, PageResponseDto, UpdateProfileDto, UserNameDto, UserSettingsDto } from '@kinowki/shared';
 
 import { apiUrl } from './api-url';
 import { allPages, queryParams } from './pagination';
@@ -17,10 +10,6 @@ import { allPages, queryParams } from './pagination';
 export class UserApiService {
   private readonly http = inject(HttpClient);
   private readonly url = apiUrl('user');
-
-  getCollectors() {
-    return allPages((page) => this.http.get<PageResponseDto<CollectorDto>>(this.url, { params: queryParams(page) }));
-  }
 
   getNames() {
     return allPages((page) =>

@@ -1,86 +1,53 @@
-import { UserFlyerFilter, type CollectorDto, type UserOfferDto } from '@kinowki/shared';
+import { UserFlyerFilter, type ExchangeCollectorDto } from '@kinowki/shared';
 
-import { exchangeRows, readExchangeSort, searchCollectors } from './exchange-rows';
+import { exchangeRow, readExchangeSort } from './exchange-rows';
 
 describe('Exchange rows', () => {
-  const users: CollectorDto[] = ['Zero', 'Small', 'Large', 'Both', 'Better', 'Me', 'Equal'].map((name) => ({
-    _id: name,
-    name,
-    email: name + '@example.test',
+  const user: ExchangeCollectorDto = {
+    _id: 'collector',
+    name: 'Kasia',
+    email: 'kasia@example.test',
     recentlyActive: true,
     haveTotal: 20,
     tradeTotal: 10,
     wantTotal: 4,
-  }));
-  const current: UserOfferDto = {
-    activeUser: 'Me',
-    offers: { trade: { Both: 10, Better: 4, Large: 10, Equal: 2 }, want: { Both: 2, Better: 3, Small: 1, Equal: 2 } },
+    incoming: 3,
+    outgoing: 4,
   };
 
-  it('puts me first, then reciprocal matches by minimum, one-way matches by maximum and ties by name', () => {
-    expect(exchangeRows(users, current).map((row) => row.name)).toEqual([
-      'Me',
-      'Better',
-      'Both',
-      'Equal',
-      'Large',
-      'Small',
-      'Zero',
-    ]);
-  });
-
-  it('maps my incoming offers to their trade filter and outgoing offers to their wanted filter', () => {
-    const row = exchangeRows(users, current).find((user) => user.name === 'Better');
-    expect(row?.tabs.map(({ state, count }) => [state, count])).toEqual([
+  it('maps incoming and outgoing totals to the selected collector’s trade and wanted filters', () => {
+    const row = exchangeRow(user, 'viewer');
+    expect(row.tabs.map(({ state, count }) => [state, count])).toEqual([
       [UserFlyerFilter.TRADE_MATCH, 3],
       [UserFlyerFilter.WANT_MATCH, 4],
       [UserFlyerFilter.HAVE, 20],
       [UserFlyerFilter.TRADE, 10],
       [UserFlyerFilter.WANT, 4],
     ]);
-    const rows = exchangeRows(users, current);
-    expect(rows.find((u) => u.isCurrent)?.tabs).toHaveLength(3);
-    expect(rows.find((u) => u.name === 'Better')?.defaultState).toBe(UserFlyerFilter.TRADE_MATCH);
-    expect(rows.find((u) => u.name === 'Large')?.defaultState).toBe(UserFlyerFilter.WANT_MATCH);
-    expect(rows.find((u) => u.name === 'Zero')?.defaultState).toBe(UserFlyerFilter.TRADE);
+    expect(row.other).toHaveLength(0);
+    expect(row.defaultState).toBe(UserFlyerFilter.TRADE_MATCH);
+    expect(exchangeRow({ ...user, incoming: 0 }, 'viewer').defaultState).toBe(UserFlyerFilter.WANT_MATCH);
+    expect(exchangeRow({ ...user, incoming: 0, outgoing: 0 }, 'viewer').defaultState).toBe(UserFlyerFilter.TRADE);
   });
 
-  it('keeps guest collections alphabetical and hides personal match buttons', () => {
-    const rows = exchangeRows(users, null);
-    expect(rows.map((row) => row.name)).toEqual(['Better', 'Both', 'Equal', 'Large', 'Me', 'Small', 'Zero']);
-    expect(rows.every((row) => !row.isCurrent && row.tabs.length === 3 && row.columns.length === 3)).toBe(true);
+  it('keeps the viewer’s collection first and shows other totals only for signed-in details', () => {
+    const detail = { ...user, otherTotals: { unwanted: 10, unmarked: 15 } };
+    const own = exchangeRow(detail, user._id);
+    expect(own.defaultState).toBe(UserFlyerFilter.HAVE);
+    expect(own.columns).toHaveLength(1);
+    expect(own.tabs).toHaveLength(3);
+    expect(own.other.map(({ state, count }) => [state, count])).toEqual([
+      [UserFlyerFilter.UNMARKED, 15],
+      [UserFlyerFilter.UNWANTED, 10],
+    ]);
+    const guest = exchangeRow(detail, null);
+    expect(guest.other).toHaveLength(0);
+    expect(guest.columns.map(({ state }) => state)).toEqual([
+      UserFlyerFilter.HAVE,
+      UserFlyerFilter.TRADE,
+      UserFlyerFilter.WANT,
+    ]);
     expect(readExchangeSort('outgoing', false)).toBe('name');
     expect(readExchangeSort('invalid', true)).toBe('score');
-  });
-
-  it('sorts each metric descending, keeping the current user first and breaking ties by relevance', () => {
-    const data = users.map((u) => ({ ...u, haveTotal: u.name === 'Zero' ? 1234 : 20 }));
-    expect(
-      exchangeRows(data, current, 'have')
-        .slice(0, 3)
-        .map((u) => u.name)
-    ).toEqual(['Me', 'Zero', 'Better']);
-    expect(
-      exchangeRows(data, current, 'incoming')
-        .slice(0, 4)
-        .map((u) => u.name)
-    ).toEqual(['Me', 'Better', 'Both', 'Equal']);
-    expect(
-      exchangeRows(data, current, 'outgoing')
-        .slice(0, 4)
-        .map((u) => u.name)
-    ).toEqual(['Me', 'Both', 'Large', 'Better']);
-    expect(
-      exchangeRows(data, current, 'name')
-        .slice(0, 3)
-        .map((u) => u.name)
-    ).toEqual(['Me', 'Better', 'Both']);
-  });
-
-  it('matches Polish names and cities with or without diacritics', () => {
-    const rows = exchangeRows([{ ...users[0], name: 'Łukasz', city: 'Gdańsk' }, users[1]], current);
-    expect(searchCollectors(rows, ' lukasz ').map((u) => u.city)).toEqual(['Gdańsk']);
-    expect(searchCollectors(rows, 'GDANSK').map((u) => u.name)).toEqual(['Łukasz']);
-    expect(searchCollectors(rows, ' ')).toBe(rows);
   });
 });

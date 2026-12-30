@@ -139,26 +139,37 @@ integration('Catalogue writes (MongoDB)', () => {
     return (await db.collection('films').findOne({ _id: new Types.ObjectId(id) }))?.flyerCount;
   }
 
-  it('updates both films when a flyer changes releases and filters future premieres without scans', async () => {
+  async function releaseCount(id: string) {
+    return (await db.collection('releases').findOne({ _id: new Types.ObjectId(id) }))?.flyerCount;
+  }
+
+  it('updates releases and both films when a flyer changes releases and filters future premieres without scans', async () => {
     const source = await createFilm();
     const target = await createFilm();
     const upcoming = await send<StoredReleaseDto>('POST', 'release', { ...first, date: '2999-05-01', film: target.id });
     const filtered = async () => (await send<FilmWithReleasesDto[]>('GET', 'film?withFlyers=1')).map((row) => row._id);
     expect(await flyerCount(source.id)).toBe(0);
+    expect(await releaseCount(source.a)).toBe(0);
+    expect(await releaseCount(upcoming._id)).toBe(0);
     const flyer = await send<StoredFlyerDto>('POST', 'flyer', { ...input, releases: [source.a] });
     expect(await filtered()).toContain(source.id);
     expect(await flyerCount(source.id)).toBe(1);
+    expect(await releaseCount(source.a)).toBe(1);
     operations.length = 0;
     await send('PUT', 'flyer/' + flyer._id, { revision: 0, images: [{ original: 'scan.jpg' }] });
     expect(operations).not.toContain('update films');
+    expect(operations).not.toContain('update releases');
     await send('PUT', 'flyer/' + flyer._id, { revision: 1, releases: [upcoming._id], images: [] });
     expect(await flyerCount(source.id)).toBe(0);
     expect(await flyerCount(target.id)).toBe(1);
+    expect(await releaseCount(source.a)).toBe(0);
+    expect(await releaseCount(upcoming._id)).toBe(1);
     const ids = await filtered();
     expect(ids).not.toContain(source.id);
     expect(ids).toContain(target.id);
     await send('DELETE', 'flyer/' + flyer._id, { revision: 2 });
     expect(await flyerCount(target.id)).toBe(0);
+    expect(await releaseCount(upcoming._id)).toBe(0);
     expect(await filtered()).not.toContain(target.id);
   });
 
@@ -366,6 +377,8 @@ integration('Catalogue writes (MongoDB)', () => {
     expect(operations.filter((op) => op === 'aggregate releases')).toHaveLength(2);
     expect(await flyerCount(id)).toBe(5);
     expect(await flyerCount(another._id)).toBe(5);
+    expect(await releaseCount(b)).toBe(5);
+    expect(await releaseCount(c._id)).toBe(5);
     expect(await db.collection('releases').countDocuments({ film: new Types.ObjectId(id) })).toBe(2);
     expect(await db.collection('releases').findOne({ _id: new Types.ObjectId(a) })).toBeNull();
     expect(await send('GET', flyerPath)).toMatchObject({
@@ -498,16 +511,19 @@ integration('Catalogue writes (MongoDB)', () => {
       }
       expect(await send('GET', path)).toMatchObject({ _id: saved._id });
       expect(await statuses.countDocuments({ flyer })).toBe(2);
+      expect(await releaseCount(a)).toBe(1);
     }
     operations.length = 0;
     await send('DELETE', path, { revision: 0 });
     expect(operations).toEqual([
       'findAndModify flyers',
       'delete userflyers',
-      'find releases',
+      'aggregate releases',
+      'update releases',
       'aggregate releases',
       'update films',
     ]);
+    expect(await releaseCount(a)).toBe(0);
     expect(await statuses.countDocuments({ flyer })).toBe(0);
     expect(await statuses.countDocuments()).toBe(before - 2);
     await send('GET', path, undefined, 404);

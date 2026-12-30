@@ -30,9 +30,3 @@ export type DistributorLinkDto = Pick<DistributorDto, '_id' | 'name' | 'logo'>;
 
 export type DistributorSummaryDto = DistributorLinkDto &
   Partial<Pick<DistributorStatsDto, 'flyerProbability' | 'pastReleasesCount'>>;
-
-export interface DistributorActivityCounts {
-  active: number;
-  archive: number;
-  all: number;
-}

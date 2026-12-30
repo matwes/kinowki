@@ -13,10 +13,11 @@
     </ng-template>
   </p-selectButton>
   @if (fields.status().value() === trade) {
-    <label class="flex align-items-center gap-2 text-sm cursor-pointer">
-      <p-checkbox [formField]="fields.inCollection" [binary]="true" />
-      Uwzględnij w kolekcji
-    </label>
+    @let checkboxId = fields.inCollection().name();
+    <div class="flex align-items-center gap-2 text-sm">
+      <p-checkbox [inputId]="checkboxId" [formField]="fields.inCollection" [binary]="true" />
+      <label [for]="checkboxId" class="cursor-pointer">Uwzględnij w kolekcji</label>
+    </div>
   }
   <textarea pTextarea [autoResize]="true" [formField]="fields.note" placeholder="Notatka..."></textarea>
   @if (error(); as message) {

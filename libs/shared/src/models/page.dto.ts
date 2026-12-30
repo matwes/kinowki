@@ -16,3 +16,9 @@ export interface ApiResponseDto<T> {
   message: string;
   data: T;
 }
+
+export interface ActivityCounts {
+  active: number;
+  archive: number;
+  all: number;
+}

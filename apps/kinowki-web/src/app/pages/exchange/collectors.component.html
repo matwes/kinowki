@@ -4,14 +4,16 @@
   [tableStyle]="{ 'table-layout': 'fixed' }"
   dataKey="_id"
   [rowTrackBy]="trackById"
-  [value]="visible()"
+  [value]="users()"
+  [totalRecords]="totalRecords()"
+  [lazy]="true"
   [rows]="pageSize"
   [first]="first()"
   [pageLinks]="3"
-  [paginator]="visible().length > pageSize"
+  [paginator]="totalRecords() > pageSize"
   [showCurrentPageReport]="true"
   currentPageReportTemplate="{first}-{last} z {totalRecords}"
-  (onPage)="first.set($event.first)"
+  (onPage)="changePage.emit($event.first)"
   scrollHeight="flex"
   [scrollable]="true"
   [rowHover]="true">
@@ -47,12 +49,12 @@
             placeholder="Nick lub miasto"
             maxlength="250"
             #term
-            [value]="search()"
-            (input)="search.set(term.value)" />
+            (input)="searchChange.emit(term.value)" />
         </div>
         @if (showHelp()) {
           <p class="hint">
-            Dodanie lub zmiana statusu ulotki odnawia aktywność na 3 miesiące. Kolekcja obejmuje też ulotki na wymianę.
+            Dodanie lub zmiana statusu ulotki odnawia aktywność na 3 miesiące. Ulotki na wymianę domyślnie wliczają się
+            do kolekcji.
             @if (personal()) {
               Najlepsza trafność daje pierwszeństwo wymianom w obie strony. O kolejności decyduje mniejsza z dwóch liczb
               dopasowań.

@@ -5,7 +5,7 @@ import type { Model, PipelineStage, Types } from 'mongoose';
 import type {
   CreateDistributorDto,
   DistributorDto,
-  DistributorActivityCounts,
+  ActivityCounts,
   DistributorQueryDto,
   UpdateDistributorDto,
 } from '@kinowki/shared';
@@ -77,7 +77,7 @@ export class DistributorService {
       }
     );
     const [page] = await this.model
-      .aggregate<{ data: DistributorRow[]; counts: DistributorActivityCounts }>(pipeline)
+      .aggregate<{ data: DistributorRow[]; counts: ActivityCounts }>(pipeline)
       .collation({ locale: 'pl', strength: 1 })
       .exec();
     return {

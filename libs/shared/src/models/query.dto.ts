@@ -6,9 +6,11 @@ export interface NamedQueryDto extends PageParams {
   name?: string;
 }
 
-export interface DistributorQueryDto extends NamedQueryDto {
+export interface ActivityQueryDto extends NamedQueryDto {
   activity?: 'active' | 'archive';
 }
+
+export type DistributorQueryDto = ActivityQueryDto;
 
 export interface FilmQueryDto extends PageParams {
   title?: string;
@@ -18,6 +20,7 @@ export interface FilmQueryDto extends PageParams {
 }
 
 export interface ReleaseQueryDto extends PageParams {
+  omitStats?: '1';
   withFlyers?: '1';
   film?: string;
   distributor?: string;

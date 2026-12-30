@@ -76,6 +76,7 @@ The API runs pending migrations in order before accepting requests. MongoDB stor
 - `005-filmweb-index` indexes numeric Filmweb IDs and enforces uniqueness.
 - `006-first-scan` sets `firstScanAt` on flyers with scans using `createdAt` or the ObjectId timestamp for older imports. It indexes the new field and removes the obsolete `highlight` field and index. Deploy the API and web client together and refresh open editor tabs.
 - `007-film-flyer-counts` stores the sum of flyer counts across each film’s releases and creates a partial index for the alphabetical list of films with flyers. Stop older API instances before startup so they cannot change links during or after the backfill. Future releases and flyers without scans count. Updating these totals does not change film revisions.
+- `008-release-flyer-counts` sets `releases.flyerCount` from flyer links in batches of 500, including zero for empty releases. Repeating the backfill replaces stale counts without changing revisions. Back up MongoDB and stop older API instances before starting the new API. Wait for 008 to complete before deploying the web client. Subsequent flyer writes recount the affected releases in the catalogue write session.
 
 For subsequent data or index changes, add a new idempotent migration in `apps/kinowki-api/src/migrations/versions` and append it to the runner. Do not edit completed versions to apply new changes. Automatic index creation and startup index synchronization are disabled. Keep schema declarations in sync with new migrations.
 
@@ -116,17 +117,21 @@ Catalogue writes refresh the affected distributors in one batch, using the catal
 
 The first startup initializes the statistics for all distributors. The API checks for newly past releases at startup and daily at 02:00 UTC. A date earlier than the current UTC day counts as past, so YYYY-MM-00 qualifies on the first day of that month. MongoDB stores the last successful batch boundary in `catalogCheckpoints` under `distributorStats`. An idle day only advances the in-memory boundary. A restart can safely recheck those dates.
 
+`GET /release` includes the selected distributor and yearly totals by default. The web client reuses these totals with `omitStats=1` when paging or filtering the same distributor. Selecting a different distributor or saving catalogue edits reloads the totals. Each response still includes the filtered record count. Filters and yearly totals use the release flyer counts.
+
 ## Live exchange
 
-`GET /user` lists collectors with enabled accounts. The exchange defaults to collectors who added or changed a flyer status within the last three calendar months (Europe/Warsaw). Editing only a note, saving an unchanged status or visiting the site does not renew activity. The API exposes only the boolean `recentlyActive`. Switching tabs filters the loaded directory locally and preserves the selected flyers.
+`GET /exchange/collectors?first=0&rows=15&activity=active&sort=score` returns one directory page. Use `activity=archive` for inactive collectors or omit the parameter for all enabled accounts. Search by nickname or city with `name`, ignoring case and accents. Tab counts include the search and precede the activity filter. The viewer stays first when eligible.
 
-Migration `004-exchange-activity` assigns the initial activity date to existing statuses without one and creates the index for the most recent status per collector. Collectors with no statuses start in the inactive tab. Deploy the API first and allow time for this one-time update of `userflyers`.
+Adding or changing a flyer status within the last three calendar months (Europe/Warsaw) qualifies as activity. Visits, note edits and unchanged statuses do not renew it. Migration 004 initialized existing statuses and indexed the activity lookup. Only `recentlyActive` is exposed.
 
-MongoDB counts their statuses after pagination. The collection total includes both HAVE and TRADE. The public offer and request totals count TRADE and WANT separately. Signed-in viewers also receive `otherTotals.unwanted` and `otherTotals.unmarked`. The latter subtracts the collection, requests and unwanted flyers from the catalogue count, counting TRADE only once. Existing counter fields on user documents are ignored and require no migration. `GET /user/names` returns just IDs and names for flyer popovers. Deploy the API before the web client so this route is available.
+The API ranks lightweight candidates across pages. Signed-in viewers can sort by mutual matches (`score`), offers they can receive (`incoming`) or give (`outgoing`). Everyone can sort by nickname (`name`) or collection size (`have`). Only the latter needs public status totals for all filtered collectors before pagination. No user counter migration is required.
+
+`GET /exchange/collectors/:id` loads a profile independently of the directory page. Only signed-in viewers get `otherTotals` here. A collection includes HAVE and TRADE unless explicitly excluded with `inCollection: false` on TRADE. All trades count as offers. To compute `unmarked`, subtract every recorded status once from the catalogue size, including exchange-only trades and UNWANTED.
+
+Saving a note updates the tile locally. The client refreshes affected lists and totals when statuses change, including the directory when matches or activity can change. Flyer popovers load `GET /user/names` on demand. Older clients can still use `GET /user` and `GET /user-offer`. Match counts come directly from `userflyers`.
 
 Deleting a flyer also deletes its statuses. A replica set or sharded cluster supports rollback of both writes in a single transaction. Standalone MongoDB only serializes catalogue writes within one API process.
-
-`GET /user-offer` reads `userflyers` for the signed-in collector. The `trade` map counts flyers they offer that another collector wants. The `want` map counts the opposite direction. Both maps include zeros for other active collectors. The exchange never reads or refreshes the legacy `useroffers` collection.
 
 For `GET /user-flyer`, `trade-match` selects the other collector’s offers that I want, and `want-match` selects their requests that I can fulfil. Each page and its total come from the same aggregation. Personal matches require a signed-in collector. The “Pozostałe” menu loads `unmarked` (no status record) or `unwanted` (explicit UNWANTED status) on demand for the selected collector. Both require sign-in, and only the viewer’s own notes are returned.
 

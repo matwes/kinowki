@@ -14,6 +14,7 @@ import { seedExchangeActivity } from './versions/004-exchange-activity';
 import { createFilmwebIndex } from './versions/005-filmweb-index';
 import { seedFirstScan } from './versions/006-first-scan';
 import { seedFilmFlyerCounts } from './versions/007-film-flyer-counts';
+import { seedReleaseFlyerCounts } from './versions/008-release-flyer-counts';
 
 interface MigrationRecord {
   _id: string;
@@ -32,6 +33,7 @@ const migrations = [
   createFilmwebIndex,
   seedFirstScan,
   seedFilmFlyerCounts,
+  seedReleaseFlyerCounts,
 ];
 
 @Injectable()

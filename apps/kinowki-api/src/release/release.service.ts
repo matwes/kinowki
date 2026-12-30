@@ -23,30 +23,26 @@ import { Film } from '../film/film.schema';
 import { pageFacet } from '../utils/page-facet';
 import { getRegex } from '../utils/regex';
 import { withStringId } from '../utils/string-id';
-import { releaseFlyerCount } from './release-flyer-count';
 import { Release } from './release.schema';
 import { toStoredRelease } from './stored-release';
 
-// Count from the flyer index, without materialising scans or statuses for off-page releases.
-function distributorPage(
-  id: Types.ObjectId,
-  year: number | undefined,
-  withFlyers: boolean,
-  data: PipelineStage.FacetPipelineStage[]
-): PipelineStage[] {
-  const match: Record<string, unknown> = {};
-  if (year) match.year = year;
-  if (withFlyers) match.flyerCount = { $gt: 0 };
+interface DistributorFilter {
+  id: Types.ObjectId;
+  year?: number;
+  withFlyers: boolean;
+  omitStats: boolean;
+}
+
+// Apply list filters only to the data branch so year choices remain independent.
+function distributorPage(id: Types.ObjectId, data: PipelineStage.FacetPipelineStage[]): PipelineStage[] {
   return [
-    ...releaseFlyerCount,
-    { $set: { year: { $toInt: { $substrBytes: ['$date', 0, 4] } } } },
     {
       $facet: {
-        data: [{ $match: match }, ...data],
+        data,
         years: [
           {
             $group: {
-              _id: '$year',
+              _id: { $toInt: { $substrBytes: ['$date', 0, 4] } },
               releases: { $sum: 1 },
               flyers: { $sum: '$flyerCount' },
               withFlyers: { $sum: { $cond: [{ $gt: ['$flyerCount', 0] }, 1, 0] } },
@@ -99,7 +95,10 @@ export class ReleaseService {
     return this.editor.deleteRelease(id, revision);
   }
 
-  async getPage({ year, month, film, distributor, withFlyers, ...params }: ReleaseQueryDto, userId?: string) {
+  async getPage(
+    { year, month, film, distributor, withFlyers, omitStats, ...params }: ReleaseQueryDto,
+    userId?: string
+  ) {
     const filters: FilterQuery<Release> = {};
 
     if (year && month) {
@@ -132,7 +131,7 @@ export class ReleaseService {
           },
         },
       ],
-      id && { id, year, withFlyers: !!withFlyers }
+      id && { id, year, withFlyers: !!withFlyers, omitStats: !!omitStats }
     );
     return { data: await this.catalog.withFlyers(data.map(toRelease), userId, toSmallFlyer), totalRecords, stats };
   }
@@ -149,9 +148,15 @@ export class ReleaseService {
     params: PageParams,
     filters: FilterQuery<Release>,
     details: PipelineStage.FacetPipelineStage[],
-    distributor?: { id: Types.ObjectId; year?: number; withFlyers: boolean }
+    distributor?: DistributorFilter
   ) {
     const { 'film.title': title, ...releaseFilters } = filters;
+    const includeStats = distributor && !distributor.omitStats;
+    const year = distributor?.year;
+    const pageFilters: FilterQuery<Release> = {};
+    if (year && !releaseFilters.date) pageFilters.date = { $gte: year + '-01-00', $lte: year + '-12-31' };
+    if (distributor?.withFlyers) pageFilters.flyerCount = { $gt: 0 };
+    if (!includeStats) Object.assign(releaseFilters, pageFilters);
     // A title search starts with films so only matching IDs reach the releases index.
     const source: PipelineStage[] = title
       ? [
@@ -163,19 +168,16 @@ export class ReleaseService {
           { $replaceWith: { $mergeObjects: ['$release', { film: '$film' }] } },
           { $match: releaseFilters },
         ]
-      : [{ $match: releaseFilters }, ...filmSummaryLookup];
+      : [{ $match: releaseFilters }];
     const data: PipelineStage.FacetPipelineStage[] = [
+      ...(includeStats ? [{ $match: pageFilters }] : []),
+      ...(title ? [] : filmSummaryLookup),
       { $sort: { date: distributor ? -1 : 1, 'film.title': 1, _id: 1 } },
       { $skip: params.first },
       { $limit: params.rows },
       ...details,
     ];
-    const pipeline = [
-      ...source,
-      ...(distributor
-        ? distributorPage(distributor.id, distributor.year, distributor.withFlyers, data)
-        : pageFacet(data)),
-    ];
+    const pipeline = [...source, ...(includeStats ? distributorPage(distributor.id, data) : pageFacet(data))];
     type Result = PageDto<T> & { stats?: DistributorReleaseStatsDto };
     const aggregate = title ? this.films.aggregate<Result>(pipeline) : this.model.aggregate<Result>(pipeline);
     const [page] = await aggregate.collation({ locale: 'pl', strength: 1 }).exec();

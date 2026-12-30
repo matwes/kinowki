@@ -32,6 +32,7 @@ import { FilmGroupModule } from '../film-group/film-group.module';
 import { FlyerModule } from '../flyer/flyer.module';
 import { ApiHttpModule } from '../http/api-http.module';
 import { seedFilmFlyerCounts } from '../migrations/versions/007-film-flyer-counts';
+import { seedReleaseFlyerCounts } from '../migrations/versions/008-release-flyer-counts';
 import { ReleaseModule } from '../release/release.module';
 import { TagModule } from '../tag/tag.module';
 import { UserFlyerModule } from '../user-flyer/user-flyer.module';
@@ -133,6 +134,7 @@ integration('Film catalogue (MongoDB)', () => {
     await db.collection('releases').insertMany(releases);
     await db.collection('flyers').insertMany([...flyers, shared]);
     await seedFilmFlyerCounts.run(db);
+    await seedReleaseFlyerCounts.run(db);
     await db.collection('userflyers').insertMany([
       { _id: id(501), user: me, flyer: shared._id, status: UserFlyerStatus.TRADE, note: 'mine' },
       { _id: id(502), user: other, flyer: shared._id, status: UserFlyerStatus.WANT, note: 'private' },
@@ -462,6 +464,7 @@ integration('Film catalogue (MongoDB)', () => {
       expect(reads).toBeLessThanOrEqual(3);
       expect(page.totalRecords).toBe(20);
       expect(page.data).toMatchObject([{ title: 'Film 01', flyerCount: 3 }]);
+      expect(page.data[0].releases[0]).not.toHaveProperty('flyerCount');
       expect(page.data[0].releases.map((row) => row._id)).toEqual([String(id(203)), String(id(202))]);
       const unfiltered = await get<PageResponseDto<FilmWithReleasesDto>>('film?title=Film%2001');
       expect(unfiltered.data[0].releases).toHaveLength(3);
@@ -530,6 +533,7 @@ integration('Film catalogue (MongoDB)', () => {
     );
     expect(reads).toBeLessThanOrEqual(2);
     expect(distributor.data[0]).toMatchObject({ date: '2026-03-01', film: summary });
+    expect(distributor.data[0]).not.toHaveProperty('flyerCount');
     expect(distributor.data[0].distributors.find((item) => item.name === 'A')).toMatchObject({
       pastReleasesCount: 3,
       flyerProbability: 66,
@@ -558,6 +562,16 @@ integration('Film catalogue (MongoDB)', () => {
             { year: 2026, releases: 41, withFlyers: 40, flyers: 43 },
           ],
         },
+      });
+      const next = await get<PageResponseDto<ReleaseWithFlyersDto>>(
+        'release?first=1&rows=1&distributor=' + id(111) + '&year=2026&withFlyers=1&omitStats=1'
+      );
+      expect(next).not.toHaveProperty('stats');
+      expect(next).toMatchObject({ totalRecords: 40, data: [{ date: '2026-03-01', film: { title: 'Film 01' } }] });
+      expect(await get(path + '&year=2027&withFlyers=1&omitStats=1')).toMatchObject({ totalRecords: 0, data: [] });
+      expect(await get(path + '&year=2027&omitStats=1')).toMatchObject({
+        totalRecords: 1,
+        data: [{ date: '2027-01-00' }],
       });
       expect(await get(path + '&year=2027')).toMatchObject({ totalRecords: 1, data: [{ date: '2027-01-00' }] });
       expect(await get(path + '&year=2027&withFlyers=1')).toMatchObject({

@@ -1,15 +1,20 @@
 <div class="card wide directory" [class.selected]="page().selection">
   <app-collectors
     class="directory-list"
-    [users]="collectors()"
+    [users]="directory.users()"
+    [first]="directory.first()"
+    [totalRecords]="directory.state().totalRecords"
+    [counts]="directory.counts()"
+    (changePage)="directory.first.set($event)"
+    (searchChange)="directory.search.set($event)"
     [personal]="personal()"
     [sort]="sort()"
     (sortChange)="changeSort($event)"
     [activity]="route.query().activity"
     (activityChange)="route.change({ activity: $event })"
     [selected]="page().selection"
-    [loading]="directory.isLoading()"
-    [error]="usersError()"
+    [loading]="directory.state().loading"
+    [error]="directory.state().error"
     (retry)="directory.reload()"
     (selectCollection)="navigate($event, 0)" />
   <p-dataview
@@ -54,8 +59,8 @@
                   <i class="pi pi-envelope" aria-hidden="true"></i>
                 </a>
               }
-            } @else if (!directory.isLoading()) {
-              Nie znaleziono kolekcjonera
+            } @else if (directory.profile().error(); as error) {
+              <app-list-error [message]="error" (retry)="directory.profile().reload()" />
             }
           </div>
           @if (selected(); as user) {

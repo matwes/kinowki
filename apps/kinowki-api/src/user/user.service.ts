@@ -3,18 +3,17 @@ import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcrypt';
 import { type Model, type PipelineStage, Types } from 'mongoose';
 
-import {
-  UserFlyerStatus,
-  type AuthRequests,
-  type CollectorDto,
-  type PageDto,
-  type PageParams,
-  type CreateUserDto,
-  type UpdateProfileDto,
-  type UpdateUserDto,
-  type UserDto,
-  type UserNameDto,
-  type PublicUserDto,
+import type {
+  AuthRequests,
+  CollectorDto,
+  PageDto,
+  PageParams,
+  CreateUserDto,
+  UpdateProfileDto,
+  UpdateUserDto,
+  UserDto,
+  UserNameDto,
+  PublicUserDto,
 } from '@kinowki/shared';
 
 import { Session } from '../auth/session.schema';
@@ -22,41 +21,12 @@ import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { Flyer } from '../flyer/flyer.schema';
 import { UserFlyer } from '../user-flyer/user-flyer.schema';
 import { pageFacet } from '../utils/page-facet';
+import { collectorActivity, collectorTotals } from './collector-stages';
 import { hashResetToken } from './reset-token';
 import { User, type UserDocument } from './user.schema';
 
 const publicFields = { name: 1, email: 1, city: 1 };
 const stringId = { $toString: '$_id' };
-
-type StatusGroup = 'have' | 'trade' | 'want' | 'unwanted';
-
-// Separate equality counts use the existing { user, status, flyer } index.
-function countStatus(status: UserFlyerStatus, as: StatusGroup): PipelineStage.Lookup {
-  return {
-    $lookup: {
-      from: 'userflyers',
-      localField: '_id',
-      foreignField: 'user',
-      pipeline: [
-        { $match: { status } },
-        status === UserFlyerStatus.TRADE
-          ? {
-              $group: {
-                _id: null,
-                total: { $sum: 1 },
-                collected: { $sum: { $cond: [{ $eq: ['$inCollection', false] }, 0, 1] } },
-              },
-            }
-          : { $count: 'total' },
-      ],
-      as,
-    },
-  };
-}
-
-function total(group: StatusGroup) {
-  return { $ifNull: [{ $first: '$' + group + '.total' }, 0] };
-}
 
 function hashPassword(password: string) {
   if (typeof password !== 'string' || password.length < 8 || !/\d/.test(password)) {
@@ -181,47 +151,8 @@ export class UserService {
   }
 
   async getCollectors(params: PageParams, includeOther = false) {
-    const collectedTrades = { $ifNull: [{ $first: '$trade.collected' }, 0] };
-    const haveTotal = { $add: [total('have'), collectedTrades] };
-    const marked = { $add: [total('have'), total('trade'), total('want'), total('unwanted')] };
-    // Count the catalogue once per directory request, never once per collector.
-    const totalFlyers = includeOther ? await this.flyers.countDocuments().hint({ _id: 1 }).exec() : 0;
-    return this.activePage<CollectorDto>(params, [
-      {
-        $lookup: {
-          from: 'userflyers',
-          localField: '_id',
-          foreignField: 'user',
-          pipeline: [{ $sort: { activityAt: -1 } }, { $limit: 1 }, { $project: { _id: 0, activityAt: 1 } }],
-          as: 'latest',
-        },
-      },
-      countStatus(UserFlyerStatus.HAVE, 'have'),
-      countStatus(UserFlyerStatus.TRADE, 'trade'),
-      countStatus(UserFlyerStatus.WANT, 'want'),
-      ...(includeOther ? [countStatus(UserFlyerStatus.UNWANTED, 'unwanted')] : []),
-      {
-        $project: {
-          _id: stringId,
-          ...publicFields,
-          recentlyActive: {
-            $gte: [
-              { $first: '$latest.activityAt' },
-              { $dateSubtract: { startDate: '$$NOW', unit: 'month', amount: 3, timezone: 'Europe/Warsaw' } },
-            ],
-          },
-          haveTotal,
-          tradeTotal: total('trade'),
-          wantTotal: total('want'),
-          ...(includeOther && {
-            otherTotals: {
-              unwanted: total('unwanted'),
-              unmarked: { $max: [0, { $subtract: [totalFlyers, marked] }] },
-            },
-          }),
-        },
-      },
-    ]);
+    const catalogueSize = includeOther ? await this.flyers.countDocuments().hint({ _id: 1 }).exec() : undefined;
+    return this.activePage<CollectorDto>(params, [...collectorActivity, ...collectorTotals(catalogueSize)]);
   }
 
   getNames(params: PageParams) {

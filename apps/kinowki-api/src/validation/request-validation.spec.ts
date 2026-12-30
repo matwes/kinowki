@@ -7,7 +7,16 @@ import { AuthController } from '../auth/auth.controller';
 import { TagController } from '../tag/tag.controller';
 import { UserController } from '../user/user.controller';
 import { RequestValidation } from './request-validation';
-import { distributorBodies, filmBodies, flyerBodies, releaseBodies, userBodies, userFlyerBodies } from './schemas';
+import {
+  distributorBodies,
+  exchangeQuery,
+  filmBodies,
+  flyerBodies,
+  releaseBodies,
+  releaseQuery,
+  userBodies,
+  userFlyerBodies,
+} from './schemas';
 
 describe('Request validation', () => {
   const validation = new RequestValidation(new Reflector());
@@ -29,6 +38,28 @@ describe('Request validation', () => {
       expect(() => validation.intercept(context, next)).toThrow(BadRequestException);
     }
   );
+
+  it('validates collector filters and defaults to a single directory page', () => {
+    expect(exchangeQuery.parse({})).toEqual({ first: 0, rows: 15 });
+    expect(exchangeQuery.parse({ first: '15', name: ' Łódź ', sort: 'incoming', activity: 'archive' })).toEqual({
+      first: 15,
+      rows: 15,
+      name: 'Łódź',
+      sort: 'incoming',
+      activity: 'archive',
+    });
+    for (const query of [{ sort: 'unknown' }, { activity: 'any' }, { rows: '101' }, { first: '-1' }]) {
+      expect(exchangeQuery.safeParse(query).success).toBe(false);
+    }
+  });
+
+  it('only skips annual totals for a selected distributor', () => {
+    expect(releaseQuery.safeParse({ omitStats: '1' }).success).toBe(false);
+    expect(releaseQuery.safeParse({ distributor: id, omitStats: '1', year: '2026', withFlyers: '1' }).success).toBe(
+      true
+    );
+    expect(releaseQuery.safeParse({ distributor: id, omitStats: 'true' }).success).toBe(false);
+  });
 
   it('only accepts local logo filenames on distributor writes', () => {
     const name = 'Kino Świat';

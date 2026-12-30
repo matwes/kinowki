@@ -10,6 +10,7 @@ import {
   UserFlyerStatus,
   distributorLogoMaxLength,
   distributorLogoPattern,
+  exchangeSorts,
   flyerKindMap,
   flyerTypeMap,
   genreMap,
@@ -187,7 +188,12 @@ const page = {
 const search = text(250).optional();
 export const pageQuery = z.strictObject(page);
 export const namedQuery = z.strictObject({ ...page, name: search });
-export const distributorQuery = namedQuery.extend({ activity: z.enum(['active', 'archive']).optional() });
+const activityQuery = namedQuery.extend({ activity: z.enum(['active', 'archive']).optional() });
+export const distributorQuery = activityQuery;
+export const exchangeQuery = activityQuery.extend({
+  rows: page.rows.default(15),
+  sort: z.enum(exchangeSorts).optional(),
+});
 export const filmQuery = z.strictObject({
   ...page,
   title: search,
@@ -211,13 +217,14 @@ export const releaseQuery = z
     ...page,
     film: search,
     distributor: objectId.optional(),
+    omitStats: z.literal('1').optional(),
     withFlyers: z.literal('1').optional(),
     year: queryYear.optional(),
     month: integer.pipe(z.int().min(1).max(12)).optional(),
   })
   .refine(
-    ({ year, month, distributor, withFlyers }) =>
-      (distributor || !withFlyers) && (month ? !!year : !year || !!distributor)
+    ({ year, month, distributor, withFlyers, omitStats }) =>
+      (distributor || (!withFlyers && !omitStats)) && (month ? !!year : !year || !!distributor)
   );
 export const flyerQuery = z.strictObject({
   ...page,

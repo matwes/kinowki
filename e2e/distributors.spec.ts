@@ -87,8 +87,20 @@ test('shared releases link only the other distributors and follow the current se
   const solo = { ...releases[0], _id: '4'.repeat(24), date: '2099-12-01' };
   api.respond(
     'GET /release',
-    { json: { data: [shared, pair, solo], totalRecords: 3 } },
-    { json: { data: [shared, pair], totalRecords: 2 } }
+    {
+      json: {
+        data: [shared, pair, solo],
+        totalRecords: 3,
+        stats: { distributor, years: [{ year: 2026, releases: 3, withFlyers: 2, flyers: 2 }] },
+      },
+    },
+    {
+      json: {
+        data: [shared, pair],
+        totalRecords: 2,
+        stats: { distributor: studio, years: [{ year: 2026, releases: 2, withFlyers: 1, flyers: 1 }] },
+      },
+    }
   );
   await page.goto('/dystrybutorzy?dystrybutor=' + distributor._id);
   const badges = page.locator('app-distributor-releases app-distributor-badge');
@@ -117,6 +129,11 @@ test('shared releases link only the other distributors and follow the current se
   await expect(page.locator('app-distributor-releases > header h2')).toHaveText(studio.name);
   await expect(first.getByRole('link')).toHaveText([distributor.name, festival.name]);
   await expect(badges.getByRole('meter')).toHaveText('40%');
+  await expect(page.locator('app-distributor-releases .heading .stats')).toHaveText('2 premiery · 1 ulotka');
+  expect(api.calls('GET /release').map((req) => new URL(req.url()).searchParams.get('omitStats'))).toEqual([
+    null,
+    null,
+  ]);
 });
 
 test('a distributor with no past releases shows no percentage and can be opened on mobile', async ({ api, page }) => {
@@ -341,9 +358,9 @@ test('year sections show complete totals, collapse and filter without reloading 
   api.respond(
     'GET /release',
     { json: { data: [releases[0], empty], totalRecords: 12, stats } },
-    { json: { data: [empty], totalRecords: 1, stats } },
-    { json: { data: [], totalRecords: 0, stats } },
-    { json: { data: [releases[0]], totalRecords: 1, stats } }
+    { json: { data: [empty], totalRecords: 1 } },
+    { json: { data: [], totalRecords: 0 } },
+    { json: { data: [releases[0]], totalRecords: 1 } }
   );
   await page.goto('/dystrybutorzy?dystrybutor=' + distributor._id + '&premiery=10');
   const panel = page.locator('app-distributor-releases');
@@ -368,6 +385,8 @@ test('year sections show complete totals, collapse and filter without reloading 
   await page.getByRole('option', { name: 'Wszystkie lata' }).click();
   await expect(first).toContainText('1 premiera · 1 ulotka');
   const params = api.calls('GET /release').map((req) => new URL(req.url()).searchParams);
+  expect(params.map((p) => p.get('omitStats'))).toEqual([null, '1', '1', '1']);
+  expect(panel.locator('.heading .stats')).toHaveText('1 premiera · 1 ulotka');
   expect(params.map((p) => [p.get('first'), p.get('year'), p.get('withFlyers')])).toEqual([
     ['10', null, null],
     ['0', '2025', null],

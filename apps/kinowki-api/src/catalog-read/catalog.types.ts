@@ -27,9 +27,9 @@ type MongoDoc<T> = Omit<T, '_id'> & { _id: Types.ObjectId };
 type DistributorRow = MongoDoc<DistributorSummaryDto>;
 type TagRow = MongoDoc<Pick<TagDto, '_id' | 'name'>>;
 
-export type ReleaseRow = MongoDoc<Release> & { distributorDocs: DistributorRow[] };
+export type ReleaseRow = Omit<MongoDoc<Release>, 'flyerCount'> & { distributorDocs: DistributorRow[] };
 export type ReleaseOptionRow = MongoDoc<ReleaseOptionDto>;
-export type ReleaseDetailsRow = Omit<MongoDoc<Release>, 'film' | 'distributors'> & {
+export type ReleaseDetailsRow = Omit<MongoDoc<Release>, 'film' | 'distributors' | 'flyerCount'> & {
   film: MongoDoc<FilmSummaryDto> | null;
   distributors: DistributorRow[];
 };

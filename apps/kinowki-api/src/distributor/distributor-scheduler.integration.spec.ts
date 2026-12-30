@@ -4,6 +4,7 @@ import { createConnection, Types } from 'mongoose';
 
 import { CatalogWrites } from '../catalog-write/catalog-writes';
 import { Flyer, FlyerSchema } from '../flyer/flyer.schema';
+import { seedReleaseFlyerCounts } from '../migrations/versions/008-release-flyer-counts';
 import { Release, ReleaseSchema } from '../release/release.schema';
 import { Distributor, DistributorSchema } from './distributor.schema';
 import { DistributorSchedulerService } from './distributor-scheduler.service';
@@ -61,6 +62,7 @@ integration('Distributor statistics (MongoDB)', () => {
       { releases: [ids[0], ids[1], ids[2], ids[11], ids[12], ids[13]] },
       { releases: [ids[11]] },
     ]);
+    await seedReleaseFlyerCounts.run(db);
     await scheduler().onApplicationBootstrap();
     expect(await distributors.findById(a).lean()).toMatchObject({
       releasesCount: 14,
@@ -85,6 +87,7 @@ integration('Distributor statistics (MongoDB)', () => {
       { _id: ids[2], distributors: [b], date: '2026-02-03' },
     ]);
     await flyers.collection.insertOne({ releases: [ids[1]] });
+    await seedReleaseFlyerCounts.run(db);
     await scheduler().onApplicationBootstrap();
     expect(await distributors.findById(a).lean()).toMatchObject({ pastReleasesCount: 0, flyerProbability: 0 });
     clock.mockReturnValue('2026-02-01');

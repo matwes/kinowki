@@ -6,6 +6,9 @@ export class Release {
   @Prop({ type: Number, default: 0 })
   revision?: number;
 
+  @Prop({ type: Number, default: 0, min: 0 })
+  flyerCount!: number;
+
   @Prop({ required: true, index: true })
   date!: string;
 

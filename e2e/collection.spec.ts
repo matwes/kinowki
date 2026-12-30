@@ -1,6 +1,6 @@
 import { UserFlyerStatus } from '@kinowki/shared';
 import { collectors, flyer, offer, partner, user } from './data';
-import { expect, test } from './fixtures';
+import { collectorPage, exchangeList, expect, test } from './fixtures';
 
 test('saving a status updates both release rows without fetching the list again', async ({ page, api }) => {
   await page.goto('/premiery?r=2026&m=12');
@@ -47,7 +47,7 @@ test('saving a status updates both release rows without fetching the list again'
   expect(api.calls('GET /user/names')).toHaveLength(1);
 });
 
-test('exchange sorts collectors, preserves matches in history and shares directory requests', async ({ page, api }) => {
+test('exchange keeps one directory page and one profile while navigating match tabs', async ({ page, api }) => {
   await page.goto('/wymiana');
   await expect(page.locator('app-collectors .user-name')).toHaveText([user.name, partner.name]);
   const trade = page.getByRole('button', { name: 'Ulotki na wymianę Olek, których szukam: 2' });
@@ -63,9 +63,11 @@ test('exchange sorts collectors, preserves matches in history and shares directo
   await page.getByRole('button', { name: 'Pokaż użytkowników według statusu' }).click();
   await expect(page.locator('.flyer-users')).toContainText(partner.name);
   expect(api.calls('GET /user-flyer')).toHaveLength(3);
-  expect(api.calls('GET /user')).toHaveLength(1);
-  expect(api.calls('GET /user-offer')).toHaveLength(1);
-  expect(api.calls('GET /user/names')).toHaveLength(0);
+  expect(api.calls(exchangeList)).toHaveLength(1);
+  expect(api.calls(exchangeList + '/' + partner._id)).toHaveLength(1);
+  expect(api.calls('GET /user/names')).toHaveLength(1);
+  expect(api.calls('GET /user')).toHaveLength(0);
+  expect(api.calls('GET /user-offer')).toHaveLength(0);
 });
 
 test('film search resets offset, pagination and Back restore the filters', async ({ page, api }) => {
@@ -126,9 +128,16 @@ test('film letter, genre and flyer filters survive paging and returning from a m
   await expect(page).toHaveURL(/ulotki=0/);
 });
 
-test('exchange filters preserve the selected flyers and do not reload the directory', async ({ api, page }) => {
-  const data = [{ ...collectors[0], recentlyActive: false }, collectors[1]];
-  api.respond('GET /user', { json: { data, totalRecords: data.length } });
+test('exchange filters request the right directory page and preserve selected flyers', async ({ api, page }) => {
+  const inactive = { ...collectors[0], recentlyActive: false };
+  const active = collectorPage([collectors[1]], 1, 1, 2);
+  api.respond(
+    exchangeList,
+    active,
+    collectorPage([inactive], 1, 1, 2),
+    collectorPage([collectors[1], inactive], 2, 1, 2),
+    active
+  );
   await page.goto('/wymiana');
   const tabs = page.getByRole('group', { name: 'Aktywność użytkowników' });
   await expect(tabs.getByRole('button')).toHaveText(['Aktywni 1', 'Nieaktywni 1', 'Wszyscy 2']);
@@ -145,13 +154,22 @@ test('exchange filters preserve the selected flyers and do not reload the direct
   await expect(names).toHaveText([user.name]);
   await expect(page.locator('app-exchange header h2')).toHaveText('Olek');
   await expect(page.locator('app-exchange header button[aria-pressed=true]')).toContainText('Kolekcja');
-  expect(api.calls('GET /user')).toHaveLength(1);
+  expect(api.calls(exchangeList).map((req) => new URL(req.url()).searchParams.get('activity'))).toEqual([
+    'active',
+    'archive',
+    null,
+    'active',
+  ]);
+  expect(api.calls(exchangeList + '/' + partner._id)).toHaveLength(1);
   expect(api.calls('GET /user-flyer')).toHaveLength(1);
 });
 
 test('mobile exchange opens a match on its own and keeps the selected tab on return', async ({ api, page }) => {
-  const data = [{ ...collectors[0], recentlyActive: false }, collectors[1]];
-  api.respond('GET /user', { json: { data, totalRecords: data.length } });
+  api.respond(
+    exchangeList,
+    collectorPage([collectors[1]], 1, 1, 2),
+    collectorPage([{ ...collectors[0], recentlyActive: false }], 1, 1, 2)
+  );
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/wymiana');
   const list = page.locator('app-collectors');
@@ -176,14 +194,19 @@ test('mobile exchange opens a match on its own and keeps the selected tab on ret
   await expect(inactive).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('exchange remembers sorting per account, searches locally and switches the selected offer', async ({
+test('exchange remembers sorting per account, searches on the server and switches the selected offer', async ({
   api,
   page,
 }) => {
   const extra = { ...collectors[0], name: 'Ania', city: 'Łódź', _id: 'c'.repeat(24), haveTotal: 1245 };
-  const data = [...collectors, extra];
-  const response = { json: { data, totalRecords: data.length } };
-  api.respond('GET /user', response, response);
+  const sorted = collectorPage([collectors[1], extra, collectors[0]]);
+  api.respond(
+    exchangeList,
+    collectorPage([collectors[1], collectors[0], extra]),
+    sorted,
+    collectorPage([extra]),
+    sorted
+  );
   await page.goto('/wymiana');
   const directory = page.locator('app-collectors');
   const names = directory.locator('.user-name');
@@ -200,8 +223,16 @@ test('exchange remembers sorting per account, searches locally and switches the 
   await search.fill('lodz');
   await expect(names).toHaveText([extra.name]);
   await expect(page.locator('app-exchange header h2')).toHaveText(partner.name);
-  expect(api.calls('GET /user')).toHaveLength(1);
-  expect(api.calls('GET /user-offer')).toHaveLength(1);
+  expect(
+    api.calls(exchangeList).map((req) => {
+      const params = new URL(req.url()).searchParams;
+      return [params.get('sort'), params.get('name')];
+    })
+  ).toEqual([
+    ['score', null],
+    ['have', null],
+    ['have', 'lodz'],
+  ]);
   expect(api.calls('GET /user-flyer')).toHaveLength(1);
   await filters.getByRole('button', { name: /Na wymianę/ }).click();
   await expect(page).toHaveURL(/status=trade&/);
@@ -222,7 +253,13 @@ test('exchange keeps the directory page on mobile return and resets it on search
     _id: String(i + 1).padStart(24, '0'),
     name: 'Nick' + String(i).padStart(2, '0'),
   }));
-  api.respond('GET /user', { json: { data, totalRecords: data.length } });
+  api.respond(
+    exchangeList,
+    collectorPage(data.slice(0, 15), 17),
+    collectorPage(data.slice(15), 17),
+    collectorPage([data[1]])
+  );
+  api.respond(exchangeList + '/' + data[16]._id, { json: { data: data[16] } });
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/wymiana');
   const directory = page.locator('app-collectors');
@@ -235,11 +272,21 @@ test('exchange keeps the directory page on mobile return and resets it on search
   await expect(directory.locator('.user-name')).toHaveText(['Nick15', 'Nick16']);
   await directory.getByRole('searchbox').fill('Nick01');
   await expect(directory.locator('.user-name')).toHaveText(['Nick01']);
-  expect(api.calls('GET /user')).toHaveLength(1);
+  expect(
+    api.calls(exchangeList).map((req) => {
+      const params = new URL(req.url()).searchParams;
+      return [params.get('first'), params.get('rows'), params.get('name')];
+    })
+  ).toEqual([
+    ['0', '15', null],
+    ['15', '15', null],
+    ['0', '15', 'Nick01'],
+  ]);
 });
 
 test('exchange opens extra statuses on demand and restores the current one on Back', async ({ api, page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
+  api.respond(exchangeList, collectorPage([collectors[1]]));
   await page.goto('/wymiana?uzytkownik=' + partner._id + '&status=have');
   const menu = page.locator('app-exchange header button[aria-haspopup=menu]');
   await expect(page.locator('app-flyer-tile')).toBeVisible();
@@ -264,6 +311,7 @@ test('exchange opens extra statuses on demand and restores the current one on Ba
   await expect(menu).toContainText('Nie interesuje mnie');
   await page.goBack();
   await expect(menu).toContainText('Nieoznaczone');
+  expect(api.calls(exchangeList + '/' + partner._id)).toHaveLength(1);
   await page.goto('/wymiana?uzytkownik=' + user._id + '&status=unmarked');
   await expect(menu).toContainText('1240');
 });
@@ -286,18 +334,57 @@ test('guests can browse public collections and offers without match controls', a
   expect(api.calls('GET /user-offer')).toHaveLength(0);
 });
 
+test('saving HAVE on a public list updates my row, then a note updates only the tile', async ({ api, page }) => {
+  const entry = {
+    _id: '9'.repeat(24),
+    user: user._id,
+    flyer: offer._id,
+    status: UserFlyerStatus.HAVE,
+    flyerName: flyer.filterName,
+  };
+  const statuses = { have: [partner._id, user._id], trade: [], want: [] };
+  const ownProfile = exchangeList + '/' + user._id;
+  api.respond(ownProfile, { json: { data: { ...collectors[1], haveTotal: 12 } } });
+  api.respond('POST /user-flyer', { status: 201, json: { data: entry, statuses } });
+  api.respond('PUT /user-flyer/' + entry._id, { json: { data: { ...entry, note: 'Dopisane' }, statuses } });
+  await page.goto('/wymiana?uzytkownik=' + partner._id + '&status=have');
+  const ownCount = page.locator('app-collectors .amount[data-state="have"]').first();
+  await expect(ownCount).toHaveText('11');
+  const button = page.getByRole('button', { name: 'Zmień status ulotki' });
+  await button.click();
+  const draft = page.locator('.p-popover form');
+  await draft.locator('.p-togglebutton').first().click();
+  const save = draft.locator('button[type="submit"]');
+  await save.click();
+  await expect(ownCount).toHaveText('12');
+  await expect(draft).toBeHidden();
+  await button.click();
+  await draft.locator('textarea').fill('Dopisane');
+  await save.click();
+  await expect(draft).toBeHidden();
+  await button.click();
+  await expect(draft.locator('textarea')).toHaveValue('Dopisane');
+  expect(api.calls(exchangeList)).toHaveLength(1);
+  expect(api.calls(ownProfile)).toHaveLength(1);
+  expect(api.calls(exchangeList + '/' + partner._id)).toHaveLength(1);
+  expect(api.calls('GET /user-flyer')).toHaveLength(1);
+});
+
 test('exchange updates both match counters after changing a flyer status', async ({ api, page }) => {
+  const entry = { _id: '9'.repeat(24), user: user._id, status: UserFlyerStatus.WANT };
+  api.respond('GET /user-flyer', {
+    json: { data: [{ ...offer, userFlyer: entry, have: [], want: [user._id], trade: [partner._id] }], totalRecords: 2 },
+  });
   await page.goto('/wymiana?uzytkownik=' + partner._id + '&status=trade-match');
   const matches = page.getByRole('group', { name: 'Ulotki kolekcjonera' });
   await expect(matches.getByRole('button', { name: /Mogę zdobyć/ })).toContainText('2');
-  api.respond('GET /user-offer', {
-    json: { data: { activeUser: user._id, offers: { trade: { [partner._id]: 1 }, want: { [partner._id]: 1 } } } },
-  });
-  api.respond('POST /user-flyer', {
-    status: 201,
+  const changed = { ...collectors[0], incoming: 1 };
+  api.respond(exchangeList, collectorPage([collectors[1], changed]));
+  api.respond(exchangeList + '/' + partner._id, { json: { data: changed } });
+  api.respond('PUT /user-flyer/' + entry._id, {
     json: {
-      data: { _id: '9'.repeat(24), user: user._id, flyer: flyer._id, status: 0, flyerName: flyer.filterName },
-      statuses: { have: [user._id, partner._id], trade: [], want: [] },
+      data: { ...entry, flyer: offer._id, status: UserFlyerStatus.HAVE, flyerName: flyer.filterName },
+      statuses: { have: [user._id], trade: [partner._id], want: [] },
     },
   });
   await page.getByRole('button', { name: 'Zmień status ulotki' }).click();
@@ -326,10 +413,13 @@ test('removing a trade from my collection refreshes the exchange page and preser
     { json: { data: [], totalRecords: 0 } },
     { json: { data: [{ ...trade, ...statuses, userFlyer: removed }], totalRecords: 1 } }
   );
-  const directory = (haveTotal: number) => ({
-    json: { data: [{ ...collectors[1], haveTotal, tradeTotal: 1 }], totalRecords: 1 },
-  });
-  api.respond('GET /user', directory(1), directory(0));
+  const profile = { ...collectors[1], haveTotal: 1, tradeTotal: 1 };
+  api.respond(exchangeList, collectorPage([profile]));
+  api.respond(
+    exchangeList + '/' + user._id,
+    { json: { data: profile } },
+    { json: { data: { ...profile, haveTotal: 0 } } }
+  );
   api.respond('PUT /user-flyer/' + entry._id, {
     json: { data: { ...removed, flyer: trade._id, flyerName: 'Film' }, statuses },
   });
@@ -346,4 +436,6 @@ test('removing a trade from my collection refreshes the exchange page and preser
   await tabs.getByRole('button', { name: /Na wymianę/ }).click();
   await expect(page.locator('app-flyer-tile')).toHaveCount(1);
   expect(api.calls('GET /user-flyer')).toHaveLength(3);
+  expect(api.calls(exchangeList)).toHaveLength(1);
+  expect(api.calls(exchangeList + '/' + user._id)).toHaveLength(2);
 });

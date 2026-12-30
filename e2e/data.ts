@@ -1,6 +1,6 @@
 import type {
   SmallFlyerDto,
-  CollectorDto,
+  ExchangeCollectorDto,
   ExchangeFlyerDto,
   FlyerPassportDto,
   FlyerSizeDto,
@@ -22,9 +22,11 @@ export const user: UserDto = {
 };
 
 export const partner = { _id: 'b'.repeat(24), name: 'Olek', email: 'olek@example.test' };
-export const collectors: CollectorDto[] = [
+export const collectors: ExchangeCollectorDto[] = [
   {
     ...partner,
+    incoming: 2,
+    outgoing: 1,
     recentlyActive: true,
     haveTotal: 7,
     wantTotal: 5,
@@ -33,6 +35,8 @@ export const collectors: CollectorDto[] = [
   },
   {
     ...user,
+    incoming: 0,
+    outgoing: 0,
     recentlyActive: true,
     haveTotal: 11,
     wantTotal: 3,
