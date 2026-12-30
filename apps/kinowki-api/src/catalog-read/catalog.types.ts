@@ -41,6 +41,7 @@ export type UserFlyerRow = MongoDoc<UserFlyer>;
 export interface PublicStatusesRow {
   have: Types.ObjectId[];
   trade: Types.ObjectId[];
+  tradeOnlyCount?: number;
   want: Types.ObjectId[];
 }
 export interface StatusesRow extends PublicStatusesRow {
@@ -53,6 +54,7 @@ export type FlyerRow = Pick<StoredFlyerRow, keyof typeof catalogFields> & Status
 type FlyerReleaseRow = Pick<MongoDoc<Release>, '_id' | 'date' | 'releaseType' | 'note'> & {
   film: MongoDoc<FilmSummaryDto> | null;
   distributors: MongoDoc<DistributorLinkDto>[];
+  flyerCount?: number;
 };
 export type FlyerPassportRow = Omit<Pick<StoredFlyerRow, keyof typeof passportFields>, 'tags' | 'releases'> & {
   tags: TagRow[];

@@ -1,4 +1,5 @@
-import { collectors, flyer, partner, user } from './data';
+import { UserFlyerStatus } from '@kinowki/shared';
+import { collectors, flyer, offer, partner, user } from './data';
 import { expect, test } from './fixtures';
 
 test('saving a status updates both release rows without fetching the list again', async ({ page, api }) => {
@@ -216,7 +217,7 @@ test('exchange remembers sorting per account, searches locally and switches the 
 });
 
 test('exchange keeps the directory page on mobile return and resets it on search', async ({ api, page }) => {
-  const data = Array.from({ length: 12 }, (_, i) => ({
+  const data = Array.from({ length: 17 }, (_, i) => ({
     ...collectors[0],
     _id: String(i + 1).padStart(24, '0'),
     name: 'Nick' + String(i).padStart(2, '0'),
@@ -225,12 +226,13 @@ test('exchange keeps the directory page on mobile return and resets it on search
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/wymiana');
   const directory = page.locator('app-collectors');
+  await expect(directory.locator('.user-name')).toHaveCount(15);
   await directory.locator('.p-paginator-next').click();
-  await expect(directory.locator('.user-name')).toHaveText(['Nick10', 'Nick11']);
-  await directory.getByRole('button', { name: 'Nick11', exact: true }).click();
-  await expect(page.locator('app-exchange header h2')).toHaveText('Nick11');
+  await expect(directory.locator('.user-name')).toHaveText(['Nick15', 'Nick16']);
+  await directory.getByRole('button', { name: 'Nick16', exact: true }).click();
+  await expect(page.locator('app-exchange header h2')).toHaveText('Nick16');
   await page.getByRole('button', { name: 'Wróć do użytkowników' }).click();
-  await expect(directory.locator('.user-name')).toHaveText(['Nick10', 'Nick11']);
+  await expect(directory.locator('.user-name')).toHaveText(['Nick15', 'Nick16']);
   await directory.getByRole('searchbox').fill('Nick01');
   await expect(directory.locator('.user-name')).toHaveText(['Nick01']);
   expect(api.calls('GET /user')).toHaveLength(1);
@@ -308,4 +310,40 @@ test('exchange updates both match counters after changing a flyer status', async
     'true'
   );
   await expect.poll(() => api.calls('GET /user-flyer').length).toBe(2);
+});
+
+test('removing a trade from my collection refreshes the exchange page and preserves the offer', async ({
+  api,
+  page,
+}) => {
+  const entry = { _id: '9'.repeat(24), user: user._id, status: UserFlyerStatus.TRADE };
+  const trade = { ...offer, trade: [user._id], userFlyer: entry };
+  const removed = { ...entry, inCollection: false };
+  const statuses = { have: trade.have, trade: trade.trade, want: trade.want, tradeOnlyCount: 1 };
+  api.respond(
+    'GET /user-flyer',
+    { json: { data: [trade], totalRecords: 1 } },
+    { json: { data: [], totalRecords: 0 } },
+    { json: { data: [{ ...trade, ...statuses, userFlyer: removed }], totalRecords: 1 } }
+  );
+  const directory = (haveTotal: number) => ({
+    json: { data: [{ ...collectors[1], haveTotal, tradeTotal: 1 }], totalRecords: 1 },
+  });
+  api.respond('GET /user', directory(1), directory(0));
+  api.respond('PUT /user-flyer/' + entry._id, {
+    json: { data: { ...removed, flyer: trade._id, flyerName: 'Film' }, statuses },
+  });
+  await page.goto('/wymiana?uzytkownik=' + user._id + '&status=have');
+  const tabs = page.getByRole('group', { name: 'Ulotki kolekcjonera' });
+  const collection = tabs.getByRole('button', { name: /Kolekcja/ });
+  await expect(collection).toContainText('1');
+  await page.getByRole('button', { name: 'Zmień status ulotki' }).click();
+  const draft = page.locator('.p-popover form');
+  await draft.getByText('Uwzględnij w kolekcji').click();
+  await draft.locator('button[type="submit"]').click();
+  await expect(collection).toContainText('0');
+  await expect(page.locator('app-flyer-tile')).toHaveCount(0);
+  await tabs.getByRole('button', { name: /Na wymianę/ }).click();
+  await expect(page.locator('app-flyer-tile')).toHaveCount(1);
+  expect(api.calls('GET /user-flyer')).toHaveLength(3);
 });

@@ -6,7 +6,7 @@ import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { MenuModule } from '@openng/optimus-ui/menu';
 import { forkJoin, of } from 'rxjs';
 
-import type { ExchangeFlyerDto, SavedFlyerStatusDto } from '@kinowki/shared';
+import { type ExchangeFlyerDto, type SavedFlyerStatusDto, UserFlyerFilter } from '@kinowki/shared';
 
 import { UserFlyerApiService, UserOfferApiService } from '../../core/api';
 import { SessionService } from '../../core/auth/session.service';
@@ -130,10 +130,15 @@ export class ExchangeComponent {
 
   saved(flyer: ExchangeFlyerDto, saved: SavedFlyerStatusDto) {
     const changed = flyer.userFlyer?.status !== saved.data.status;
-    if (changed && !this.directory.reload()) this.revision.update((value) => value + 1);
+    const collectionChanged = flyer.userFlyer?.inCollection !== saved.data.inCollection;
+    if ((changed || collectionChanged) && !this.directory.reload()) this.revision.update((value) => value + 1);
     const selection = this.page().selection;
     // Membership and pagination may change in a personal collection or a match list.
-    if (changed && selection && (selection.user === saved.data.user || isMatch(selection.state))) {
+    const ownList = selection?.user === saved.data.user;
+    if (
+      (changed && selection && (ownList || isMatch(selection.state))) ||
+      (collectionChanged && ownList && selection?.state === UserFlyerFilter.HAVE)
+    ) {
       this.flyers.reload();
     } else {
       this.flyers.saved(saved);

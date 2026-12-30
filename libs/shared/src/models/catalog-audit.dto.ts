@@ -9,6 +9,7 @@ export const catalogChecks = [
   'imdb',
   'filmweb',
   'genres',
+  'releases',
   'logo',
   'mini',
 ] as const;

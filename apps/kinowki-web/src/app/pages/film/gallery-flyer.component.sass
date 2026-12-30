@@ -25,7 +25,7 @@
 .scans
   width: 100%
   aspect-ratio: var(--surface-ratio, 105 / 148)
-  max-height: clamp(340px, 65dvh, 690px)
+  max-height: var(--gallery-scan-height, clamp(340px, 65dvh, 690px))
   display: flex
   align-self: center
   min-width: 0
@@ -51,12 +51,29 @@
   font-size: 12px
   line-height: 1.4
 
+:host:has(.selected)
+  outline: 1px solid #ffcd7690
+  outline-offset: -1px
+
+.selected
+  color: #ffcd76
+  font-size: 11px
+  font-weight: 600
+  margin-left: auto
+  flex: none
+
 .label
   display: flex
   gap: 8px
   align-items: baseline
   margin-bottom: 4px
   font-size: 14px
+
+  &:has(.selected)
+    flex-wrap: wrap
+
+    strong
+      max-width: calc(100% - 2em)
 
   small
     flex: none

@@ -29,6 +29,7 @@ export class GalleryFlyerComponent {
   readonly edition = input.required<Edition>();
   readonly number = input.required<number>();
   readonly showRelease = input.required<boolean>();
+  readonly selected = input(false);
   readonly side = input.required<ScanSide>();
   readonly statusChanged = output<SavedFlyerStatusDto>();
   readonly flyer = computed(() => this.edition().flyer);

@@ -19,6 +19,9 @@
   <div class="label">
     <small>{{ number() < 10 ? '0' : '' }}{{ number() }}</small
     ><strong>{{ description().title }}</strong>
+    @if (selected()) {
+      <span class="selected">Wybrana ulotka</span>
+    }
   </div>
   @if (description().details; as details) {
     <div>{{ details }}</div>

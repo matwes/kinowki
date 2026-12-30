@@ -1,0 +1,17 @@
+.gallery
+  container: release-list / inline-size
+  --gallery-scan-height: clamp(250px, 90dvh - 315px, 630px)
+  --line: var(--p-content-border-color)
+  --gallery-background: var(--p-dialog-background)
+  border-top: 1px solid var(--line)
+
+.details
+  display: flex
+  align-items: center
+  flex-wrap: wrap
+  gap: 6px 12px
+  color: var(--p-text-muted-color)
+  font-size: 13px
+
+  strong
+    color: var(--p-primary-color)

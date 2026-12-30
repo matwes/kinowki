@@ -14,15 +14,28 @@ function owners(status: UserFlyerStatus) {
 export const publicStatuses = {
   have: owners(UserFlyerStatus.HAVE),
   trade: owners(UserFlyerStatus.TRADE),
+  tradeOnlyCount: {
+    $size: {
+      $filter: {
+        input: '$statuses',
+        cond: { $eq: ['$$this.inCollection', false] },
+      },
+    },
+  },
   want: owners(UserFlyerStatus.WANT),
 };
 
+export const statusSummary = { user: '$user', status: '$status', inCollection: '$inCollection' };
+
 // Only the signed-in user may receive their own status, including the private note.
 function visibleStatus(userId?: string) {
-  const summary = { user: '$user', status: '$status' };
-  if (!userId) return summary;
+  if (!userId) return statusSummary;
   return {
-    $cond: [{ $eq: ['$user', new Types.ObjectId(userId)] }, { ...summary, _id: '$_id', note: '$note' }, summary],
+    $cond: [
+      { $eq: ['$user', new Types.ObjectId(userId)] },
+      { ...statusSummary, _id: '$_id', note: '$note' },
+      statusSummary,
+    ],
   };
 }
 

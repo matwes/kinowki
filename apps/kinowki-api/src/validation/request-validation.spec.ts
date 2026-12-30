@@ -89,7 +89,15 @@ describe('Request validation', () => {
     );
     expect(flyerBodies.update.safeParse({ revision: 0, tags: ['unknown'] }).success).toBe(false);
     expect(userFlyerBodies.update.safeParse({ status: 0 }).success).toBe(true);
-    for (const input of [{ status: '0' }, { status: 4 }, { status: 1, user: id }, { flyer: id }]) {
+    expect(userFlyerBodies.update.safeParse({ inCollection: false }).success).toBe(true);
+    for (const input of [
+      { status: '0' },
+      { status: 4 },
+      { status: 1, user: id },
+      { flyer: id },
+      { inCollection: 'false' },
+      { inCollection: null },
+    ]) {
       expect(userFlyerBodies.update.safeParse(input).success).toBe(false);
     }
   });

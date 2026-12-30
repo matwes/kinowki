@@ -43,6 +43,7 @@ describe('Annual collection', () => {
     expect(collectionStats(items)).toEqual({
       all: 5,
       have: 2,
+      haveOnly: 1,
       trade: 1,
       want: 1,
       unwanted: 1,
@@ -57,6 +58,20 @@ describe('Annual collection', () => {
     expect(titles({ status: 'trade' })).toEqual(['Łódź']);
     expect(titles({ status: 'available' })).toEqual(['Zegar']);
     expect(collectionStats([{ ...items[2], trade: ['me'] }]).available).toBe(0);
+  });
+
+  it('excludes trade-only offers from ownership, completion and popularity, keeping them available', () => {
+    const tradeOnly = {
+      ...items[1],
+      tradeOnlyCount: 1,
+      userFlyer: { _id: 'offer', user: 'me', status: UserFlyerStatus.TRADE, inCollection: false },
+    };
+    const list = [tradeOnly, items[0]];
+    expect(collectionStats(list)).toMatchObject({ have: 1, haveOnly: 1, trade: 1, unmarked: 0, percent: 50 });
+    expect(filterCollection(list, { ...query, status: 'have' })).toEqual([items[0]]);
+    expect(filterCollection(list, { ...query, status: 'trade' })).toEqual([tradeOnly]);
+    expect(sortCollection(list, 'popular')).toEqual([items[0], tradeOnly]);
+    expect(collectionStats([{ ...items[2], tradeOnlyCount: 2 }]).available).toBe(1);
   });
 
   it('uses Polish title order, then stable tie breaks without mutating the data', () => {

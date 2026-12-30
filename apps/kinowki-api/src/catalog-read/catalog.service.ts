@@ -93,18 +93,8 @@ export class CatalogService {
     const byRelease = new Map<string, T[]>();
     for (const release of releases) byRelease.set(release._id, []);
 
-    const rows = await this.flyers
-      .aggregate<FlyerRow>([
-        { $match: { releases: { $in: releases.map((release) => new Types.ObjectId(release._id)) } } },
-        { $sort: { createdAt: -1 } },
-        { $project: catalogFields },
-        ...flyerStatuses(userId),
-      ])
-      .exec();
-
-    // Enrich each flyer once, even when it belongs to multiple releases on the page.
-    const ranks = await this.sizes.ranksFor(rows);
-    for (const row of rows.sort(sortFlyers(ranks))) {
+    const rows = await this.flyersForReleases([...byRelease.keys()], userId);
+    for (const row of rows) {
       const flyer = project(row);
       for (const id of new Set(row.releases.map(String))) byRelease.get(id)?.push(flyer);
     }
@@ -113,5 +103,20 @@ export class CatalogService {
       revision: release.revision ?? 0,
       flyers: byRelease.get(release._id) ?? [],
     }));
+  }
+
+  async flyersForReleases(ids: string[], userId?: string) {
+    const rows = await this.flyers
+      .aggregate<FlyerRow>([
+        { $match: { releases: { $in: ids.map((id) => new Types.ObjectId(id)) } } },
+        { $sort: { createdAt: -1 } },
+        { $project: catalogFields },
+        ...flyerStatuses(userId),
+      ])
+      .exec();
+
+    // Enrich each flyer once, even when it belongs to multiple releases on the page.
+    const ranks = await this.sizes.ranksFor(rows);
+    return rows.sort(sortFlyers(ranks));
   }
 }

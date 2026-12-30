@@ -21,18 +21,25 @@ import { Flyer } from '../flyer/flyer.schema';
 import { matchedStatuses } from '../user-offer/offer-pipeline';
 import { UserService } from '../user/user.service';
 import { flyerPage } from './flyer-page';
-import { publicStatuses } from './flyer-statuses';
+import { publicStatuses, statusSummary } from './flyer-statuses';
 import { UserFlyer } from './user-flyer.schema';
 
 // Compare with the stored status in the write itself, including retries of a create.
 // Text values in an aggregation update must stay literal even when they start with "$".
-function statusUpdate({ status, note }: UpdateUserFlyerDto, name?: string) {
+function statusUpdate({ status, note, inCollection }: UpdateUserFlyerDto, name?: string) {
   return [
     {
       $set: {
         ...(status !== undefined && {
           status,
           activityAt: { $cond: [{ $eq: ['$status', status] }, '$activityAt', '$$NOW'] },
+        }),
+        // Omitted on legacy records and checked trades. Note-only updates preserve the choice.
+        ...((inCollection !== undefined || (status !== undefined && status !== UserFlyerStatus.TRADE)) && {
+          inCollection:
+            inCollection === false
+              ? { $cond: [{ $eq: [status ?? '$status', UserFlyerStatus.TRADE] }, false, '$$REMOVE'] }
+              : '$$REMOVE',
         }),
         ...(note !== undefined && { note: { $literal: note } }),
         ...(name !== undefined && { flyerName: { $literal: name } }),
@@ -115,13 +122,13 @@ export class UserFlyerService {
     });
   }
 
-  async updateOwned(id: string, userId: string, { status, note }: UpdateUserFlyerDto) {
-    if (status === undefined && note === undefined) {
-      throw new BadRequestException('Provide a status or note');
+  async updateOwned(id: string, userId: string, input: UpdateUserFlyerDto) {
+    if (input.status === undefined && input.note === undefined && input.inCollection === undefined) {
+      throw new BadRequestException('Provide a status, collection choice or note');
     }
 
     const updated = await this.model
-      .findOneAndUpdate({ _id: id, user: userId }, statusUpdate({ status, note }), { new: true })
+      .findOneAndUpdate({ _id: id, user: userId }, statusUpdate(input), { new: true })
       .lean()
       .exec();
     if (!updated) {
@@ -157,7 +164,11 @@ export class UserFlyerService {
         [UserFlyerFilter.WANT]: UserFlyerStatus.WANT,
         [UserFlyerFilter.UNWANTED]: UserFlyerStatus.UNWANTED,
       };
-      source = [{ $match: { user, status: statuses[state] } }, { $project: { flyer: 1, flyerName: 1 } }];
+      const collectionFilter = state === UserFlyerFilter.HAVE ? { inCollection: { $ne: false } } : {};
+      source = [
+        { $match: { user, status: statuses[state], ...collectionFilter } },
+        { $project: { flyer: 1, flyerName: 1 } },
+      ];
     }
     const collection = state === UserFlyerFilter.UNMARKED ? this.flyers : this.model;
     const [page] = await collection
@@ -171,7 +182,7 @@ export class UserFlyerService {
     const [summary] = await this.model
       .aggregate<PublicStatusesRow>([
         { $match: { flyer: new Types.ObjectId(data.flyer) } },
-        { $group: { _id: null, statuses: { $push: { user: '$user', status: '$status' } } } },
+        { $group: { _id: null, statuses: { $push: statusSummary } } },
         { $project: { _id: 0, ...publicStatuses } },
       ])
       .exec();

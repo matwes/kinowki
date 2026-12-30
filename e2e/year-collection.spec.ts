@@ -246,6 +246,53 @@ async function selectStatus(page: Page, status: UserFlyerStatus) {
   return draft.locator('button[type="submit"]');
 }
 
+test('legacy trades start checked and changing just the checkbox updates ownership in both directions', async ({
+  api,
+  page,
+}) => {
+  const data = album(5);
+  const target = data[2];
+  const saved = { ...target.userFlyer, flyer: target._id, flyerName: target.sortName };
+  const statuses = { have: [], trade: [user._id], want: [] };
+  const path = 'PUT /user-flyer/' + target._id;
+  api.respond(endpoint, { json: { data, totalRecords: data.length } });
+  api.respond(
+    path,
+    { json: { data: { ...saved, inCollection: false }, statuses: { ...statuses, tradeOnlyCount: 1 } } },
+    { json: { data: saved, statuses } }
+  );
+  await page.goto('/kolekcja?r=2025&status=trade');
+  const open = page.getByRole('button', { name: 'Zmień status ulotki' });
+  const owners = page.getByRole('button', { name: 'Pokaż użytkowników według statusu' });
+  const form = page.locator('.p-popover form');
+  const checkbox = form.getByRole('checkbox', { name: 'Uwzględnij w kolekcji' });
+  const save = form.locator('button[type="submit"]');
+  await open.click();
+  await expect(checkbox).toBeChecked();
+  await form.locator('.p-togglebutton').nth(UserFlyerStatus.HAVE).click();
+  await expect(checkbox).toHaveCount(0);
+  await form.locator('.p-togglebutton').nth(UserFlyerStatus.TRADE).click();
+  await form.getByText('Uwzględnij w kolekcji').click();
+  await expect(checkbox).not.toBeChecked();
+  await save.click();
+  await expect(stat(page, 'have')).toContainText('1');
+  await expect(stat(page, 'trade')).toContainText('1');
+  await expect(page.locator('.completion')).toContainText('20%');
+  await expect(owners).toHaveText('0');
+  await expect(open).toHaveAttribute('aria-expanded', 'false');
+  await open.click();
+  await expect(checkbox).not.toBeChecked();
+  await form.getByText('Uwzględnij w kolekcji').click();
+  await save.click();
+  await expect(owners).toHaveText('1');
+  await expect(page.locator('.completion')).toContainText('40%');
+  expect(api.calls(path).map((request) => request.postDataJSON())).toEqual([
+    { inCollection: false },
+    { inCollection: true },
+  ]);
+  expect(api.calls(endpoint)).toHaveLength(1);
+});
+
 test.describe('editing a collection status', () => {
   const data = album(5);
   const target = data[0];

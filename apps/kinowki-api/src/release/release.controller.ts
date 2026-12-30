@@ -35,6 +35,12 @@ export class ReleaseController {
     return { message: 'Release options loaded successfully', ...(await this.releaseService.getOptions(query)) };
   }
 
+  @Get(':id/flyers')
+  async gallery(@Param('id') id: string, @OptionalUser() user: UserDto | null) {
+    const data = await this.releaseService.gallery(id, user?._id);
+    return { message: 'Release flyers loaded successfully', data, totalRecords: data.length };
+  }
+
   @Get(':id')
   async get(@Param('id') id: string) {
     return { message: 'release found successfully', data: await this.releaseService.get(id) };

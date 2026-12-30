@@ -7,7 +7,7 @@ import { DataViewModule } from '@openng/optimus-ui/dataview';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { SelectModule } from '@openng/optimus-ui/select';
 
-import { type FlyerDto, type FlyerQueryDto, flyerKinds, flyerTypes } from '@kinowki/shared';
+import { type FlyerDto, type FlyerQueryDto, type FlyerReleaseDto, flyerKinds, flyerTypes } from '@kinowki/shared';
 import { FlyerApiService, FlyerSizeApiService } from '../../core/api';
 import { LargeFlyerComponent } from '../../shared/components/flyer-tile/large-flyer.component';
 import { CatalogDeleteService } from '../../shared/dialogs/catalog-delete.service';
@@ -24,6 +24,7 @@ import {
 } from '../../shared/list';
 import { updateFlyer } from '../../shared/utils/flyer-updates';
 import { FlyerDialogService } from './flyer-dialog';
+import { ReleaseGalleryComponent } from './release-gallery.component';
 import { flyerSorts, readFlyerQuery, writeFlyerQuery } from './flyer-query';
 
 const sizeGroups = [
@@ -47,6 +48,7 @@ const sizeGroups = [
     LargeFlyerComponent,
     ListErrorComponent,
     OptimusFieldDirective,
+    ReleaseGalleryComponent,
     SelectModule,
     VisibleToDirective,
   ],
@@ -79,6 +81,7 @@ export class FlyersComponent {
   });
   readonly sorts = flyerSorts;
   readonly route = listRoute(readFlyerQuery, writeFlyerQuery);
+  readonly gallery = signal<{ release: FlyerReleaseDto; flyerId: string } | null>(null);
   readonly expanded = signal(false);
   readonly filterCount = computed(() => {
     const { flyerSize, flyerType, flyerKind, flyerTags } = this.route.query();

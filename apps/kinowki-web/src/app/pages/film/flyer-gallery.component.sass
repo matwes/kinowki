@@ -1,0 +1,70 @@
+@use 'controls'
+
+@include controls.buttons
+@include controls.switch
+
+:host
+  display: block
+
+.toolbar
+  display: flex
+  flex-wrap: wrap
+  align-items: center
+  justify-content: space-between
+  gap: 12px
+  padding-block: 18px
+  overflow-wrap: anywhere
+
+  > div:first-child
+    flex: 1 1 280px
+    min-width: 0
+
+  &.sticky
+    position: sticky
+    top: 0
+    z-index: 1
+    background: var(--gallery-background, #121212)
+
+.wall
+  display: grid
+  grid-template-columns: repeat(min(var(--count), var(--columns, 4)), minmax(0, 1fr))
+  column-gap: 16px
+
+  &:has(> :only-child)
+    max-width: min(52dvh, 550px)
+
+  &.pairs
+    --columns: 2
+    --surface-ratio: 210 / 148
+
+    &:has(> :only-child)
+      max-width: min(98dvh, 980px)
+
+  app-gallery-flyer
+    margin-bottom: 20px
+
+@container release-list (max-width: 1100px)
+  .wall:not(.pairs)
+    --columns: 3
+
+@container release-list (max-width: 680px)
+  .toolbar
+    padding-block: 12px
+
+    .switch
+      width: 100%
+
+      button
+        flex: 1
+
+  .wall
+    column-gap: 9px
+
+    &:not(.pairs)
+      --columns: 2
+
+    &.pairs
+      --columns: 1
+
+    app-gallery-flyer
+      margin-bottom: 12px

@@ -162,11 +162,17 @@ export const flyerBodies = {
   update: flyerBody.partial().extend({ revision }).transform(stripMetadata).refine(hasChanges),
 };
 const status = z.enum(UserFlyerStatus);
+const inCollection = z.boolean().optional();
 export const userFlyerBodies = {
   create: z
-    .strictObject({ flyer: objectId, flyerName: z.string().optional(), status, note })
-    .transform(({ flyer, status, note }) => ({ flyer, status, ...(note !== undefined ? { note } : {}) })),
-  update: z.strictObject({ status: status.optional(), note }).refine(nonEmpty),
+    .strictObject({ flyer: objectId, flyerName: z.string().optional(), status, inCollection, note })
+    .transform(({ flyer, status, inCollection, note }) => ({
+      flyer,
+      status,
+      ...(inCollection !== undefined && { inCollection }),
+      ...(note !== undefined && { note }),
+    })),
+  update: z.strictObject({ status: status.optional(), inCollection, note }).refine(nonEmpty),
 };
 
 // Only decimal strings from the query string can become numbers.

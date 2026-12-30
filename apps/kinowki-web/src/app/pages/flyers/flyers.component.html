@@ -128,6 +128,7 @@
             class="slot"
             [flyer]="flyer"
             [editDisabled]="editorUnavailable()"
+            (showGallery)="gallery.set({ release: $event, flyerId: flyer._id })"
             (edit)="openFlyerDialog(flyer)"
             (duplicate)="openFlyerDialog(flyer, true)"
             (remove)="deleteFlyer(flyer)"
@@ -138,3 +139,12 @@
   </p-dataview>
   <p-confirmDialog [style.width.rem]="28" />
 </div>
+@defer (when gallery()) {
+  @if (gallery(); as selection) {
+    <app-release-gallery
+      [release]="selection.release"
+      [flyerId]="selection.flyerId"
+      (closed)="gallery.set(null)"
+      (statusChanged)="flyersPage.saved($event)" />
+  }
+}

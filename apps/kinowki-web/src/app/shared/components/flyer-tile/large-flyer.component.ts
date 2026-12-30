@@ -1,7 +1,14 @@
+import { I18nPluralPipe } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
 
-import { summarizeFlyerReleases, type LargeFlyerDto, type SavedFlyerStatusDto } from '@kinowki/shared';
+import {
+  summarizeFlyerReleases,
+  type FlyerReleaseDto,
+  type LargeFlyerDto,
+  type SavedFlyerStatusDto,
+} from '@kinowki/shared';
 import { VisibleToDirective } from '../../directives/visible-to.directive';
+import { flyerLabels } from '../../utils/catalog-labels';
 import { ReleaseDatePipe } from '../../pipes/release-date';
 import { DistributorLinksComponent } from '../distributor-links.component';
 import { FlyerMetadataComponent, FlyerPassportComponent } from '../flyer-passport';
@@ -22,6 +29,7 @@ import { FlyerTitleComponent } from './flyer-title.component';
     FlyerScansComponent,
     FlyerTitleComponent,
     FlyerCountsComponent,
+    I18nPluralPipe,
     ReleaseDatePipe,
     UserFlyerStatusButtonComponent,
     VisibleToDirective,
@@ -32,6 +40,8 @@ export class LargeFlyerComponent {
   readonly summary = computed(() => summarizeFlyerReleases(this.flyer().releases));
   readonly editDisabled = input(false);
 
+  readonly flyerLabels = flyerLabels;
+  readonly showGallery = output<FlyerReleaseDto>();
   readonly duplicate = output<void>();
   readonly edit = output<void>();
   readonly remove = output<void>();

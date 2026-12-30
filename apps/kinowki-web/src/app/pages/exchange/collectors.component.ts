@@ -45,6 +45,7 @@ export class CollectorsComponent {
   readonly sortChange = output<ExchangeSort>();
   readonly selectCollection = output<ExchangeSelection>();
   readonly retry = output<void>();
+  readonly pageSize = 15;
   readonly trackById = trackById;
   readonly isMatch = isMatch;
   readonly have = UserFlyerFilter.HAVE;

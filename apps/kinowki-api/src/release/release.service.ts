@@ -13,7 +13,7 @@ import type {
   UpdateReleaseDto,
 } from '@kinowki/shared';
 
-import { toRelease, toSmallFlyer } from '../catalog-read/catalog-dto';
+import { toGalleryFlyer, toRelease, toSmallFlyer } from '../catalog-read/catalog-dto';
 import { CatalogService } from '../catalog-read/catalog.service';
 import type { ReleaseDetailsRow, ReleaseOptionRow } from '../catalog-read/catalog.types';
 import { findByIdOrFail } from '../catalog-read/find-by-id';
@@ -23,6 +23,7 @@ import { Film } from '../film/film.schema';
 import { pageFacet } from '../utils/page-facet';
 import { getRegex } from '../utils/regex';
 import { withStringId } from '../utils/string-id';
+import { releaseFlyerCount } from './release-flyer-count';
 import { Release } from './release.schema';
 import { toStoredRelease } from './stored-release';
 
@@ -37,21 +38,8 @@ function distributorPage(
   if (year) match.year = year;
   if (withFlyers) match.flyerCount = { $gt: 0 };
   return [
-    {
-      $lookup: {
-        from: 'flyers',
-        localField: '_id',
-        foreignField: 'releases',
-        pipeline: [{ $count: 'count' }],
-        as: 'flyerStats',
-      },
-    },
-    {
-      $set: {
-        year: { $toInt: { $substrBytes: ['$date', 0, 4] } },
-        flyerCount: { $ifNull: [{ $first: '$flyerStats.count' }, 0] },
-      },
-    },
+    ...releaseFlyerCount,
+    { $set: { year: { $toInt: { $substrBytes: ['$date', 0, 4] } } } },
     {
       $facet: {
         data: [{ $match: match }, ...data],
@@ -89,6 +77,11 @@ export class ReleaseService {
     @InjectModel(Film.name) private readonly films: Model<Film>,
     private readonly editor: FilmEditorService
   ) {}
+
+  async gallery(id: string, userId?: string) {
+    const rows = await this.catalog.flyersForReleases([id], userId);
+    return rows.map(toGalleryFlyer);
+  }
 
   async get(id: string) {
     return toStoredRelease(await findByIdOrFail(this.model, id));

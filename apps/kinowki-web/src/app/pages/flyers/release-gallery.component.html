@@ -1,0 +1,30 @@
+@let result = flyers.state();
+<p-dialog
+  [visible]="true"
+  [modal]="true"
+  [dismissableMask]="true"
+  [draggable]="false"
+  [resizable]="false"
+  closeAriaLabel="Zamknij galerię"
+  appendTo="body"
+  [header]="release().film?.title"
+  [style]="{ width: 'min(96vw, 1080px)' }"
+  (visibleChange)="close()">
+  <div class="gallery">
+    @if (result.error; as message) {
+      <app-list-error [message]="message" (retry)="flyers.reload()" />
+    } @else if (result.loading) {
+      <p role="status">Ładowanie ulotek…</p>
+    } @else if (editions().length) {
+      <app-flyer-gallery [editions]="editions()" [selectedId]="flyerId()" (statusChanged)="saved($event)">
+        <div class="details">
+          <strong>{{ editions().length | i18nPlural: flyerLabels }}</strong>
+          <time>{{ release().date | releaseDate: 'short' }}</time>
+          <app-distributor-links [compact]="true" [distributors]="release().distributors" />
+        </div>
+      </app-flyer-gallery>
+    } @else {
+      <p>Brak ulotek do tej premiery.</p>
+    }
+  </div>
+</p-dialog>

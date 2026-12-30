@@ -34,7 +34,7 @@
     [attr.aria-expanded]="users.popover.visible()"
     aria-label="Pokaż użytkowników według statusu"
     (click)="users.toggle($event)">
-    <i class="pi pi-users" aria-hidden="true"></i><span>{{ item.have.length + item.trade.length }}</span>
+    <i class="pi pi-users" aria-hidden="true"></i><span>{{ ownerCount() }}</span>
   </button>
   <app-flyer-passport #passport [flyer]="item" />
 </div>

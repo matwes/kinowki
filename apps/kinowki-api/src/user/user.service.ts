@@ -37,7 +37,18 @@ function countStatus(status: UserFlyerStatus, as: StatusGroup): PipelineStage.Lo
       from: 'userflyers',
       localField: '_id',
       foreignField: 'user',
-      pipeline: [{ $match: { status } }, { $count: 'total' }],
+      pipeline: [
+        { $match: { status } },
+        status === UserFlyerStatus.TRADE
+          ? {
+              $group: {
+                _id: null,
+                total: { $sum: 1 },
+                collected: { $sum: { $cond: [{ $eq: ['$inCollection', false] }, 0, 1] } },
+              },
+            }
+          : { $count: 'total' },
+      ],
       as,
     },
   };
@@ -170,8 +181,9 @@ export class UserService {
   }
 
   async getCollectors(params: PageParams, includeOther = false) {
-    const haveTotal = { $add: [total('have'), total('trade')] };
-    const marked = { $add: [haveTotal, total('want'), total('unwanted')] };
+    const collectedTrades = { $ifNull: [{ $first: '$trade.collected' }, 0] };
+    const haveTotal = { $add: [total('have'), collectedTrades] };
+    const marked = { $add: [total('have'), total('trade'), total('want'), total('unwanted')] };
     // Count the catalogue once per directory request, never once per collector.
     const totalFlyers = includeOther ? await this.flyers.countDocuments().hint({ _id: 1 }).exec() : 0;
     return this.activePage<CollectorDto>(params, [

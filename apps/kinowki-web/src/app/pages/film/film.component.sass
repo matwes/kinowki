@@ -92,47 +92,14 @@ progress
 app-film-attributes
   margin-top: 0
 
-.switch
-  display: flex
-  padding: 3px
-  border: 1px solid var(--line)
-  border-radius: 8px
-  background: var(--p-surface-900)
-
-  button
-    padding-inline: 12px
-    font-size: 13px
-    font-weight: 600
-
-    &[aria-pressed=true]
-      color: var(--p-primary-color)
-      background: color-mix(in srgb, currentColor 14%, transparent)
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent)
+@include controls.switch
 
 .series
   display: grid
   grid-template-columns: clamp(210px, 17cqi, 255px) minmax(0, 1fr)
   gap: clamp(18px, 2cqi, 35px)
 
-.toolbar
-  display: flex
-  flex-wrap: wrap
-  align-items: center
-  justify-content: space-between
-  gap: 12px
-  padding-block: 18px
-  overflow-wrap: anywhere
-
-  > div:first-child
-    flex: 1 1 280px
-    min-width: 0
-
-  &.sticky
-    position: sticky
-    top: 0
-    z-index: 1
-    background: #121212
-
+app-flyer-gallery
   h2
     font-size: 22px
     margin: 0
@@ -161,28 +128,6 @@ app-film-attributes
     opacity: .65
     padding-block: 8px
     border-top: 1px solid var(--line)
-
-.wall
-  display: grid
-  grid-template-columns: repeat(min(var(--count), var(--columns, 4)), minmax(0, 1fr))
-  column-gap: 16px
-
-  &:has(> :only-child)
-    max-width: min(52dvh, 550px)
-
-  &.pairs
-    --columns: 2
-    --surface-ratio: 210 / 148
-
-    &:has(> :only-child)
-      max-width: min(98dvh, 980px)
-
-  app-gallery-flyer
-    margin-bottom: 20px
-
-@container release-list (max-width: 1100px)
-  .wall:not(.pairs)
-    --columns: 3
 
 @container release-list (max-width: 860px)
   .series
@@ -213,33 +158,9 @@ app-film-attributes
   .original
     font-size: 13px
 
-  .switch button
-    padding-inline: 9px
-    font-size: 12px
-
-  .toolbar
-    padding-block: 12px
-
-    .switch
-      width: 100%
-
-      button
-        flex: 1
-
+  app-flyer-gallery
     h2, .year
       display: none
 
     .title
       justify-content: space-between
-
-  .wall
-    column-gap: 9px
-
-    &:not(.pairs)
-      --columns: 2
-
-    &.pairs
-      --columns: 1
-
-    app-gallery-flyer
-      margin-bottom: 12px

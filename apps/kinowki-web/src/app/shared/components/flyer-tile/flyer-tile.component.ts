@@ -11,6 +11,7 @@ import {
 
 import { VisibleToDirective } from '../../directives/visible-to.directive';
 import { ReleaseDatePipe } from '../../pipes/release-date';
+import { collectionOwnerCount } from '../../utils/flyer-collection';
 import { FlyerPassportComponent } from '../flyer-passport';
 import { FlyerScansComponent } from '../flyer-scans/flyer-scans.component';
 import { FlyerUsersPopoverComponent } from '../flyer-users-popover';
@@ -44,6 +45,7 @@ export class FlyerTileComponent {
   readonly submission = input<FlyerStatusSubmission>();
   readonly statusChanged = output<SavedFlyerStatusDto>();
 
+  readonly ownerCount = computed(() => collectionOwnerCount(this.flyer()));
   readonly summary = computed(() => {
     const item = this.flyer();
     if ('film' in item) {

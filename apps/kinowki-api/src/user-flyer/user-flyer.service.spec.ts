@@ -40,7 +40,7 @@ describe('User flyer update', () => {
     expect(update).toHaveBeenCalledWith({ _id: id, user: owner }, expect.anything(), expect.anything());
   });
 
-  it('only writes status and note, even if the request contains other fields', async () => {
+  it('only writes status, collection choice and note, even if the request contains other fields', async () => {
     const id = new Types.ObjectId();
     const owner = new Types.ObjectId();
     const flyer = new Types.ObjectId();
@@ -60,7 +60,16 @@ describe('User flyer update', () => {
     });
     expect(update).toHaveBeenCalledWith(
       expect.anything(),
-      [{ $set: { status: changes.status, note: { $literal: changes.note }, activityAt: expect.any(Object) } }],
+      [
+        {
+          $set: {
+            status: changes.status,
+            inCollection: '$$REMOVE',
+            note: { $literal: changes.note },
+            activityAt: expect.any(Object),
+          },
+        },
+      ],
       expect.anything()
     );
   });

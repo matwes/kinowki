@@ -12,6 +12,12 @@
       <i [class]="item.icon" [pTooltip]="item.tooltip" [showDelay]="400"></i>
     </ng-template>
   </p-selectButton>
+  @if (fields.status().value() === trade) {
+    <label class="flex align-items-center gap-2 text-sm cursor-pointer">
+      <p-checkbox [formField]="fields.inCollection" [binary]="true" />
+      Uwzględnij w kolekcji
+    </label>
+  }
   <textarea pTextarea [autoResize]="true" [formField]="fields.note" placeholder="Notatka..."></textarea>
   @if (error(); as message) {
     <small role="alert" class="text-red-400">{{ message }}</small>

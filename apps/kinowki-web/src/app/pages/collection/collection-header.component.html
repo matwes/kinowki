@@ -39,13 +39,11 @@
       </button>
     }
   </div>
-  <div
-    class="completion"
-    title="Kompletność kolekcji. Posiadane ulotki, w tym na wymianę, jako procent wszystkich z roku.">
+  <div class="completion" title="Procent ulotek z danego roku uwzględnionych w kolekcji.">
     <strong [style.--progress]="totals.percent + '%'">{{ busy() ? '–' : totals.percent + '%' }}</strong>
   </div>
   <div class="segments" aria-hidden="true">
-    <span data-status="have" [style.flex-grow]="totals.have - totals.trade"></span>
+    <span data-status="have" [style.flex-grow]="totals.haveOnly"></span>
     <span data-status="trade" [style.flex-grow]="totals.trade"></span>
     <span data-status="want" [style.flex-grow]="totals.want"></span>
     <span data-status="unwanted" [style.flex-grow]="totals.unwanted"></span>

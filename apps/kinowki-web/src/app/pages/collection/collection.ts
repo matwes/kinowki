@@ -1,6 +1,7 @@
 import { type CollectionFlyerDto, UserFlyerStatus } from '@kinowki/shared';
 import { type QueryParams, searchText } from '../../shared/list/list-query';
 import { years } from '../../shared/utils/calendar-years';
+import { isInCollection, collectionOwnerCount } from '../../shared/utils/flyer-collection';
 
 export const sorts = [
   { label: 'Alfabetycznie A–Z', value: 'az' },
@@ -83,7 +84,7 @@ function matches(flyer: CollectionFlyerDto, status: Filter) {
   const state = category(flyer);
   switch (status) {
     case 'have':
-      return state === 'have' || state === 'trade';
+      return isInCollection(flyer.userFlyer);
     case 'available':
       return state === 'want' && available(flyer);
     default:
@@ -93,18 +94,19 @@ function matches(flyer: CollectionFlyerDto, status: Filter) {
 
 export function collectionStats(items: CollectionFlyerDto[]) {
   const counts = { all: items.length, have: 0, trade: 0, want: 0, unwanted: 0, unmarked: 0, available: 0 };
+  let haveOnly = 0;
   for (const item of items) {
     const state = category(item);
-    counts[state]++;
+    if (state === 'have') haveOnly++;
+    else counts[state]++;
+    if (isInCollection(item.userFlyer)) counts.have++;
     if (state === 'want' && available(item)) counts.available++;
   }
-  counts.have += counts.trade;
   const percent = counts.all ? Math.floor((100 * counts.have) / counts.all) : 0;
-  return { ...counts, percent };
+  return { ...counts, haveOnly, percent };
 }
 
 const alphabet = new Intl.Collator('pl', { sensitivity: 'base' });
-const owners = (item: CollectionFlyerDto) => item.have.length + item.trade.length;
 
 function compare(a: CollectionFlyerDto, b: CollectionFlyerDto, sort: Sort) {
   switch (sort) {
@@ -113,9 +115,9 @@ function compare(a: CollectionFlyerDto, b: CollectionFlyerDto, sort: Sort) {
     case 'newest':
       return b.sortDate.localeCompare(a.sortDate);
     case 'rare':
-      return owners(a) - owners(b);
+      return collectionOwnerCount(a) - collectionOwnerCount(b);
     case 'popular':
-      return owners(b) - owners(a);
+      return collectionOwnerCount(b) - collectionOwnerCount(a);
     case 'wanted':
       return b.want.length - a.want.length;
     case 'az':

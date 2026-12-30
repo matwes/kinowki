@@ -18,10 +18,12 @@ export enum UserFlyerFilter {
 export interface CreateUserFlyerDto {
   flyer: string;
   status: UserFlyerStatus;
+  /** Only a trade explicitly excluded from the collection stores false. */
+  inCollection?: boolean;
   note?: string | null;
 }
 
-export type UpdateUserFlyerDto = Partial<Pick<CreateUserFlyerDto, 'status' | 'note'>>;
+export type UpdateUserFlyerDto = Partial<Pick<CreateUserFlyerDto, 'status' | 'inCollection' | 'note'>>;
 
 export interface UserFlyerDto extends CreateUserFlyerDto {
   flyerName: string;
@@ -32,10 +34,11 @@ export interface UserFlyerDto extends CreateUserFlyerDto {
 export interface PublicFlyerStatusesDto {
   have: string[];
   trade: string[];
+  tradeOnlyCount?: number;
   want: string[];
 }
 
-export type ViewerFlyerStatusDto = Pick<UserFlyerDto, '_id' | 'user' | 'status' | 'note'>;
+export type ViewerFlyerStatusDto = Pick<UserFlyerDto, '_id' | 'user' | 'status' | 'inCollection' | 'note'>;
 
 export interface FlyerStatusesDto extends PublicFlyerStatusesDto {
   userFlyer?: ViewerFlyerStatusDto;

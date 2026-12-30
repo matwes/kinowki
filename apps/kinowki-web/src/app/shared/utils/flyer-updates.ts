@@ -18,7 +18,9 @@ export function updateFlyer<T extends FlyerStatusesDto & { _id: string }>(
   flyer: T,
   { data, statuses }: SavedFlyerStatusDto
 ): T {
-  return flyer._id === data.flyer ? { ...flyer, ...statuses, userFlyer: data } : flyer;
+  return flyer._id === data.flyer
+    ? { ...flyer, ...statuses, tradeOnlyCount: statuses.tradeOnlyCount, userFlyer: data }
+    : flyer;
 }
 
 export function updateRelease<T extends { flyers: SmallFlyerDto[] }>(release: T, saved: SavedFlyerStatusDto): T {

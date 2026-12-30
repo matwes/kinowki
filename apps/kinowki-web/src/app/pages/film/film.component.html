@@ -50,49 +50,30 @@
         <app-film-picker [films]="series.films" [index]="selectedIndex()" (selectFilm)="selectFilm($event)" />
       }
       <section class="content" [attr.aria-label]="movie.title">
-        <div class="toolbar" [class.sticky]="editions().length > 4">
-          <div>
-            @if (!series.single) {
-              <div class="title">
-                <h2>{{ movie.title }}</h2>
-                <span class="year">{{ movie.year }}</span>
-                <app-film-attributes [film]="movie" />
-                <app-edit-film *appVisibleTo="'admin'" [film]="movie" (saved)="group.reload()" />
-              </div>
-              @if (movie.originalTitle && movie.originalTitle !== movie.title) {
-                <div class="original">{{ movie.originalTitle }}</div>
-              }
-            }
-            @if (movie.releases.length === 1) {
-              <app-distributor-badge [release]="movie.releases[0]" layout="film" />
-            } @else if (movie.releases.length) {
-              <strong class="all">Wszystkie premiery</strong>
-            } @else {
-              <span class="empty">Brak premier</span>
-            }
-          </div>
-          @if (editions().length) {
-            <div class="switch" role="group" aria-label="Strony ulotek">
-              @for (option of sides; track option.value) {
-                <button type="button" [attr.aria-pressed]="side() === option.value" (click)="side.set(option.value)">
-                  {{ option.label }}
-                </button>
-              }
+        <app-flyer-gallery
+          [editions]="editions()"
+          [showRelease]="movie.releases.length > 1"
+          [(side)]="side"
+          (statusChanged)="saved($event)">
+          @if (!series.single) {
+            <div class="title">
+              <h2>{{ movie.title }}</h2>
+              <span class="year">{{ movie.year }}</span>
+              <app-film-attributes [film]="movie" />
+              <app-edit-film *appVisibleTo="'admin'" [film]="movie" (saved)="group.reload()" />
             </div>
-          }
-        </div>
-        @if (editions().length) {
-          <div class="wall" [class.pairs]="side() === 'both'" [style.--count]="editions().length">
-            @for (edition of editions(); track edition.flyer._id) {
-              <app-gallery-flyer
-                [edition]="edition"
-                [number]="$index + 1"
-                [side]="side()"
-                [showRelease]="movie.releases.length > 1"
-                (statusChanged)="saved($event)" />
+            @if (movie.originalTitle && movie.originalTitle !== movie.title) {
+              <div class="original">{{ movie.originalTitle }}</div>
             }
-          </div>
-        }
+          }
+          @if (movie.releases.length === 1) {
+            <app-distributor-badge [release]="movie.releases[0]" layout="film" />
+          } @else if (movie.releases.length) {
+            <strong class="all">Wszystkie premiery</strong>
+          } @else {
+            <span class="empty">Brak premier</span>
+          }
+        </app-flyer-gallery>
         @if (movie.releases.length > 1) {
           @for (release of emptyReleases(); track release._id) {
             <app-distributor-badge [release]="release" layout="film" />

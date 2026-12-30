@@ -16,6 +16,7 @@ import {
   type FilmGroupDetailsDto,
   type FilmEditDto,
   type LargeFlyerDto,
+  type GalleryFlyerDto,
   type ExchangeFlyerDto,
   type SavedFlyerStatusDto,
   type FilmWithReleasesDto,
@@ -193,6 +194,22 @@ integration('Film catalogue (MongoDB)', () => {
           data: [{ _id: String(flyers[2]._id), kind: 'flyer', name: 'Flyer 2', date: '2026-03-01' }],
           totalRecords: 40,
         });
+      }
+    });
+
+    it('stops reporting a film as soon as it has a release, even a future one without flyers', async () => {
+      expect(await audit('releases')).toMatchObject({
+        data: [{ _id: String(id(110)), kind: 'film', name: 'Solo', year: 2025 }],
+        totalRecords: 1,
+      });
+
+      const release = { ...releases[0], _id: id(950), film: id(110), date: '2099-01-00' };
+      const rows = db.collection('releases');
+      await rows.insertOne(release);
+      try {
+        expect(await audit('releases')).toMatchObject({ data: [], totalRecords: 0 });
+      } finally {
+        await rows.deleteOne({ _id: release._id });
       }
     });
 
@@ -582,6 +599,7 @@ integration('Film catalogue (MongoDB)', () => {
       want: [other.toString()],
     });
     expect(flyer.releases.map((r) => r._id)).toEqual(shared.releases.map(String));
+    expect(flyer.releases.map((r) => r.flyerCount)).toEqual([2, 2, 2]);
     expect(flyer.releases[0].distributors).toEqual([
       { _id: String(id(112)), name: 'B', logo: 'studio-b.png' },
       { _id: String(id(111)), name: 'A' },
@@ -599,6 +617,25 @@ integration('Film catalogue (MongoDB)', () => {
     const anonymous = await get<PageResponseDto<LargeFlyerDto>>(path, false);
     expect(anonymous.data[0].userFlyer).toBeUndefined();
     expect(anonymous.data[0].trade).toEqual([me.toString()]);
+  });
+
+  it('counts and loads only flyers for the selected release, not the whole film', async () => {
+    const page = await get<PageResponseDto<LargeFlyerDto>>('flyer?rows=10');
+    const only = page.data.find((item) => item._id === String(flyers[3]._id));
+    expect(only?.releases[0].flyerCount).toBe(1);
+
+    const path = 'release/' + id(200) + '/flyers';
+    const gallery = await get<PageResponseDto<GalleryFlyerDto>>(path);
+    expect(gallery.totalRecords).toBe(2);
+    expect(gallery.data.map((item) => item._id).sort()).toEqual([String(flyers[0]._id), String(shared._id)]);
+    expect(gallery.data.find((item) => item._id === String(shared._id))).toMatchObject({
+      note: shared.note,
+      images: shared.images,
+      userFlyer: { note: 'mine' },
+    });
+    const guest = await get<PageResponseDto<GalleryFlyerDto>>(path, false);
+    expect(guest.data.every((item) => !item.userFlyer)).toBe(true);
+    expect(JSON.stringify(guest)).not.toContain('private');
   });
 
   it('loads one complete flyer for editing only for administrators', async () => {
@@ -710,16 +747,62 @@ integration('Film catalogue (MongoDB)', () => {
     });
   });
 
-  it('returns only public owners and the saved record on status and note changes', async () => {
-    const save = async (path: string, body: object): Promise<SavedFlyerStatusDto> => {
-      const response = await fetch((await app.getUrl()) + '/user-flyer' + path, {
-        method: path ? 'PUT' : 'POST',
-        headers: { 'x-test-user': '1', 'content-type': 'application/json' },
-        body: JSON.stringify(body),
+  async function save(path: string, body: object): Promise<SavedFlyerStatusDto> {
+    const response = await fetch((await app.getUrl()) + '/user-flyer' + path, {
+      method: path ? 'PUT' : 'POST',
+      headers: { 'x-test-user': '1', 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    expect(response.status).toBe(path ? 200 : 201);
+    return response.json();
+  }
+
+  it('keeps trade-only flyers marked, matched and out of collection lists and totals', async () => {
+    const path = '/' + id(501);
+    const directory = 'user?first=0&rows=1';
+    const collection = 'user-flyer?state=have&user=' + me;
+    const before = await get<{ data: { otherTotals: { unmarked: number } }[] }>(directory);
+    expect(before.data[0]).toMatchObject({ haveTotal: 1, tradeTotal: 1 });
+    expect(await get(collection)).toMatchObject({ totalRecords: 1 });
+    try {
+      const excluded = await save(path, { inCollection: false });
+      expect(excluded.data).toMatchObject({ inCollection: false, note: 'mine', status: UserFlyerStatus.TRADE });
+      expect(excluded.statuses).toEqual({ have: [], trade: [String(me)], tradeOnlyCount: 1, want: [String(other)] });
+      expect(await get(directory)).toMatchObject({
+        data: [
+          {
+            haveTotal: 0,
+            tradeTotal: 1,
+            otherTotals: before.data[0].otherTotals,
+          },
+        ],
       });
-      expect(response.status).toBe(path ? 200 : 201);
-      return response.json();
-    };
+      expect(await get(collection)).toMatchObject({ totalRecords: 0 });
+      expect(await get('user-flyer?state=trade&user=' + me, false)).toMatchObject({
+        totalRecords: 1,
+        data: [{ tradeOnlyCount: 1, trade: [String(me)] }],
+      });
+      expect(await get('user-flyer?state=want-match&user=' + other)).toMatchObject({ totalRecords: 1 });
+      const year = await get<PageResponseDto<CollectionFlyerDto>>('flyer/collection?year=2026');
+      expect(year.data.find((item) => item._id === String(shared._id))).toMatchObject({
+        tradeOnlyCount: 1,
+        userFlyer: { inCollection: false, note: 'mine' },
+      });
+      expect((await save(path, { note: 'edited' })).data.inCollection).toBe(false);
+      const restored = await save(path, { inCollection: true });
+      expect(restored.statuses.tradeOnlyCount).toBeUndefined();
+      expect(await get(collection)).toMatchObject({ totalRecords: 1 });
+      expect(await db.collection('userflyers').findOne({ _id: id(501) })).not.toHaveProperty('inCollection');
+      await save('', { flyer: String(shared._id), status: UserFlyerStatus.TRADE, inCollection: false });
+      expect(await get(collection)).toMatchObject({ totalRecords: 0 });
+      await save(path, { status: UserFlyerStatus.HAVE });
+      expect(await db.collection('userflyers').findOne({ _id: id(501) })).not.toHaveProperty('inCollection');
+    } finally {
+      await save(path, { status: UserFlyerStatus.TRADE, inCollection: true, note: 'mine' });
+    }
+  });
+
+  it('returns only public owners and the saved record on status and note changes', async () => {
     const created = await save('', { flyer: String(id(300)), flyerName: 'Flyer 0', status: UserFlyerStatus.HAVE });
     expect(created.statuses).toEqual({ have: [String(me)], trade: [], want: [] });
     reads = 0;

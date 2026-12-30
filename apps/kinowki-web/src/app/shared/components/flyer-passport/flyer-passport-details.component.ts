@@ -1,14 +1,4 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  DestroyRef,
-  ElementRef,
-  inject,
-  input,
-  output,
-  viewChild,
-} from '@angular/core';
+import { Component, computed, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, NavigationSkipped, Router } from '@angular/router';
 import { Popover } from '@openng/optimus-ui/popover';
@@ -25,6 +15,7 @@ import { ReleaseDatePipe } from '../../pipes/release-date';
 import { firstScan } from '../../utils/flyer-image';
 import { DistributorLinksComponent } from '../distributor-links.component';
 import { FilmSummaryComponent } from '../film-summary/film-summary.component';
+import { alignFlyerPopoverOnResize } from '../flyer-popover';
 import { FlyerScansComponent } from '../flyer-scans/flyer-scans.component';
 import { FlyerMetadataComponent } from './flyer-metadata.component';
 
@@ -81,16 +72,7 @@ export class FlyerPassportDetailsComponent {
         if (event instanceof NavigationEnd || event instanceof NavigationSkipped) this.closeRequested.emit();
       });
     this.sizes.load();
-    const panel = this.panel;
-    if (!panel) return;
-    const host = inject<ElementRef<HTMLElement>>(ElementRef);
-    const destroyRef = inject(DestroyRef);
-    afterNextRender(() => {
-      // Both the release details and the scan's natural aspect ratio arrive asynchronously.
-      const observer = new ResizeObserver(() => panel.align());
-      observer.observe(host.nativeElement);
-      destroyRef.onDestroy(() => observer.disconnect());
-    });
+    if (this.panel) alignFlyerPopoverOnResize(this.panel);
   }
 
   edit() {

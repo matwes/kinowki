@@ -5,6 +5,7 @@ import type {
   ApiResponseDto,
   CatalogRecord,
   DistributorReleaseStatsDto,
+  GalleryFlyerDto,
   PageParams,
   PageResponseDto,
   ReleaseOptionDto,
@@ -30,6 +31,10 @@ export class ReleaseApiService {
 
   getAll(filters: Omit<ReleaseQueryDto, keyof PageParams>) {
     return allPages((page) => this.getPage({ ...filters, ...page }));
+  }
+
+  getFlyers(id: string) {
+    return this.http.get<PageResponseDto<GalleryFlyerDto>>(this.url + '/' + id + '/flyers');
   }
 
   getOptions(title: string, first: number, rows: number) {

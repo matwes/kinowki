@@ -758,6 +758,89 @@ for (const path of ['/filmy', '/premiery?r=2026&m=12', '/dystrybutorzy?dystrybut
   });
 }
 
+test('the large tile opens the displayed release only and synchronises gallery status changes', async ({
+  api,
+  page,
+}) => {
+  const [first, later] = flyer.releases;
+  const item = {
+    ...flyer,
+    releases: [
+      { ...later, flyerCount: 5 },
+      { ...first, flyerCount: 2 },
+    ],
+    note: 'Bez napisu Helios',
+    images: [...flyer.images, { original: '/reverse.jpg' }],
+  };
+  const other = { ...item, _id: '8'.repeat(24), note: 'Helios' };
+  const single = { ...flyer, _id: '9'.repeat(24), releases: [{ ...later, flyerCount: 1 }] };
+  const path = 'GET /release/' + first._id + '/flyers';
+  api.respond('GET /flyer', { json: { data: [item, single], totalRecords: 2 } });
+  api.respond(path, { json: { data: [other, item], totalRecords: 2 } });
+  await page.goto('/ulotki');
+  const tiles = page.locator('app-large-flyer');
+  const trigger = tiles.getByRole('button', { name: /Zobacz wszystkie/ });
+  await expect(trigger).toHaveText('2 ulotki');
+  expect(api.calls(path)).toHaveLength(0);
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: film.title });
+  const cards = dialog.locator('app-gallery-flyer');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText('Wybrana ulotka');
+  await expect(cards.first()).toContainText(item.note);
+  await expect(cards.first().locator('.scans img')).toHaveCount(2);
+  await dialog.getByRole('button', { name: 'Rewers', exact: true }).click();
+  await expect(cards.first().locator('.scans img')).toHaveCount(1);
+
+  api.respond('POST /user-flyer', {
+    status: 201,
+    json: {
+      data: { _id: '4'.repeat(24), flyer: item._id, user: user._id, status: 1, flyerName: film.title },
+      statuses: { have: [partner._id], trade: [user._id], want: [] },
+    },
+  });
+  await cards.first().getByRole('button', { name: 'Zmień status ulotki' }).click();
+  const form = page.locator('.p-popover form');
+  await form.locator('.p-togglebutton').nth(1).click();
+  await form.locator('button[type="submit"]').click();
+  await expect(cards.first().locator('[data-status="status-trade"]')).toBeVisible();
+  await expect(form).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(tiles.first().locator('[data-status="status-trade"]')).toBeVisible();
+  expect(api.calls('GET /flyer')).toHaveLength(1);
+});
+
+test('the variants badge fits next to a long title on mobile and retries a failed gallery', async ({ api, page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const title = 'Niesamowite przygody skarpetek. Do roboty! Jeszcze dłuższy tytuł';
+  api.role = null;
+  const release = { ...flyer.releases[0], film: { ...film, title }, flyerCount: 5 };
+  const data = Array.from({ length: 5 }, (_, i) => ({ ...flyer, _id: i ? String(i).repeat(24) : flyer._id }));
+  api.respond('GET /flyer', { json: { data: [{ ...flyer, releases: [release] }], totalRecords: 1 } });
+  api.respond(
+    'GET /release/' + release._id + '/flyers',
+    { status: 503 },
+    { json: { data, totalRecords: data.length } }
+  );
+  await page.goto('/ulotki');
+  const heading = page.locator('app-large-flyer app-flyer-title');
+  await expect(heading.getByRole('link')).toHaveText(title);
+  const badge = heading.getByRole('button', { name: /Zobacz wszystkie/ });
+  await expect(badge).toHaveText('5 ulotek');
+  expect(await heading.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await badge.click();
+  await page.getByRole('button', { name: 'Spróbuj ponownie' }).click();
+  const dialog = page.getByRole('dialog', { name: title });
+  await expect(dialog.locator('app-gallery-flyer')).toHaveCount(5);
+  await expect(dialog.getByRole('button', { name: 'Zmień status ulotki' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Awers', exact: true }).click();
+  expect(await dialog.locator('.wall').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await dialog.getByRole('button', { name: 'Zamknij galerię' }).click();
+  await expect(page.locator('app-release-gallery')).toHaveCount(0);
+});
+
 test('large flyers prioritise the note and reuse their data for both passport buttons', async ({ api, page }) => {
   const item = {
     ...flyer,

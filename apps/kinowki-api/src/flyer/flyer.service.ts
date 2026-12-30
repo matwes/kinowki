@@ -21,6 +21,7 @@ import { atRevision, missingOrChanged } from '../catalog-write/revision';
 import { DistributorStatsService, todayUtc } from '../distributor/distributor-stats.service';
 import { filmSummaryLookup } from '../film/film-dto';
 import { FlyerSizeService } from '../flyer-size/flyer-size.service';
+import { releaseFlyerCount } from '../release/release-flyer-count';
 import { Release } from '../release/release.schema';
 import { Tag } from '../tag/tag.schema';
 import { flyerStatuses } from '../user-flyer/flyer-statuses';
@@ -54,12 +55,14 @@ function orderedLookup(
   ];
 }
 
-const releaseDetails = orderedLookup('releases', [
+const releaseDetails: PipelineStage.FacetPipelineStage[] = [
   ...filmSummaryLookup,
   ...orderedLookup('distributors', [{ $project: { name: 1, logo: 1 } }]),
   { $project: { date: 1, film: 1, distributors: 1, note: 1, releaseType: 1 } },
-]);
-const flyerDetails = [...orderedLookup('tags', [{ $project: { name: 1 } }]), ...releaseDetails];
+];
+const tagDetails = orderedLookup('tags', [{ $project: { name: 1 } }]);
+const flyerDetails = [...tagDetails, ...orderedLookup('releases', releaseDetails)];
+const listDetails = [...tagDetails, ...orderedLookup('releases', [...releaseDetails, ...releaseFlyerCount])];
 
 @Injectable()
 export class FlyerService {
@@ -207,7 +210,7 @@ export class FlyerService {
         { $skip: first },
         { $limit: rows },
         { $project: largeFields },
-        ...flyerDetails,
+        ...listDetails,
         ...flyerStatuses(userId),
       ])
       .collation({ locale: 'pl', strength: 1 })

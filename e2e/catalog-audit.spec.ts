@@ -12,6 +12,25 @@ test('catalog audit stays private and never makes audit requests for a member', 
   expect(api.calls(audit)).toHaveLength(0);
 });
 
+test('an admin can find films without releases and add their first release', async ({ api, page }) => {
+  api.respond(audit, empty, {
+    json: { data: [{ kind: 'film', _id: film._id, name: film.title, year: film.year }], totalRecords: 1 },
+  });
+  api.respond('GET /film/' + film._id + '/edit', { json: { data: { ...film, releases: [] } } });
+  await page.goto('/admin/kontrola');
+  const view = page.locator('app-catalog-audit');
+  await expect(view).toContainText('Nie znaleziono problemów');
+  await view.locator('p-select').click();
+  await page.getByRole('option', { name: 'Filmy bez premier' }).click();
+  await view.getByRole('button', { name: 'Edytuj Kino' }).click();
+  await expect(page).toHaveURL(/filtr=releases/);
+  expect(new URL(api.calls(audit)[1].url()).searchParams.get('check')).toBe('releases');
+  const editor = page.locator('app-film-dialog');
+  await expect(editor.locator('app-film-release')).toHaveCount(0);
+  await editor.getByRole('button', { name: 'Dodaj premierę' }).click();
+  await expect(editor.locator('app-film-release')).toHaveCount(1);
+});
+
 test('filtering issues and saving a film or distributor refreshes the current check', async ({ api, page }) => {
   api.respond(
     audit,

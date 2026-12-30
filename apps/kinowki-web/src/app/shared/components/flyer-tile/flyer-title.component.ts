@@ -10,6 +10,7 @@ import type { MediumFlyerDto } from '@kinowki/shared';
   template: `
     @if (film(); as movie) {
       <a class="film-link" [routerLink]="['/film', movie._id]" [title]="movie.title">{{ movie.title }}</a>
+      <ng-content />
       @if (filmCount() > 1) {
         <button
           type="button"

@@ -1,0 +1,25 @@
+<div class="toolbar" [class.sticky]="editions().length > 4">
+  <div><ng-content /></div>
+  @if (editions().length) {
+    <div class="switch" role="group" aria-label="Strony ulotek">
+      @for (option of sides; track option.value) {
+        <button type="button" [attr.aria-pressed]="side() === option.value" (click)="side.set(option.value)">
+          {{ option.label }}
+        </button>
+      }
+    </div>
+  }
+</div>
+@if (editions().length) {
+  <div class="wall" [class.pairs]="side() === 'both'" [style.--count]="editions().length">
+    @for (edition of editions(); track edition.flyer._id) {
+      <app-gallery-flyer
+        [edition]="edition"
+        [number]="$index + 1"
+        [side]="side()"
+        [showRelease]="showRelease()"
+        [selected]="edition.flyer._id === selectedId()"
+        (statusChanged)="statusChanged.emit($event)" />
+    }
+  </div>
+}

@@ -16,6 +16,9 @@ export class UserFlyer {
   @Prop({ type: Number, enum: UserFlyerStatus, default: UserFlyerStatus.UNWANTED })
   status!: UserFlyerStatus;
 
+  @Prop({ type: Boolean })
+  inCollection?: boolean;
+
   @Prop({ type: Date })
   activityAt?: Date;
 

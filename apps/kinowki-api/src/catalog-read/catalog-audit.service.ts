@@ -15,6 +15,11 @@ import { Flyer } from '../flyer/flyer.schema';
 import { scan } from '../flyer/scan';
 import { pageFacet } from '../utils/page-facet';
 
+const filmResults: PipelineStage[] = [
+  { $sort: { year: -1, title: 1, _id: 1 } },
+  { $project: { kind: { $literal: 'film' }, name: '$title', originalTitle: 1, year: 1 } },
+];
+
 const flyerFields = { kind: { $literal: 'flyer' }, name: '$sortName', date: '$sortDate' };
 
 // A recorded 'blank' confirms an unprinted side, unlike a missing or empty path.
@@ -92,8 +97,21 @@ export class CatalogAuditService {
       case 'genres':
         return page(this.films, query, [
           { $match: check === 'genres' ? { 'genres.0': { $exists: false } } : { [check]: { $in: [null, 0] } } },
-          { $sort: { year: -1, title: 1, _id: 1 } },
-          { $project: { kind: { $literal: 'film' }, name: '$title', originalTitle: 1, year: 1 } },
+          ...filmResults,
+        ]);
+      case 'releases':
+        return page(this.films, query, [
+          {
+            $lookup: {
+              from: 'releases',
+              localField: '_id',
+              foreignField: 'film',
+              pipeline: [{ $limit: 1 }, { $project: { _id: 0, film: 1 } }],
+              as: 'releases',
+            },
+          },
+          { $match: { 'releases.0': { $exists: false } } },
+          ...filmResults,
         ]);
       case 'logo':
         return page(this.distributors, query, [

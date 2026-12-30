@@ -51,9 +51,9 @@ export class UserFlyerStatusButtonComponent {
     this.current().error.set('');
   }
 
-  save({ status, note }: StatusDraft) {
+  save({ status, note, inCollection }: StatusDraft) {
     if (this.current().saving()) return;
-    const change = statusChange(this.flyer(), status, note);
+    const change = statusChange(this.flyer(), status, note, inCollection);
     if (!change) {
       this.panel()?.hide();
       return;

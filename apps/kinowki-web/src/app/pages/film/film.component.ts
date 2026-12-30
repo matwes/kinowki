@@ -5,7 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { map } from 'rxjs';
 
-import { type SavedFlyerStatusDto, UserFlyerStatus } from '@kinowki/shared';
+import type { SavedFlyerStatusDto } from '@kinowki/shared';
 import { FilmGroupApiService } from '../../core/api';
 import { SessionService } from '../../core/auth/session.service';
 import { apiErrorMessage } from '../../core/errors/api-error';
@@ -14,6 +14,7 @@ import { FilmAttributesComponent } from '../../shared/components/film-summary/fi
 import { VisibleToDirective } from '../../shared/directives/visible-to.directive';
 import { ListErrorComponent } from '../../shared/list';
 import { flyerLabels, releaseLabels } from '../../shared/utils/catalog-labels';
+import { isInCollection } from '../../shared/utils/flyer-collection';
 import { applyFlyerUpdate, updateFilm } from '../../shared/utils/flyer-updates';
 import { readPreference, savePreference } from '../../shared/utils/preferences';
 import { EditFilmComponent, FilmDialogService } from '../films/film-dialog';
@@ -21,7 +22,7 @@ import { FlyerDialogService } from '../flyers/flyer-dialog';
 import { filmEditions, type ScanSide } from './film-gallery';
 import { FilmGroupListComponent } from './film-group-list.component';
 import { FilmPickerComponent } from './film-picker.component';
-import { GalleryFlyerComponent } from './gallery-flyer.component';
+import { FlyerGalleryComponent } from './flyer-gallery.component';
 
 type FilmView = 'list' | 'gallery';
 
@@ -36,7 +37,7 @@ type FilmView = 'list' | 'gallery';
     FilmAttributesComponent,
     FilmGroupListComponent,
     FilmPickerComponent,
-    GalleryFlyerComponent,
+    FlyerGalleryComponent,
     I18nPluralPipe,
     ListErrorComponent,
     VisibleToDirective,
@@ -55,12 +56,6 @@ export class FilmComponent {
   private readonly selectedId = linkedSignal(() => this.params().get('id'));
   readonly view = linkedSignal<FilmView>(() => (readPreference(this.preference()) === 'list' ? 'list' : 'gallery'));
   readonly side = signal<ScanSide>('both');
-  readonly sides = [
-    { value: 'front', label: 'Awers' },
-    { value: 'back', label: 'Rewers' },
-    { value: 'both', label: 'Obie strony' },
-  ] as const;
-
   readonly group = rxResource({
     params: () => ({ id: this.params().get('id') ?? '', user: this.userId() }),
     stream: ({ params }) => this.api.getGroupByFilm(params.id).pipe(map(({ data }) => data)),
@@ -110,8 +105,7 @@ export class FilmComponent {
         for (const flyer of release.flyers) {
           if (seen.has(flyer._id)) continue;
           seen.add(flyer._id);
-          const status = flyer.userFlyer?.status;
-          if (status === UserFlyerStatus.HAVE || status === UserFlyerStatus.TRADE) owned++;
+          if (isInCollection(flyer.userFlyer)) owned++;
         }
       }
     }

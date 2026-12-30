@@ -33,12 +33,25 @@ import type {
   UserFlyerRow,
 } from './catalog.types';
 
-export function toUserFlyer({ _id, user, flyer, flyerName, status, note }: UserFlyerRow): UserFlyerDto {
-  return { _id: _id.toString(), user: user.toString(), flyer: flyer.toString(), flyerName, status, note };
+export function toUserFlyer({ _id, user, flyer, flyerName, status, inCollection, note }: UserFlyerRow): UserFlyerDto {
+  return {
+    _id: _id.toString(),
+    user: user.toString(),
+    flyer: flyer.toString(),
+    flyerName,
+    status,
+    ...(inCollection === false && { inCollection }),
+    note,
+  };
 }
 
-export function toPublicStatuses({ have, trade, want }: PublicStatusesRow): PublicFlyerStatusesDto {
-  return { have: have.map(String), trade: trade.map(String), want: want.map(String) };
+export function toPublicStatuses({ have, trade, tradeOnlyCount, want }: PublicStatusesRow): PublicFlyerStatusesDto {
+  return {
+    have: have.map(String),
+    trade: trade.map(String),
+    ...(tradeOnlyCount && { tradeOnlyCount }),
+    want: want.map(String),
+  };
 }
 
 function toStatuses(row: StatusesRow): FlyerStatusesDto {
@@ -49,6 +62,7 @@ function toStatuses(row: StatusesRow): FlyerStatusesDto {
       _id: String(userFlyer._id),
       user: String(userFlyer.user),
       status: userFlyer.status,
+      inCollection: userFlyer.inCollection,
       note: userFlyer.note,
     },
   };
@@ -104,7 +118,8 @@ export function toFlyerPassport(row: FlyerPassportRow): FlyerPassportDto {
   return {
     ...flyerAttributes(row),
     tags: row.tags.map(({ _id, name }) => ({ _id: String(_id), name })),
-    releases: row.releases.map(({ _id, date, releaseType, note, film, distributors }) => ({
+    releases: row.releases.map(({ _id, date, releaseType, note, film, distributors, flyerCount }) => ({
+      flyerCount,
       _id: String(_id),
       date,
       releaseType,

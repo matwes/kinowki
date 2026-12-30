@@ -6,7 +6,27 @@
     [filmCount]="summary().filmCount"
     [fallback]="release ? undefined : item.filterName"
     [expanded]="passport.popover.visible()"
-    (showMore)="passport.toggle($event)" />
+    (showMore)="passport.toggle($event)">
+    @let count = release?.flyerCount ?? 0;
+    @if (release && release.film && count > 1) {
+      @let label = count | i18nPlural: flyerLabels;
+      @let action = 'Zobacz wszystkie ulotki z tej premiery (' + label + ')';
+      <button
+        type="button"
+        class="variants"
+        aria-haspopup="dialog"
+        [attr.aria-label]="action"
+        [title]="action"
+        (click)="showGallery.emit(release)">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M6 4.8 1.4 6.4a1.2 1.2 0 0 0-.75 1.52L4.5 19a1.2 1.2 0 0 0 1.5.75ZM18 4.8l4.6 1.6a1.2 1.2 0 0 1 .75 1.52L19.5 19a1.2 1.2 0 0 1-1.5.75Z" />
+          <rect x="7.5" y="3" width="9" height="18" rx="1.5" />
+        </svg>
+        {{ label }}
+      </button>
+    }
+  </app-flyer-title>
   @if (release) {
     <div class="release">
       @if (release.date) {
